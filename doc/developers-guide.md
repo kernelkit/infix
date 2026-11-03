@@ -268,6 +268,9 @@ To apply a single snippet to the current output directory:
     make apply-mirror       # prefer an internal download mirror
                             # (BR2_PRIMARY_SITE) over upstream sites,
                             # see utils/mirror-sync.sh for populating it
+    make apply-aarch64-ddi  # build DDI images booted by Barebox as an
+                            # EFI payload, instead of FIT images
+                            # (aarch64 only)
 
 The `apply-*` targets require an existing `.config` (i.e. you must have
 already run a `make <board>_defconfig`).  The snippet is merged using

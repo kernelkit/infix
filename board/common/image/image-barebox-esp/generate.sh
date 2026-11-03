@@ -3,6 +3,9 @@
 set -e
 
 case "$BR2_ARCH" in
+    aarch64)
+	BOOT_EFI=BOOTAA64.EFI
+	;;
     x86_64)
 	BOOT_EFI=BOOTX64.EFI
 	;;

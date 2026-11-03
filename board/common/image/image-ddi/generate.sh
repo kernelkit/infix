@@ -46,6 +46,9 @@ genimage \
     --config     "${WORKDIR}"/genimage-verity.cfg
 
 case "${BR2_ARCH}" in
+    "aarch64")
+	arch=arm64
+	;;
     "x86_64")
 	arch=x86-64
 	;;
