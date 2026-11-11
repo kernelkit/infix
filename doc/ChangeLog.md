@@ -84,6 +84,18 @@ All notable changes to the project are documented in this file.
   port a fixed address, and sets up the server, the relay agent, or
   both.  The DHCP status page shows the counters of the relay agent and
   the last client of each port
+- Containers are now run directly by the `crun` OCI runtime, supervised
+  by the system's service manager, instead of podman.  Images embedded
+  in the Infix image, `oci:/lib/oci/NAME`, run straight from the
+  read-only system image without being unpacked at boot, so a container
+  with a large image no longer slows down booting, and a container
+  removed from the configuration leaves nothing behind on disk except
+  its named volumes.  Container networking is set up by Infix: the
+  container bridge is a regular bridge, IP forwarding is enabled on it
+  only, and published ports are nftables rules.  Images are pulled from
+  registries with skopeo.  The `container` admin-exec commands are
+  unchanged, the `ixcont` tool replaces `podman` in the shell, see
+  [Containers][containers]
 
 ### Fixes
 
@@ -219,6 +231,8 @@ All notable changes to the project are documented in this file.
 [dhcp-port]: https://www.kernelkit.org/infix/latest/dhcp/#address-per-port
 [dhcp-client]: https://www.kernelkit.org/infix/latest/ip/#dhcp-client-status
 [bpi-r3-buttons]: https://github.com/kernelkit/infix/tree/main/board/aarch64/bananapi-bpi-r3#buttons
+
+[containers]: https://www.kernelkit.org/infix/latest/container/
 
 [v26.11.0][] - 2026-11-30
 -------------------------
