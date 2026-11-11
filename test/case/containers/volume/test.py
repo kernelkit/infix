@@ -51,7 +51,7 @@ with infamy.Test() as test:
         until(lambda: c.running(NAME))
 
     with test.step("Modify container volume content"):
-        cmd = f"sudo container shell {NAME} 'echo {MESG} >/var/www/index.html'"
+        cmd = f"sudo ixcont shell {NAME} 'echo {MESG} >/var/www/index.html'"
         tgtssh.runsh(cmd)
 
     with test.step("Verify container volume content"):
