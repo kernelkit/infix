@@ -71,6 +71,16 @@ for tgt in "${boot_targets}"; do
 	done
 
 	setenv valid_media yes
+    elif test "${dev_mode}" = "yes"; then
+	if part number ${devtype} ${devnum} esp esppart; then
+	    setenv "bootmenu_${ixmenu_n}" "Boot EFI payload on ${tgt}=bootefi bootmgr"
+	    setexpr ixmenu_n ${ixmenu_n} + 1
+
+	    setenv ixbootorder "${ixbootorder}bootefi bootmgr; "
+	    setenv valid_media yes
+
+	    echo "EFI system partition found on ${tgt}"
+	fi
     fi
 done
 
