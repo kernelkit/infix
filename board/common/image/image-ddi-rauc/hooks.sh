@@ -38,6 +38,22 @@ case "$1" in
 	umount "$new"
 	exit $rc
 	;;
+    slot-install)
+	case "$RAUC_SLOT_NAME" in
+	    esp.0) dst=/boot/efi/EFI/BOOT ;;
+	    esp.1) dst=/boot/efi-backup/EFI/BOOT ;;
+	    *) break ;;
+	esac
+
+	dst="${dst}"/"$(basename $RAUC_IMAGE_NAME)"
+	cp -f "$RAUC_IMAGE_NAME" "$dst".update && sync \
+		|| die "Unable to install EFI payload"
+
+	mv -f "$dst".update "$dst" \
+	    || die "Unable to switch to new EFI payload"
+
+	note "Updated EFI payload in $RAUC_SLOT_NAME"
+	;;
     slot-pre-install)
         [ "$RAUC_SLOT_CLASS" = "rootfs" ] || break
 
