@@ -4,7 +4,7 @@
 #
 ################################################################################
 
-KLISH_PLUGIN_SYSREPO_VERSION = 38de5f309e16876915d3c231d69dda69c3d3320f
+KLISH_PLUGIN_SYSREPO_VERSION = 9141cd096c9686edda207dcb94ef7a4c0652bd4c
 KLISH_PLUGIN_SYSREPO_SITE = https://github.com/kernelkit/klish-plugin-sysrepo.git
 KLISH_PLUGIN_SYSREPO_SITE_METHOD = git
 KLISH_PLUGIN_SYSREPO_LICENSE = BSD-3
