@@ -1,0 +1,33 @@
+=== DHCP Relay
+
+ifdef::topdoc[:imagesdir: {topdoc}../../test/case/dhcp/relay_basic]
+
+==== Description
+
+Verify that the relay agent relays requests from a bridge port to a
+DHCP server on another subnet, and adds option 82 to them.  The port
+has a configured circuit-id, and the relay agent a remote-id.  The
+server has a static host that matches both, and a pool of one other
+address, which the client gets if option 82 is missing or wrong.
+
+The bridge has a second port, to the host.  A relayed request must not
+be seen there, the relay agent takes it.  With relaying disabled on the
+client port the request is bridged as usual, and is seen there.
+
+==== Topology
+
+image::topology.svg[DHCP Relay topology, align=center, scaledwidth=75%]
+
+==== Sequence
+
+. Set up topology and attach to client, relay and server DUTs
+. Configure DHCP server with static host for circuit-id camera-18
+. Configure bridge and DHCP relay with circuit-id camera-18
+. Enable DHCP client on client
+. Verify client gets the address for camera-18, 192.168.1.42
+. Verify no DHCP request is seen on host:data
+. Disable relay on port link1 of relay
+. Change MAC address of client to 02:00:00:00:00:99
+. Verify DHCP request from 02:00:00:00:00:99 is seen on host:data
+
+
