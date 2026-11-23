@@ -1,0 +1,5 @@
+# From https://github.com/kernelkit/dhcprelayd/releases/tag/v3.0
+sha256  7288e8b6c845ca9ed97a8103bd4b9d91b5a3d9769606b45cfdd8f34a8f2a857c  dhcprelayd-3.0.tar.gz
+
+# Locally calculated
+sha256  ab15fd526bd8dd18a9e77ebc139656bf4d33e97fc7238cd11bf60e2b9b8666c6  COPYING
