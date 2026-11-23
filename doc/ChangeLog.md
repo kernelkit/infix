@@ -18,6 +18,15 @@ All notable changes to the project are documented in this file.
   from the new `infix-system:request-upload` RPC, see [Upgrading][upgrade-upload]
 - New `get-statistics` action on the `qos` container of a port, reads the
   frames each traffic class has sent.  `show interface NAME` lists them
+- DHCP changes:
+  - New DHCP relay agent, with support for option 82, the relay agent
+    information option.  It relays per bridge port, to a server in the
+    network or on the device itself, see [DHCP Relay][dhcp-relay], issue
+    #438
+  - DHCP server: a static host can match on option 82, circuit-id and
+    remote-id, for an address per port, and has a `preempt` setting that
+    lets a replacement device take over the address at once, see
+    [DHCP Server][dhcp-port], issue #705
 
 ### Fixes
 
@@ -45,8 +54,12 @@ All notable changes to the project are documented in this file.
   version is shown as pending until the reboot
 - WebUI: saving in Edit all only writes the settings that were changed,
   and adding the first entry of a list no longer fails
+- A bridge with, e.g., LLDP in `ieee-group-forward` did not forward it
+  between switch ports on LAN969x
 
 [upgrade-upload]: https://www.kernelkit.org/infix/latest/upgrade/#uploading-a-bundle
+[dhcp-relay]: https://www.kernelkit.org/infix/latest/dhcp-relay/
+[dhcp-port]: https://www.kernelkit.org/infix/latest/dhcp/#address-per-port
 
 [v26.11.0][] - 2026-11-30
 -------------------------

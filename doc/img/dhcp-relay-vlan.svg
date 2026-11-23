@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" width="800" height="360" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">
+  <title>DHCP relay from VLAN interfaces on a bridge</title>
+  <style>
+    .fg     { fill: #1f2328; }
+    .muted  { fill: #59636e; }
+    .mono   { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+    .box    { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1.5; }
+    .inner  { fill: #ffffff; stroke: #d0d7de; stroke-width: 1.5; }
+    .port   { fill: #ffffff; stroke: #59636e; stroke-width: 1.5; }
+    .tport  { fill: #fff1e5; stroke: #bc4c00; stroke-width: 1.5; }
+    .cell   { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1; }
+    .hl     { fill: #fff1e5; stroke: #bc4c00; stroke-width: 1.5; }
+    .wire   { stroke: #59636e; stroke-width: 1.5; fill: none; }
+    .life   { stroke: #d0d7de; stroke-width: 2; fill: none; }
+    .bcast  { stroke: #0969da; stroke-width: 2; stroke-dasharray: 6 4; fill: none; }
+    .ucast  { stroke: #1a7f37; stroke-width: 2.5; fill: none; }
+    .v10    { stroke: #0969da; stroke-width: 2.5; fill: none; }
+    .v20    { stroke: #8250df; stroke-width: 2.5; fill: none; }
+    .blue   { fill: #0969da; }
+    .green  { fill: #1a7f37; }
+    .orange { fill: #bc4c00; }
+    .purple { fill: #8250df; }
+    .gray   { fill: #59636e; }
+    @media (prefers-color-scheme: dark) {
+      .fg     { fill: #e6edf3; }
+      .muted  { fill: #9198a1; }
+      .box    { fill: #151b23; stroke: #3d444d; }
+      .inner  { fill: #0d1117; stroke: #3d444d; }
+      .port   { fill: #0d1117; stroke: #9198a1; }
+      .tport  { fill: #2d1c10; stroke: #f0883e; }
+      .cell   { fill: #151b23; stroke: #3d444d; }
+      .hl     { fill: #2d1c10; stroke: #f0883e; }
+      .wire   { stroke: #9198a1; }
+      .life   { stroke: #3d444d; }
+      .bcast  { stroke: #4493f8; }
+      .ucast  { stroke: #3fb950; }
+      .v10    { stroke: #4493f8; }
+      .v20    { stroke: #a371f7; }
+      .blue   { fill: #4493f8; }
+      .green  { fill: #3fb950; }
+      .orange { fill: #f0883e; }
+      .purple { fill: #a371f7; }
+      .gray   { fill: #9198a1; }
+    }
+  </style>
+  <defs>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="green"/>
+    </marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="blue"/>
+    </marker>
+    <marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="gray"/>
+    </marker>
+  </defs>
+  <rect class="box" x="20" y="20" width="470" height="220" rx="8"/>
+  <text class="fg" x="40" y="44" font-weight="600">Switch</text>
+  <rect class="inner" x="60" y="60" width="170" height="56" rx="6"/>
+  <text class="mono fg" x="145" y="83" text-anchor="middle" font-weight="600">vlan10</text>
+  <text class="mono muted" x="145" y="101" text-anchor="middle">192.168.10.1</text>
+  <rect class="inner" x="280" y="60" width="170" height="56" rx="6"/>
+  <text class="mono fg" x="365" y="83" text-anchor="middle" font-weight="600">vlan20</text>
+  <text class="mono muted" x="365" y="101" text-anchor="middle">192.168.20.1</text>
+  <rect class="inner" x="40" y="160" width="430" height="60" rx="6"/>
+  <text class="mono fg" x="60" y="184" font-weight="600">br0</text>
+  <path class="v10" d="M100,270 V150 H135 V116"/>
+  <path class="v10" d="M404,270 V140 H155 V116"/>
+  <path class="v20" d="M255,270 V150 H355 V116"/>
+  <path class="v20" d="M416,270 V150 H375 V116"/>
+  <rect class="port" x="82" y="208" width="36" height="24" rx="3"/>
+  <text class="mono fg" x="100" y="224" text-anchor="middle">e1</text>
+  <rect class="port" x="237" y="208" width="36" height="24" rx="3"/>
+  <text class="mono fg" x="255" y="224" text-anchor="middle">e2</text>
+  <rect class="port" x="392" y="208" width="36" height="24" rx="3"/>
+  <text class="mono fg" x="410" y="224" text-anchor="middle">e3</text>
+  <text class="blue" x="108" y="258" font-size="12">VLAN 10</text>
+  <text class="purple" x="263" y="258" font-size="12">VLAN 20</text>
+  <rect class="box" x="50" y="270" width="100" height="50" rx="6"/>
+  <text class="fg" x="100" y="292" text-anchor="middle" font-weight="600">Client</text>
+  <text class="muted" x="100" y="309" text-anchor="middle" font-size="12">access port</text>
+  <rect class="box" x="205" y="270" width="100" height="50" rx="6"/>
+  <text class="fg" x="255" y="292" text-anchor="middle" font-weight="600">Client</text>
+  <text class="muted" x="255" y="309" text-anchor="middle" font-size="12">access port</text>
+  <rect class="box" x="345" y="270" width="130" height="50" rx="6"/>
+  <text class="fg" x="410" y="292" text-anchor="middle" font-weight="600">Switch</text>
+  <text class="muted" x="410" y="309" text-anchor="middle" font-size="12">trunk, both VLANs</text>
+  <rect class="box" x="600" y="40" width="180" height="150" rx="6"/>
+  <text class="fg" x="690" y="65" text-anchor="middle" font-weight="600">DHCP server</text>
+  <text class="muted" x="616" y="98" font-size="12">gateway address → subnet</text>
+  <text class="mono blue" x="616" y="122">192.168.10.1</text>
+  <text class="mono fg" x="628" y="140">→ 192.168.10.0/24</text>
+  <text class="mono purple" x="616" y="162">192.168.20.1</text>
+  <text class="mono fg" x="628" y="180">→ 192.168.20.0/24</text>
+  <line class="ucast" x1="490" y1="88" x2="600" y2="88" marker-start="url(#ag)" marker-end="url(#ag)"/>
+  <text class="green" x="545" y="74" text-anchor="middle" font-size="12">unicast</text>
+</svg>
