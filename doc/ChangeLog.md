@@ -45,6 +45,15 @@ All notable changes to the project are documented in this file.
   - `show dhcp-server` now includes the server statistics, use `show
     dhcp-server brief` to only show the leases.  The `statistics` and
     `detailed` keywords are removed
+- DHCP changes:
+  - New DHCP relay agent, with support for option 82, the relay agent
+    information option.  It relays per bridge port, to a server in the
+    network or on the device itself, see [DHCP Relay][dhcp-relay], issue
+    #438
+  - DHCP server: a static host can match on option 82, circuit-id and
+    remote-id, for an address per port, and has a `preempt` setting that
+    lets a replacement device take over the address at once, see
+    [DHCP Server][dhcp-port], issue #705
 - The software update service is only started when needed, otherwise it
   is listed as stopped in `show services`
 - LLDP changes, see [Discovery][lldp-mgmt]:
@@ -211,6 +220,8 @@ All notable changes to the project are documented in this file.
 [nacm]: https://www.kernelkit.org/infix/latest/nacm/#example-factory-configuration
 [cli-numbers]: https://www.kernelkit.org/infix/latest/cli/configure/#large-numbers
 [lldp-mgmt]: https://www.kernelkit.org/infix/latest/discovery/#lldp-management-addresses
+[dhcp-relay]: https://www.kernelkit.org/infix/latest/dhcp-relay/
+[dhcp-port]: https://www.kernelkit.org/infix/latest/dhcp/#address-per-port
 
 [v26.10.0][] - 2026-10-30
 -------------------------
