@@ -13,6 +13,7 @@
   Downloading YANG schema from device&hellip; this takes a moment on first login.
 </div>
 {{else}}
+{{template "dhcp-server" .Server}}
 {{template "dhcp-relay" .Relay}}
 {{end}}
 </div>

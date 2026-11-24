@@ -3743,7 +3743,8 @@ function renderCfgLog() {
 // ─── Fields shown by another field ──────────────────────────────────────────
 // An element with data-shown-by="<id>" is shown while the checkbox with that
 // id is checked, or while the select has one of data-shown-values selected.
-// With data-shown-invert it is the other way around.
+// With data-shown-invert it is the other way around.  A checkbox that is
+// itself hidden counts as not checked.
 // A hidden field is disabled, so it is not submitted.
 (function () {
   function update(root) {
@@ -3751,7 +3752,7 @@ function renderCfgLog() {
       var by = document.getElementById(el.getAttribute('data-shown-by'));
       if (!by) return;
       var values = el.getAttribute('data-shown-values');
-      var show = values ? values.split(' ').indexOf(by.value) >= 0 : by.checked;
+      var show = values ? values.split(' ').indexOf(by.value) >= 0 : by.checked && !by.disabled;
       if (el.hasAttribute('data-shown-invert')) show = !show;
       setBlockEnabled(el, show);
       if ('disabled' in el) el.disabled = !show || !!el.parentElement.closest('[hidden]');
@@ -3764,5 +3765,20 @@ function renderCfgLog() {
   // A block opened with data-show enables everything in it
   document.addEventListener('click', function (e) {
     if (e.target.closest && e.target.closest('[data-show]')) update(document);
+  });
+})();
+
+// ─── Address pool suggested from the subnet ─────────────────────────────────
+// An input with data-pool-of="<id>" follows the /24 subnet typed in the
+// input with that id: its network and the host number in data-pool-host.
+// A value the user typed is left alone.
+(function () {
+  document.addEventListener('input', function (e) {
+    if (!e.target.id || !e.target.form) return;
+    var m = /^\s*(\d+\.\d+\.\d+)\.0\/24\s*$/.exec(e.target.value);
+    e.target.form.querySelectorAll('[data-pool-of="' + e.target.id + '"]').forEach(function (el) {
+      if (el.value !== (el.dataset.poolSuggested || '')) return;
+      el.value = el.dataset.poolSuggested = m ? m[1] + '.' + el.getAttribute('data-pool-host') : '';
+    });
   });
 })();

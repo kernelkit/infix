@@ -18,6 +18,7 @@ const dhcpPage = "/configure/dhcp"
 type cfgDHCPPageData struct {
 	PageData
 	Loading bool
+	Server  cfgDHCPSrvData
 	Relay   cfgRelayData
 }
 
@@ -52,18 +53,25 @@ func (h *ConfigureDHCPHandler) Overview(w http.ResponseWriter, r *http.Request) 
 
 func (h *ConfigureDHCPHandler) load(ctx context.Context, mgr *schema.Manager, data *cfgDHCPPageData) {
 	var (
-		relay  relayJSON
-		ifaces []ifaceJSON
-		err    error
-		wg     sync.WaitGroup
+		srv        dhcpSrvJSON
+		relay      relayJSON
+		ifaces     []ifaceJSON
+		serr, rerr error
+		wg         sync.WaitGroup
 	)
-	wg.Add(2)
-	go func() { defer wg.Done(); relay, err = candidateDHCPRelay(ctx, h.RC) }()
+	wg.Add(3)
+	go func() { defer wg.Done(); srv, serr = candidateDHCPServer(ctx, h.RC) }()
+	go func() { defer wg.Done(); relay, rerr = candidateDHCPRelay(ctx, h.RC) }()
 	go func() { defer wg.Done(); ifaces = candidateIfaces(ctx, h.RC) }()
 	wg.Wait()
-	if err != nil {
-		log.Printf("configure dhcp relay: %v", err)
+	if serr != nil {
+		log.Printf("configure dhcp server: %v", serr)
+		data.Server.Error = "Could not read the DHCP server configuration"
+	}
+	if rerr != nil {
+		log.Printf("configure dhcp relay: %v", rerr)
 		data.Relay.Error = "Could not read the DHCP relay configuration"
 	}
+	buildDHCPSrvPage(mgr, srv, ifaces, &data.Server)
 	buildRelayPage(mgr, relay, ifaces, &data.Relay)
 }
