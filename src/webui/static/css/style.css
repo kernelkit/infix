@@ -2860,6 +2860,8 @@ details.cfg-fold[open] > summary::before { transform: rotate(90deg); }
 .relay-ports { margin-bottom: 0.75rem; }
 /* A list of its own under the form of a fold-out */
 .cfg-sub { margin-top: 1rem; border-top: 1px solid var(--border); }
+.cfg-sub-card { margin-top: 0; padding: 0 1rem 0.25rem; }
+.cfg-warn { color: var(--warning, #b45309); }
 .cfg-sub-header { font-weight: 600; font-size: 0.85rem; padding: 0.75rem 0 0.25rem; }
 .fw-check-grid { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; }
 .fw-check-grid label { display: flex; align-items: center; gap: 0.35rem; font-weight: normal; cursor: pointer; }
