@@ -112,6 +112,9 @@ All notable changes to the project are documented in this file.
     the pages of the selected tab.  Switching tab from a page that
     exists in both, e.g., PTP, opens the same page in the other tab.
     The hostname has moved to the right of the top bar
+  - New DHCP page under Configuration, with the DHCP relay agent: the
+    interfaces to relay from, the ports of a bridge to leave out or
+    trust, and option 82
 
 ### Fixes
 

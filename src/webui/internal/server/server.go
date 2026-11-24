@@ -177,6 +177,10 @@ func New(
 	if err != nil {
 		return nil, err
 	}
+	cfgDHCPTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "fragments/dhcp-relay.html", "pages/configure-dhcp.html")
+	if err != nil {
+		return nil, err
+	}
 	cfgFwTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "pages/configure-firewall.html")
 	if err != nil {
 		return nil, err
@@ -282,6 +286,8 @@ func New(
 	}
 	cfgUsers := &handlers.ConfigureUsersHandler{Template: cfgUsersTmpl, RC: rc, Schema: schemaCache}
 	cfgRoutes := &handlers.ConfigureRoutesHandler{Template: cfgRoutesTmpl, RC: rc, Schema: schemaCache}
+	cfgRelay := &handlers.ConfigureDHCPRelayHandler{RC: rc}
+	cfgDHCP := &handlers.ConfigureDHCPHandler{Template: cfgDHCPTmpl, RC: rc, Schema: schemaCache}
 	cfgFw := &handlers.ConfigureFirewallHandler{Template: cfgFwTmpl, RC: rc, Schema: schemaCache}
 	cfgHw := &handlers.ConfigureHardwareHandler{Template: cfgHwTmpl, RC: rc, Schema: schemaCache}
 	cfgAdv := &handlers.ConfigureAdvancedHandler{Template: cfgAdvTmpl, RC: rc, Schema: schemaCache}
@@ -485,6 +491,15 @@ func New(
 	mux.HandleFunc("POST /configure/hardware/wifi",                 cfgHw.SaveWiFiCountry)
 	mux.HandleFunc("POST /configure/hardware/wifi/{name}",          cfgHw.SaveWiFiRadio)
 	mux.HandleFunc("DELETE /configure/hardware/{name}",             cfgHw.DeleteComponent)
+	mux.HandleFunc("GET /configure/dhcp", cfgDHCP.Overview)
+	mux.HandleFunc("POST /configure/dhcp/relay/settings",            cfgRelay.SaveSettings)
+	mux.HandleFunc("POST /configure/dhcp/relay/servers",             cfgRelay.AddServer)
+	mux.HandleFunc("DELETE /configure/dhcp/relay/servers/{address}", cfgRelay.DeleteServer)
+	mux.HandleFunc("POST /configure/dhcp/relay/interfaces/{name}/servers",             cfgRelay.AddServer)
+	mux.HandleFunc("DELETE /configure/dhcp/relay/interfaces/{name}/servers/{address}", cfgRelay.DeleteServer)
+	mux.HandleFunc("POST /configure/dhcp/relay/interfaces",          cfgRelay.AddInterface)
+	mux.HandleFunc("PUT /configure/dhcp/relay/interfaces/{name}",    cfgRelay.SaveInterface)
+	mux.HandleFunc("DELETE /configure/dhcp/relay/interfaces/{name}", cfgRelay.DeleteInterface)
 	mux.HandleFunc("GET /configure/routes",               cfgRoutes.Overview)
 	mux.HandleFunc("POST /configure/routes",              cfgRoutes.AddRoute)
 	mux.HandleFunc("PUT /configure/routes",               cfgRoutes.UpdateRoute)

@@ -486,9 +486,14 @@ func (h *ConfigureRoutesHandler) fetchProtocols(ctx context.Context) ([]rtProtoJ
 // fetchRoutingIfaces reads the interfaces from the candidate, falling
 // back to running.
 func (h *ConfigureRoutesHandler) fetchRoutingIfaces(ctx context.Context) []ifaceJSON {
+	return candidateIfaces(ctx, h.RC)
+}
+
+// candidateIfaces reads the interfaces of the candidate, sorted by name.
+func candidateIfaces(ctx context.Context, rc restconf.Fetcher) []ifaceJSON {
 	var wrap interfacesWrapper
-	if err := h.RC.Get(ctx, candidatePath+"/ietf-interfaces:interfaces", &wrap); restconf.IsNotFound(err) {
-		h.RC.Get(ctx, "/data/ietf-interfaces:interfaces", &wrap) //nolint:errcheck
+	if err := rc.Get(ctx, candidatePath+"/ietf-interfaces:interfaces", &wrap); restconf.IsNotFound(err) {
+		rc.Get(ctx, "/data/ietf-interfaces:interfaces", &wrap) //nolint:errcheck
 	}
 	ifaces := wrap.Interfaces.Interface
 	slices.SortFunc(ifaces, func(a, b ifaceJSON) int { return strings.Compare(a.Name, b.Name) })
