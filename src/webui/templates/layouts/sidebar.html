@@ -107,7 +107,7 @@
           </a>
         </li>
         <li>
-          <a href="/dhcp"
+          <a href="/dhcp" data-peer="/configure/dhcp"
              hx-get="/dhcp"
              hx-target="#content"
              hx-push-url="true"
@@ -332,6 +332,16 @@
              class="nav-link {{if eq .ActivePage "configure-firewall"}}active{{end}}">
             <span class="nav-icon" style="--icon: url('/assets/img/icons/firewall.svg')"></span>
             Firewall
+          </a>
+        </li>
+        <li>
+          <a href="/configure/dhcp" data-peer="/dhcp"
+             hx-get="/configure/dhcp"
+             hx-target="#content"
+             hx-push-url="true"
+             class="nav-link {{if eq .ActivePage "configure-dhcp"}}active{{end}}">
+            <span class="nav-icon" style="--icon: url('/assets/img/icons/dhcp.svg')"></span>
+            DHCP
           </a>
         </li>
         <li>

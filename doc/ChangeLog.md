@@ -30,6 +30,9 @@ All notable changes to the project are documented in this file.
   - DHCP server: every new /24 subnet gets an address pool, .100 to
     .250, not only the first one.  Removing the server no longer leaves
     its default options behind
+- WebUI: new DHCP page under Configuration, with the DHCP relay agent:
+  the interfaces to relay from, the ports of a bridge to leave out or
+  trust, and option 82
 
 ### Fixes
 

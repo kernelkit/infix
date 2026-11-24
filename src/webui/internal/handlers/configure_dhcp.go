@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: MIT
+
+package handlers
+
+import (
+	"context"
+	"html/template"
+	"log"
+	"net/http"
+	"sync"
+
+	"infix/webui/internal/restconf"
+	"infix/webui/internal/schema"
+)
+
+const dhcpPage = "/configure/dhcp"
+
+type cfgDHCPPageData struct {
+	PageData
+	Loading bool
+	Relay   cfgRelayData
+}
+
+// ConfigureDHCPHandler serves the Configure > DHCP page.
+type ConfigureDHCPHandler struct {
+	Template *template.Template
+	RC       restconf.Fetcher
+	Schema   *schema.Cache
+}
+
+// Overview renders the Configure > DHCP page reading from the candidate.
+// GET /configure/dhcp
+func (h *ConfigureDHCPHandler) Overview(w http.ResponseWriter, r *http.Request) {
+	mgr := h.Schema.Manager()
+	data := cfgDHCPPageData{
+		PageData: newPageData(w, r, "configure-dhcp", "DHCP"),
+		Loading:  mgr == nil,
+	}
+	if !data.Loading {
+		h.load(r.Context(), mgr, &data)
+	}
+
+	tmplName := "configure-dhcp.html"
+	if r.Header.Get("HX-Request") == "true" {
+		tmplName = "content"
+	}
+	if err := h.Template.ExecuteTemplate(w, tmplName, data); err != nil {
+		log.Printf("template error: %v", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+	}
+}
+
+func (h *ConfigureDHCPHandler) load(ctx context.Context, mgr *schema.Manager, data *cfgDHCPPageData) {
+	var (
+		relay  relayJSON
+		ifaces []ifaceJSON
+		err    error
+		wg     sync.WaitGroup
+	)
+	wg.Add(2)
+	go func() { defer wg.Done(); relay, err = candidateDHCPRelay(ctx, h.RC) }()
+	go func() { defer wg.Done(); ifaces = candidateIfaces(ctx, h.RC) }()
+	wg.Wait()
+	if err != nil {
+		log.Printf("configure dhcp relay: %v", err)
+		data.Relay.Error = "Could not read the DHCP relay configuration"
+	}
+	buildRelayPage(mgr, relay, ifaces, &data.Relay)
+}

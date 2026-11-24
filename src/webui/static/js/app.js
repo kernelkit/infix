@@ -3739,3 +3739,30 @@ function renderCfgLog() {
   document.addEventListener('DOMContentLoaded', function() { renderAll(); });
   document.addEventListener('htmx:afterSettle', function(e) { renderAll(e.target); });
 })();
+
+// ─── Fields shown by another field ──────────────────────────────────────────
+// An element with data-shown-by="<id>" is shown while the checkbox with that
+// id is checked, or while the select has one of data-shown-values selected.
+// With data-shown-invert it is the other way around.
+// A hidden field is disabled, so it is not submitted.
+(function () {
+  function update(root) {
+    root.querySelectorAll('[data-shown-by]').forEach(function (el) {
+      var by = document.getElementById(el.getAttribute('data-shown-by'));
+      if (!by) return;
+      var values = el.getAttribute('data-shown-values');
+      var show = values ? values.split(' ').indexOf(by.value) >= 0 : by.checked;
+      if (el.hasAttribute('data-shown-invert')) show = !show;
+      setBlockEnabled(el, show);
+      if ('disabled' in el) el.disabled = !show || !!el.parentElement.closest('[hidden]');
+    });
+  }
+  document.addEventListener('change', function (e) {
+    if (e.target.id && document.querySelector('[data-shown-by="' + e.target.id + '"]')) update(document);
+  });
+  document.addEventListener('htmx:afterSettle', function () { update(document); });
+  // A block opened with data-show enables everything in it
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('[data-show]')) update(document);
+  });
+})();
