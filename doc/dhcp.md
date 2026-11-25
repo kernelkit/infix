@@ -11,10 +11,15 @@ For an introduction to DHCP, its options, and its ancestor BOOTP, see
 [How DHCP Works](ip.md#how-dhcp-works).
 
 > [!NOTE]
-> When using the CLI, the system automatically enables essential options
-> like DNS servers and default gateway based on the system's network
-> configuration.  These options can be disabled, changed or overridden,
-> at any level: global, subnet, or per-host.
+> The first subnet added to the server also enables the default gateway
+> and DNS server options, with the address of the system itself.  These
+> options can be removed, changed or overridden, at any level: global,
+> subnet, or per-host.
+>
+> A new /24 subnet gets an address pool, .100 to .250, unless it is
+> added with a pool or static hosts of its own.  Change it with `set
+> pool`, or remove it with `no pool` for a subnet that should only
+> serve [static hosts](#static-host-assignment).
 
 
 ## Basic Configuration
@@ -28,9 +33,8 @@ admin@example:/config/dhcp-server/…/192.168.2.0/24/> <b>set pool start-address
 admin@example:/config/dhcp-server/…/192.168.2.0/24/> <b>leave</b>
 </code></pre>
 
-When setting up the server from the CLI, the system automatically adds a
-few default DHCP options that will be sent to clients: both DNS server
-and default gateway will use the system address on the matching
+The default DHCP options sent to clients have been added: both DNS
+server and default gateway use the system address on the matching
 interface.
 
 <pre class="cli"><code>admin@example:/> <b>show running-config</b>
