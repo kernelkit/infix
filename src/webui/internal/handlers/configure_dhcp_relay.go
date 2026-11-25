@@ -124,6 +124,7 @@ type cfgRelayData struct {
 	RemoteIDTypes []schema.IdentityOption
 	Interfaces    []relayIface
 	Addable       []string // interfaces not relayed from yet
+	LocalServer   bool     // the DHCP server of this device has a subnet
 	Desc          map[string]string
 	Error         string
 }
@@ -132,17 +133,23 @@ type cfgRelayData struct {
 type relayServerList struct {
 	Iface   string // empty for the global list
 	Servers []relayServerJSON
+	Suggest string // address the add form starts with
 	Desc    map[string]string
 }
 
-// ServerTable is the global server list.
+// ServerTable is the global server list.  With no server yet, it
+// suggests the DHCP server of this device when that has a subnet.
 func (d cfgRelayData) ServerTable() relayServerList {
-	return relayServerList{"", d.Servers, d.Desc}
+	l := relayServerList{Servers: d.Servers, Desc: d.Desc}
+	if d.LocalServer && len(d.Servers) == 0 {
+		l.Suggest = "127.0.0.1"
+	}
+	return l
 }
 
 // ServerTable is the server list of the interface.
 func (i relayIface) ServerTable() relayServerList {
-	return relayServerList{i.Name, i.Servers, i.Desc}
+	return relayServerList{Iface: i.Name, Servers: i.Servers, Desc: i.Desc}
 }
 
 // ─── Handler ─────────────────────────────────────────────────────────────────
