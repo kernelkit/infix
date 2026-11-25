@@ -27,6 +27,9 @@ All notable changes to the project are documented in this file.
     remote-id, for an address per port, and has a `preempt` setting that
     lets a replacement device take over the address at once, see
     [DHCP Server][dhcp-port], issue #705
+  - DHCP server: every new /24 subnet gets an address pool, .100 to
+    .250, not only the first one.  Removing the server no longer leaves
+    its default options behind
 
 ### Fixes
 
