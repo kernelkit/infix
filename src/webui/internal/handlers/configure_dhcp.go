@@ -73,5 +73,6 @@ func (h *ConfigureDHCPHandler) load(ctx context.Context, mgr *schema.Manager, da
 		data.Relay.Error = "Could not read the DHCP relay configuration"
 	}
 	buildDHCPSrvPage(mgr, srv, ifaces, &data.Server)
+	data.Relay.LocalServer = len(srv.Subnets) > 0
 	buildRelayPage(mgr, relay, ifaces, &data.Relay)
 }

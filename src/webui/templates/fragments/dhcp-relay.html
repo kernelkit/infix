@@ -152,7 +152,7 @@
 </div>
 <div id="{{$id}}" hidden class="cfg-add-panel" style="padding:0.5rem 0.75rem">
   <form hx-post="{{$base}}/servers" hx-swap="none" class="user-add-inline">
-    <input class="cfg-input" type="text" name="address" required placeholder="e.g. 192.168.2.2">
+    <input class="cfg-input" type="text" name="address" value="{{.Suggest}}" required placeholder="e.g. 192.168.2.2">
     <input class="cfg-input cfg-input-sm" type="number" name="port" min="1" max="65535"
            placeholder="67" style="width:6rem">
     <button class="btn btn-primary btn-sm" type="submit">Add</button>
