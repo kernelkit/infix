@@ -299,6 +299,42 @@ config IX_QEMU_NET_USER_NETBOOT
 	  Supply the DDI as the DHCP bootfile and serve the images
 	  directory over TFTP.
 
+config IX_QEMU_NET_USER_HOSTFWD
+	bool "Access common services running on the guest from the host"
+	depends on IX_QEMU_NET_USER
+	default y
+	help
+	  Forward connections to IX_QEMU_NET_USER_HOSTFWD_BASE+<port>
+	  on the host, for the listed ports below, to <port> on the
+	  guest:
+
+	  | Proto | Port | Service |
+	  |-------|------|---------|
+	  | TCP   |   22 | ssh     |
+	  |       |   80 | http    |
+	  |       |  443 | https   |
+	  |       |  830 | netconf |
+
+	  NOTE: Connections are forwarded to the default guest IP
+	  address. The guest should therefore typically run a DHCP
+	  client on its interface to pick up the address.
+
+config IX_QEMU_NET_USER_HOSTFWD_TCP_SERVICES
+	string
+	depends on IX_QEMU_NET_USER_HOSTFWD
+	default "22 80 443 830"
+	help
+	  This should be kept in sync with the table listed in the
+	  help message for IX_QEMU_NET_USER_HOSTFWD
+
+config IX_QEMU_NET_USER_HOSTFWD_BASE
+	int "Offset for guest services"
+	depends on IX_QEMU_NET_USER_HOSTFWD
+	default 10000
+	help
+	  Offset on which the host will listen to incoming connections
+	  that are forwarded to services running in the guest.
+
 config IX_QEMU_NET_USER_OPTS
 	string "User mode options"
 	depends on IX_QEMU_NET_USER
