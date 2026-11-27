@@ -52,11 +52,12 @@ admin@example:/config/interface/…/qos/> <b>set egress remark pcp from-priority
 admin@example:/config/interface/…/qos/> <b>leave</b>
 </code></pre>
 
-**Let ordinary and background traffic share an uplink.**  On a port
-with eight traffic classes, ordinary traffic, priority 0, is in class 1
-and background traffic, priority 1, in class 0.  With weights of 80 and
-20 percent, background traffic keeps a fifth of a busy port and
-ordinary traffic the rest.  The classes above stay strict:
+**Let ordinary and background traffic share an uplink.**  Background
+traffic, priority 1, is meant to yield to ordinary traffic, priority 0,
+so on a port with eight traffic classes it waits in the lowest class, 0,
+and ordinary traffic in class 1, see [Defaults](#defaults).  With
+weights of 80 and 20 percent, background traffic keeps a fifth of a busy
+port and ordinary traffic the rest.  The classes above stay strict:
 
 <pre class="cli"><code>admin@example:/config/> <b>edit interface e10 qos egress</b>
 admin@example:/config/interface/…/egress/> <b>set traffic-class 1 algorithm enhanced-transmission-selection</b>
@@ -221,14 +222,28 @@ Configured under `qos egress`:
 Traffic class settings.
 ///
 
-The first two live under `traffic-class-table`.  The number of classes
-is not configuration: a port has one class per transmit queue, at most
-eight, and a single-queue port has no queue structure to respect and gets
-all eight.  The count is reported as `max-traffic-classes` and picks the
-column of the preset.  The mapping is a preset, `ieee` for an ordinary
-bridge or `ieee-sr` for ports carrying reserved streams, both described
-below, or a custom table where an unset priority falls back to the `ieee`
-value.  The algorithm is `strict-priority` (default) or
+A traffic class is a queue on the port a frame leaves by.  The
+`traffic-class-table` says which class a frame of each priority waits
+in, and the `traffic-class` list how the port chooses the class to send
+from next.  The table only decides the queue: the frame keeps its
+priority, and with it the PCP and DSCP it leaves with.
+
+The first two settings live under `traffic-class-table`.  The number of
+classes is not configuration: a port has one class per transmit queue,
+at most eight, and a single-queue port has no queue structure to respect
+and gets all eight.  The count is reported as `max-traffic-classes` and
+picks the column of the preset.  The mapping is a preset, `ieee` for an
+ordinary bridge or `ieee-sr` for ports carrying reserved streams, both
+described below, or a custom table where an unset priority falls back to
+the `ieee` value.  With eight classes the `ieee` preset puts every
+priority in the class of its own number, except that priorities 0 and 1
+trade places.
+
+The table is set per port, but most switches hold one for all their
+ports, see [Hardware Offload](#hardware-offload).  Give the ports of a
+switch the same table, e.g. with a [profile](#profiles).
+
+The algorithm is `strict-priority` (default) or
 `enhanced-transmission-selection`, the latter sharing what the strict
 classes leave in proportion to `bandwidth`, a percentage the weighted
 classes of a port sum to 100 with.  The scheduler is work-conserving, so
@@ -639,6 +654,13 @@ has taken with the current configuration.  A supported stage missing
 from `offload` fell back to the kernel, e.g. a traffic class table the
 fabric cannot carry; a stage not supported always runs there.
 
+A switch chooses the queue of a frame when the frame arrives, from the
+priority it has just classified, before the frame reaches the port it
+leaves by.  Most switches therefore keep one traffic class table for
+all their ports, and a port whose own table differs from it is not
+offloaded.  Only a switch that looks the queue up again per egress port,
+like the LAN969x below, honours a table of its own on each port.
+
 Each feature maps to one Linux mechanism, and whether it reaches the
 hardware depends on the driver implementing the matching hook:
 
@@ -713,12 +735,10 @@ rest by Weighted Round Robin (WRR)[^11] with the `bandwidth` shares as
 weights.  The `egress-shaper` is the port's own shaper.  Four
 hardware details show through:
 
-- A frame's output queue is chosen where it enters the switch, by the
-  ingress port's tables, so the `traffic-class-table` is one per switch
-  chip, not per port.  The port configured most recently defines it,
-  and every port whose own table differs is no longer offloaded: its
-  `offload` list under `capabilities` leaves out
-  `transmission-selection`.  Give every port the same table.
+- The `traffic-class-table` is one per switch chip.  The port
+  configured most recently defines it, and every port whose own table
+  differs is no longer offloaded: its `offload` list under
+  `capabilities` leaves out `transmission-selection`.
 - The WRR weights are one set per switch chip as well, defined the
   same way by the port configured most recently for each weighted
   class.  Give every port with weighted classes the same shares.
