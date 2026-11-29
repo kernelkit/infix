@@ -1,282 +1,201 @@
 Change Log
-===
+==========
+
 All notable changes to the project are documented in this file.
 
-[v26.11.0][UNRELEASED]
+[v26.11.0][] - 2026-11-30
 -------------------------
 
 ### Changes
 
 - Upgrade Buildroot to 2025.02.20 (LTS)
 - Upgrade Linux kernel to 6.18.65 (LTS)
-- Upgrade firewalld to 2.3.4, fixes CVE-2026-4948
-- New alarm list, RFC 8632 `ietf-alarms`, with alarms for failed
-  startup configuration, boot fallback, software partition and update
-  state, ports without link, and alarms raised by scripts.  Alarms can
-  be acknowledged, closed, shelved and purged from the CLI, the WebUI
-  and the management protocols, see [Alarms][alarms]
-- The OSPF and RIP routing tables are no longer operational data.  They
-  are read from the routing daemon on request with the new `get-routes`
-  action on the OSPF and RIP instances, which the `show ip ospf route`
-  and `show ip rip route` commands run.  The routes the protocols have
-  installed remain in the routing table
-- The Ethernet frame counters of a port are no longer operational data.
-  They are read from the port on request with the new `get-statistics`
-  action on the Ethernet container of the interface, which the `show
-  interface <port>` command and the WebUI interface page run.  The octet
-  counters of an interface remain in the operational datastore
-- Banana Pi BPI-R64: the board identity, base MAC address included, can
-  be stored in `/mnt/aux/vpd.bin`, see [VPD][vpd].  The ports then get
-  permanent addresses derived from the chassis MAC instead of random
-  ones on every boot.  Requires a bootloader from v26.11.0 or later
-- Support for Qualcomm WCN6855 Wi-Fi cards, e.g., the QCNFA765, with
-  2.4, 5 and 6 GHz bands and 802.11ax, see [Wi-Fi][wifi]
-- Wi-Fi: a band, channel, channel width, interface mode or number of
-  access points the radio does not support is now refused with an error
-  when configured, see [Wi-Fi][wifi].  The modes a radio supports are
-  in its operational data, as are the channels of each band
-- Wi-Fi: a radio without a band no longer accepts a channel, channel
-  width or legacy rates.  They had no effect there and are dropped from
-  the configuration on upgrade
-- New `infix-system:whoami` RPC, returns the calling user and the NACM
-  groups the user is in.  Guests are permitted to call it, see [NACM][nacm],
-  and the rule for that is added to existing configurations on upgrade
-- Wi-Fi: new `client-isolation` setting on an access point keeps its
-  clients from reaching each other, e.g., on a guest network, see
-  [Wi-Fi][wifi]
-- Wi-Fi: the operational data of a radio now has the band, channel,
-  channel width, frequency and TX power in use, shown by `show hardware`
-  and the WebUI.  The radio `noise` leaf, which was never set, is
-  removed, the channel survey has the noise
-- Wi-Fi: the 802.11 standard of a connection, e.g., `11ax`, is shown for
-  a station and for each station of an access point
-- Wi-Fi: signal, rates and counters of the stations of an access point
-  and of mesh peers are now current when read, they used to stay as
-  they were when the station connected.  New counters for frames sent
-  again and frames given up on, `tx-retries` and `tx-failed`
-- WebUI: the Wi-Fi radio forms offer only the bands the radio supports,
-  and the channel is picked from the channels of the selected band.
-  The country code is set in one place on the interfaces page
-- NanoPi R2S Plus: Infix can now be installed on the eMMC
-- NanoPi R2S Plus: both USB ports can now be locked and unlocked
-- NanoPi R2S Plus: support for the optional RTL8822CS Wi-Fi module
-- Banana Pi BPI-R2 Pro: the CPU now runs at up to 2 GHz, it was stuck
-  at its boot clock
-- CLI: numeric settings accept unit suffixes, `k`, `M`, `G` and up for
-  powers of 1000, `Ki`, `Mi`, `Gi` and up for powers of 1024, e.g.
-  `set rate 200M`, see [CLI Configure Context][cli-numbers]
-- CLI commands and `copy` start faster, the YANG models are now loaded
-  once at boot instead of by every command
-- The CPU model, number of cores and current clock frequency are now in
-  the hardware operational data, shown by `show hardware`, `show system`
-  and the WebUI Overview and Hardware pages, see [Hardware][hw]
-- WebUI: the DHCP leases are grouped by subnet, in address order
-- WebUI: uses less memory.  The network browser at network.local is now
-  served by the same program
-- CLI: a session now runs as the user who logged in, there is no
-  longer a CLI service running as root.  The `klishd` service is gone
-  from `show services`.  The `copy` command no longer runs as root
-- The software update service is only started when it is needed, for
-  an upgrade, and is stopped again when idle.  In `show services` it
-  is then listed as stopped
-- New build, `aarch64_edge_defconfig`, for access points and small
-  switches with 256 MiB of RAM.  The same as `aarch64_defconfig` but
-  without dynamic routing, containers and the firewall
-- `show dhcp-server` now shows the server statistics with the leases,
-  and `show dhcp-server brief` only the leases.  The `statistics` and
-  `detailed` keywords are removed
-- Interfaces now report their multicast, discard and error counters,
-  not only the octet counters
-- LLDP neighbors now report their system name and management
-  addresses in the operational data
-- LLDP now advertises all addresses of the device as management
-  addresses.  Before, only the first IPv4 and the first IPv6 address
-  were sent, and a management station could lack a route to them.
-  The new `management-interface` setting limits them to the addresses
-  of selected interfaces, see [Discovery][lldp-mgmt]
-- LLDP now answers a new neighbor at once, with four messages sent
-  `message-fast-tx` seconds apart, default 1.  Before, the neighbor had
-  to wait for the next regular transmission, issue #181
-- The PPPoE client is now an optional feature of the build, included
-  in all default builds.  A product built without it has no `pppoe`
-  interface type
+- Upgrade firewalld to 2.3.4
+- Add support for `ietf-alarms` ([RFC 8632][ietf-alarms]), a complete alarm
+  system.  For details see the [Alarms][alarms] section in the User's Guide
+- NETCONF and RESTCONF changes:
+  - RESTCONF clients can now subscribe to notifications and read them
+    as an event stream, see [Notifications][restconf-notif]
+  - New `infix-system:whoami` RPC, returns the calling user and its NACM
+    groups, see [NACM][nacm]
+  - Requests now get 120 seconds to complete, up from 60
+- Operational data changes:
+  - The OSPF and RIP routing tables are no longer operational data.
+    They are read on request with the new `get-routes` action on the
+    OSPF and RIP instances
+  - The Ethernet frame counters of a port are no longer operational
+    data.  They are read on request with the new `get-statistics` action
+    on the Ethernet container of the interface
+  - Interfaces now also report their multicast, discard and error counters
+  - The CPU model, number of cores and current clock frequency have been
+    added.  See the CLI `show hardware` and `show system` commands, or the
+    WebUI Overview and Hardware pages
+- Board and build changes:
+  - [New board][saline] support, [Packet Architects][parc] based 4 x 10
+	Gbps TSN switch on an FPGA PCIe card
+  - Banana Pi BPI-R64: the board identity, base MAC address included,
+    can be stored in `/mnt/aux/vpd.bin`, see [VPD][vpd].  Requires a
+    bootloader from v26.11.0 or later
+  - Banana Pi BPI-R2 Pro: the CPU now runs at up to 2 GHz
+  - NanoPi R2S Plus: support for eMMC, locking of both USB ports, and
+    the optional RTL8822CS Wi-Fi module
+- CLI changes:
+  - Numeric settings now accept SI and IEC unit suffixes, e.g., `set rate
+    200M`, for more information, see [CLI Configure Context][cli-numbers]
+  - `show dhcp-server` now includes the server statistics, use `show
+    dhcp-server brief` to only show the leases.  The `statistics` and
+    `detailed` keywords are removed
+- The software update service is only started when needed, otherwise it
+  is listed as stopped in `show services`
+- LLDP changes, see [Discovery][lldp-mgmt]:
+  - All addresses of the device are advertised as management addresses,
+    not only the first IPv4 and IPv6 address.  The new
+    `management-interface` setting limits them to selected interfaces
+  - A new neighbor is answered at once, see the `message-fast-tx`
+    setting, issue #181
+  - Neighbor system name and management addresses are added to the
+    operational data
 - QoS changes, see [QoS][qos]:
-  - IEEE 802.1Qav credit-based and IEEE 802.1Qbv time-aware shapers on
-    products built with the TSN feature, configured and read back with
-    the IEEE 802.1DC interface modules
-  - QoS profiles, the classification and traffic class settings of a
-    port defined once as a `system qos-profile` and shared by any
-    number of ports.  The WebUI offers trunk and edge templates for
-    new profiles, and the QoS guide has those and a stream reservation
-    profile as CLI examples
-  - Microchip LAN969x (Laguna) switch ports offload the traffic class
-    table and the credit-based and time-aware shapers to the switch,
-    including the time-aware shaper's `queue-max-sdu`.  A gate closes
-    early enough for a full-size frame to finish before the next window
-  - WebUI: QoS and TSN settings have pages of their own under
-    Configure.  The TSN page sets up a reservation with *Reserve
-    bandwidth* and a gate schedule with *Time schedule*, and its
-    schedule editor draws the cycle and checks the entries against it.
-    The QoS status page lists the trust mode, reservations and gate
-    schedule of every port
-  - WebUI: new PTP pages, under Configure for the instances and their
-    ports, and under Status for the grandmaster, offset and port states
-  - New CLI command `show qos` with an overview of all ports: profile,
-    trust mode, shaper, reservations, gate schedule and hardware
-    offload.  `show interface NAME` lists the QoS state of the port,
-    with its traffic classes and gate schedule
+  - IEEE 802.1Qav credit-based and IEEE 802.1Qbv time-aware shapers, on
+    products built with the TSN feature
+  - QoS profiles, port settings defined once as a `system qos-profile`
+    and shared by any number of ports
+  - Hardware offloading support for traffic classes and shapers on Microchip
+    LAN969x (Laguna) based products, like the Novarq Tactical-100
+  - New CLI command `show qos`, and QoS state in `show interface NAME`
   - The operational datastore reports the QoS settings each port runs,
-    read back from the switch hardware or the kernel: trust mode and
-    priority maps, the traffic class table, the algorithm and share of
-    each class, and remarking.  `qos active-profile` names the profile
-    a port runs
-  - `qos capabilities` lists `supported-offload`, the stages a port's
-    switch fabric can run, next to `offload`, those it runs right now
-  - The `algorithm` of a traffic class only accepts the three the
-    system runs: `strict-priority`, `enhanced-transmission-selection`
-    and `credit-based-shaper`.  Over NETCONF and RESTCONF the values
-    are now identities of `infix-qos`, e.g.
-    `infix-qos:credit-based-shaper`, each derived from its IEEE 802.1Q
-    identity.  Saved configurations are migrated
-  - The port's `qos egress rate-limit` is now `qos egress-shaper`, and
-    the offload stage and feature of the same name are renamed with it.
+    and what the port can offload
+  - The `algorithm` of a traffic class is now an `infix-qos` identity, limited
+    to what is actually supported.  Configuration files migrated on upgrade
+  - The port's `qos egress rate-limit` is renamed `qos egress-shaper`.
     Saved configurations are migrated
-  - New shell tool `ptping`, which measures one-way latency with
-    hardware-timestamped PTP probes and can tell where in a gate
-    control list's cycle each probe left and arrived
-- NETCONF and RESTCONF requests now get 120 seconds to complete, up from
-  60.  A large change can take more than a minute on a small device
-- RESTCONF clients can now subscribe to notifications and read them as
-  an event stream, see [Notifications][restconf-notif]
-- On-change subscriptions to the operational datastore, over NETCONF
-  and RESTCONF, now report when an interface, its addresses, the LLDP
-  neighbors or the alarm list change, see [Subscribe to Changes][on-change]
+  - New shell tool `ptping`, measures one-way latency and gate schedules
+    with hardware-timestamped PTP probes
+- Wi-Fi changes, see [Wi-Fi][wifi]:
+  - Support for Qualcomm WCN6855 cards, e.g., the QCNFA765
+  - Radio settings the hardware does not support are now refused: band,
+    channel, channel width, interface mode and number of access points
+  - A radio without a band no longer accepts a channel, channel width
+    or legacy rates.  Saved configurations are migrated
+  - New `client-isolation` setting for access points, e.g., for a guest
+    network
+  - Radio operational data: the supported interface modes and channels
+    of each band are added, as are the band, channel, channel width,
+    frequency and TX power in use.  The unused `noise` leaf is removed
+  - Station operational data: the 802.11 standard of the connection and
+    the `tx-retries` and `tx-failed` counters are added.  Signal, rates
+    and counters are now current when read
+- WebUI changes:
+  - New QoS and TSN configuration and status pages
+  - New PTP pages, under Configure and Status
 
 ### Fixes
 
-- LLDP: a device with a Wi-Fi interface announced its WLAN access
-  point capability as disabled
-- Wi-Fi: the supported channels of a radio listed only the last
-  channel of each band, and the 6 GHz band could be missing
-- WebUI: the Wi-Fi status page showed the radios but not the interfaces
-  on them, so the connected stations were missing
-- A change to a VLAN filtering bridge with spanning tree enabled was
-  not applied once its ports were members of a VLAN
-- Disabling spanning tree on a bridge left its ports disabled, and the
-  bridge stopped forwarding
-- A container `command` containing `$(...)` or `$VAR` was
-  expanded on the host before the container started.  The command now
-  reaches the container exactly as configured.  Reported by Dave Seddon
-- An interface handed to a container could be renamed from inside the
-  container to a string that the host then ran as a command.  Such names
-  are now rejected.  Reported by Dave Seddon
-- Every change to the access control rules leaked a little memory per
-  user account in the configuration daemon.  Reported by Dave Seddon
-- A device on the LAN announcing an mDNS host name with a quote in it
-  stopped that neighbor from showing up in the mDNS neighbor list.
-  Reported by Dave Seddon
-- An interface description with a `#`, a quote or a line break in it
-  stopped the rest of that interface's setup, and could add `ip`
-  commands to it.  The description is now set exactly as written.
-  Reported by Dave Seddon
-- WebUI: the Logs and Diagnostics pages are now only offered to users
-  who may read the access control rules, the same as Users & Groups.
-  Before, any user who could log in could read every log file, and run
-  ping, traceroute and scans from the device.  Reported by Dave Seddon
-- WebUI: a link on another site could make the device ping, trace or
-  scan a host of the attacker's choice from a logged-in browser.
-  Reported by Dave Seddon
-- WebUI: the check against requests from other sites no longer trusts
-  an `X-Forwarded-Host` header sent by the browser.
-  Reported by Dave Seddon
-- WebUI: a percent-encoded `..` in a request path was not caught by the
-  check that keeps requests inside the RESTCONF tree.
-  Reported by Dave Seddon
-- WebUI: MD5 is no longer offered as a hash when setting a password.
-  Users with an MD5 hash can still log in.  Reported by Dave Seddon
-- WebUI: the live log view, a running diagnostic and the upgrade
-  progress were cut off after 15 seconds.  The log view then skipped
-  lines, and a ping, trace or scan started over
-- A host name starting with `-` given to `copy` with an `scp://` URL, or
-  to the CLI `ssh` command, was taken as an option to scp or ssh.
-  Reported by Dave Seddon
-- `copy` to or from an `scp://` URL now refuses a server whose host key
-  has changed.  A server not seen before is still accepted and
-  remembered.  Reported by Dave Seddon
-- The CLI command that adds a host to a user's known SSH hosts kept the
-  CLI's supplementary groups while writing the file.
-  Reported by Dave Seddon
-- The SSH host private key was visible in the process list for a moment
-  while it was installed.  Reported by Dave Seddon
-- The network browser at network.local now drops slow and idle
-  connections instead of keeping them open forever.
-  Reported by Dave Seddon
-- A fault while reading one kind of operational data took all
-  operational data offline until the service was restarted.  The
-  failed read is now retried at its next interval.
-  Reported by Dave Seddon
-- A mesh point could start on the channel next to the configured one
-  when it heard another network there, and then never peer with the
-  nodes on the configured channel.  A mesh point now stays on its
-  configured channel
-- Wi-Fi interfaces could be renamed at boot, e.g., to `wlan123`, so
-  their configuration was not applied
-- A configuration change that could not be applied, e.g., an address
-  refused by the kernel, was reported as successful
-- Changing the mode of a Wi-Fi interface, e.g., from station to mesh
-  point, made the whole configuration change fail to apply, although
-  the commit was reported as successful
-- #1393: a radio can hold more than one Wi-Fi station interface as long
-  as only one of them is enabled.  The others keep their settings, e.g.,
-  for another network, and are switched to with the `enabled` flag
-- NanoPi R2S: the LAN port got a random MAC address on every boot
-- Locking a USB port left a hub plugged into it authorized.  A hub is
-  now locked like any other device, as it already was after boot, and
-  the devices behind it are listed again when the port is unlocked
-- `show interface` was slow, in particular on devices with a modem
-- The octet counters of an interface stopped counting after a while,
-  e.g., they stayed at zero on a switch port
-- The DHCP server counters were always zero
-- The DHCP server lease list was not updated when clients came and went
-- WebUI: the DHCP page did not show that the server was enabled
-- Fix Wi-Fi and PPP connection failures caused by extra characters in
-  decoded passwords
-- x86_64: the `.qcow2` disk image had no free space, so a virtual
-  machine booted from it, e.g., in GNS3, fell back to temporary storage
-  and lost its configuration on reboot.  The image now has a virtual
-  size of 8 GiB, grown into on first boot, without any change to the
-  download size
-- WebUI: a value the device rejects is now reported with the name of the
-  field and the reason.  Before, a value failing its pattern only gave
-  "Can't parse data: LY_EVALID"
-- A rejected host name is now explained in words instead of quoting the
-  pattern it failed
-- WebUI: every confirmation now uses the same in-page dialog.  Before,
-  all but Apply and Abort used the browser's own box, and one dismissed
-  with Esc could run along with the next confirmed action
-- After an IP address was removed from an interface, a route to that
-  address learned from OSPF or RIP could stay inactive and was then not
-  redistributed either.  Mostly seen with loopback addresses moved from
-  one device to another
-- x86_64: upgrading to a bundle whose system image differs in size
-  from the one installed in the target partition failed
-- OSPF: after a restart, a device could keep a stale copy of its own
-  routes from a neighbor and never refresh them.  Also, routes marked
-  never to age could still age out
-- Microchip LAN969x (Laguna), e.g., Tactical 1000: PTP now runs on
-  bridge ports.  A PTP port that was also a bridge port went straight
-  to the `faulty` state, so the switch could not act as a gPTP bridge or
-  a boundary clock on its own ports
-- Adding several interfaces in one change, e.g., the bridges and VETH
-  pairs of a container setup, could take more than a minute on a small
-  device, long enough for the request to time out
-- Removing an interface used by containers took several seconds per
-  interface on a small device, a container setup with four of them close
-  to a minute
-- RESTCONF: a request the server did not answer in time got the HTML
-  page the WebUI shows during startup as its reply.  It now gets the web
-  server's plain 504, or 502 when the RESTCONF server is not running
+- Fix #1393: allow more than one Wi-Fi station interface on a radio, as
+  long as only one of them is enabled
+- A user named like a built-in account or group, e.g., `wheel`, replaced
+  it.  Such names are now rejected
+- The factory password hash in the VPD was readable by all users, not
+  only administrators
+- Fixes contributed by Dave Seddon:
+  - A container `command` with `$(...)` or `$VAR` in it was expanded on
+    the host
+  - An interface could be renamed from inside a container to a string
+    the host then ran as a command
+  - An interface description with a `#`, a quote or a line break in it
+    broke the setup of that interface, and could add `ip` commands to it
+  - A host name starting with `-` was taken as an option by `copy` with
+    an `scp://` URL, and by the CLI `ssh` command
+  - `copy` with an `scp://` URL accepted a server whose host key had
+    changed
+  - The CLI kept its supplementary groups when adding a host to a
+    user's known SSH hosts
+  - The SSH host private key was briefly visible in the process list
+    when it was installed
+  - An mDNS host name with a quote in it hid that neighbor from the
+    mDNS neighbor list
+  - A fault reading one kind of operational data took all operational
+    data offline
+  - Changes to the access control rules leaked memory
+  - The network browser at network.local kept slow and idle connections
+    open forever
+  - WebUI: any user could read all logs and run diagnostics.  The Logs
+    and Diagnostics pages are now only offered to users who may read
+    the access control rules, the same as Users & Groups
+  - WebUI: a link on another site could make a logged-in browser start
+    a ping, trace or scan from the device
+  - WebUI: the check against requests from other sites trusted an
+    `X-Forwarded-Host` header sent by the browser
+  - WebUI: a percent-encoded `..` in a request path was not caught by
+    the RESTCONF path check
+  - WebUI: MD5 is no longer offered as a password hash
+- A configuration change that could not be applied was reported as successful
+- Adding several interfaces in one change could time out on a small device
+- Removing interfaces used by containers could time out on a small device
+- Failed Wi-Fi and PPP connections from extra characters in decoded passwords
+- A rejected host name is now explained in human-readable form
+- RESTCONF: a request that timed out got the WebUI startup page as its
+  reply, not a plain 504
+- Bridge fixes:
+  - A change to a VLAN filtering bridge with spanning tree enabled was
+    not applied
+  - Disabling spanning tree on a bridge left its ports disabled
+- Routing fixes:
+  - A route learned from OSPF or RIP could stay inactive after its
+    address was removed from a local interface
+  - OSPF: after a restart, a device could keep a stale copy of its own
+    routes from a neighbor.  Also, routes marked never to age could
+    still age out
+- Operational data fixes:
+  - `show interface` was slow, in particular on devices with a modem
+  - The octet counters of an interface stopped counting after a while
+  - The DHCP server counters were always zero, and the lease list was
+    not updated when clients came and went
+  - LLDP: a device with a Wi-Fi interface announced its WLAN access
+    point capability as disabled
+- Hardware fixes:
+  - NanoPi R2S: the LAN port got a random MAC address on every boot
+  - Locking a USB port left a hub plugged into it authorized
+  - Microchip LAN969x (Laguna): PTP did not run on bridge ports
+  - x86_64: the `.qcow2` disk image had no free space, so a virtual
+    machine lost its configuration on reboot.  The image now grows to
+    8 GiB on first boot
+  - x86_64: upgrade failed when the new system image differed in size
+    from the installed one
+- Wi-Fi fixes:
+  - Wi-Fi interfaces could be renamed at boot, e.g., to `wlan123`, and
+    were then not configured
+  - Changing the mode of a Wi-Fi interface, e.g., from station to mesh
+    point, failed
+  - A mesh point could start on the channel next to the configured one
+    and never find its peers
+  - The supported channels of a radio listed only the last channel of
+    each band, and the 6 GHz band could be missing
+- WebUI fixes:
+  - The Wi-Fi status page did not show the interfaces of a radio, or
+    their stations
+  - The DHCP page did not show that the server was enabled
+  - The live log view, running diagnostics and the upgrade progress
+    were cut off after 15 seconds
+  - A rejected value is now reported with the name of the field and
+    the reason
+  - A confirmation dismissed with Esc could run along with the next
+    confirmed action.  All confirmations now use the same in-page dialog
+  - Deleting an interface left references to it, and the next apply
+    failed
+  - A WireGuard key generated on the keystore page was rejected
+  - Changes were refused as Forbidden when the WebUI was reached through
+    a port forward or tunnel
 
+[ietf-alarms]: https://www.rfc-editor.org/rfc/rfc8632.html
+[parc]:  https://www.packetarchitects.com/
+[saline]: https://github.com/kernelkit/infix/blob/main/board/x86_64/sailfish-saline/README.md
+[webui-home]: https://github.com/kernelkit/infix/blob/main/src/webui/README.md
+[alarms]: https://www.kernelkit.org/infix/latest/alarms/
+[restconf-notif]: https://www.kernelkit.org/infix/latest/scripting-restconf/#notifications
+[nacm]: https://www.kernelkit.org/infix/latest/nacm/#example-factory-configuration
+[cli-numbers]: https://www.kernelkit.org/infix/latest/cli/configure/#large-numbers
+[lldp-mgmt]: https://www.kernelkit.org/infix/latest/discovery/#lldp-management-addresses
 
 [v26.10.0][] - 2026-10-30
 -------------------------
@@ -461,21 +380,14 @@ All notable changes to the project are documented in this file.
 [lan969x]: https://github.com/kernelkit/infix/blob/main/board/aarch64/microchip-lan969x/README.md
 [pppoe]: https://www.kernelkit.org/infix/latest/pppoe/
 [modem]: https://www.kernelkit.org/infix/latest/modem/
-[alarms]: https://www.kernelkit.org/infix/latest/alarms/
-[restconf-notif]: https://www.kernelkit.org/infix/latest/scripting-restconf/#notifications
-[on-change]: https://www.kernelkit.org/infix/latest/scripting-restconf/#subscribe-to-changes
 [vpd]: https://www.kernelkit.org/infix/latest/vpd/#vpd-file-on-the-aux-partition
 [usb]: https://www.kernelkit.org/infix/latest/hardware/#usb-ports
 [gps]: https://www.kernelkit.org/infix/latest/hardware/#anchor-a-gps-receiver-to-a-usb-port
 [locate]: https://www.kernelkit.org/infix/latest/hardware/#locate
-[hw]: https://www.kernelkit.org/infix/latest/hardware/#processor
-[nacm]: https://www.kernelkit.org/infix/latest/nacm/#example-factory-configuration
 [ripng]: https://www.kernelkit.org/infix/latest/routing/#ripng-routing
 [ospfv3]: https://www.kernelkit.org/infix/latest/routing/#ospfv3-routing
 [fdb]: https://www.kernelkit.org/infix/latest/bridging/#unicast-forwarding-database
 [qos]: https://www.kernelkit.org/infix/latest/qos/
-[cli-numbers]: https://www.kernelkit.org/infix/latest/cli/configure/#large-numbers
-[lldp-mgmt]: https://www.kernelkit.org/infix/latest/discovery/#lldp-management-addresses
 [mcast]: https://www.kernelkit.org/infix/latest/bridging/#multicast-filtering-and-snooping
 [wds]: https://www.kernelkit.org/infix/latest/wifi/#wds-backhaul-and-repeaters
 [roaming]: https://www.kernelkit.org/infix/latest/wifi/#station-roaming
