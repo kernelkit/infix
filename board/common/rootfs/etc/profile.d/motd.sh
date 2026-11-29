@@ -11,7 +11,7 @@ for f in /run/alarm/active/*/*; do
 	case $l in
 	    *'"shelf"'*|*'"operator-state":"closed"'*) continue ;;
 	esac
-	# Same colors as 'show alarms', the worst one wins
+	# Same colors as 'show alarm', the worst one wins
 	case $l in
 	    *'"severity":"critical"'*) c=31 ;;
 	    *'"severity":"major"'*|*'"severity":"minor"'*) [ -n "$c" ] || c=33 ;;
@@ -23,7 +23,7 @@ done
 [ -n "$CLISH" ] || echo
 if [ $n -gt 0 ]; then
     [ $n -gt 1 ] && s=s
-    printf "\033[1;${c:-39}m%d active alarm%s, see 'show alarms' for details.\033[0m\n" "$n" "$s"
+    printf "\033[1;${c:-39}m%d active alarm%s, see 'show alarm' for details.\033[0m\n" "$n" "$s"
     [ -n "$CLISH" ] || echo
 fi
 [ -n "$CLISH" ] || printf "Run the command 'cli' for interactive OAM\n\n"

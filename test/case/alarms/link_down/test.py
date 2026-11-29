@@ -77,8 +77,8 @@ with infamy.Test() as test:
     with test.step("Verify no link-down alarm on veth0b, it was disabled on purpose"):
         assert link_alarm(target, "veth0b") is None
 
-    with test.step("Verify 'show alarms' lists veth0a as active"):
-        out = tgtssh.runsh('klish -c "show alarms"').stdout
+    with test.step("Verify 'show alarm' lists veth0a as active"):
+        out = tgtssh.runsh('klish -c "show alarm"').stdout
         assert "veth0a" in out and "link-down" in out and "active" in out, out
 
     with test.step("Enable veth0b"):

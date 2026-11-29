@@ -4820,7 +4820,7 @@ def show_alarms(json, shelved=False, resource=None):
         print("No alarms.")
 
     if not shelved and hidden:
-        print(f"{len(hidden)} shelved, see 'show alarms shelved'")
+        print(f"{len(hidden)} shelved, see 'show alarm shelved'")
 
 
 def _mdns_sort_addrs(addresses):

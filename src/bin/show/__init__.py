@@ -1087,7 +1087,7 @@ def qos(args: List[str]) -> None:
 
 def execute_command(command: str, args: List[str]):
     command_mapping = {
-        'alarms': alarms,
+        'alarm': alarms,
         'bfd': bfd,
         'boot-order': boot_order,
         'container': container,
