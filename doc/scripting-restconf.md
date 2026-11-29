@@ -716,9 +716,12 @@ done.
 
 ### Subscribe to Changes
 
-To be told when operational data changes, subscribe with `on-change`
-and a filter for the data you want.  This subscription reports when an
-interface goes up or down:
+The system supports reporting changes to interfaces and their addresses, LLDP
+neighbors and alarms.  Counters are not included and must be polled with GET.
+
+To be notified on operational data changes, subscribe with `on-change` and a
+filter for the data you want.  This subscription reports when an interface
+goes up or down:
 
 ```bash
 ~$ curl -sk -u admin:admin -X POST                                   \
@@ -759,11 +762,6 @@ by a `push-change-update` for every change:
   }
 }
 ```
-
-The device reports changes to the interfaces and their addresses, the
-LLDP neighbors and the alarm list.  It does not report counters, read
-them with a GET.
-
 The `push-update` holds the values as they are when you subscribe.  An
 interface that went down and came back before that is only shown as
 up.  Set `"sync-on-start": false` inside `on-change` to skip the
