@@ -164,7 +164,7 @@ with infamy.Test() as test:
 
     with test.step("Verify the login banner counts one active alarm"):
         out = tgtssh.runsh("sh -l -c true").stdout
-        assert "1 active alarm(s)" in out, out
+        assert "1 active alarm," in out, out
 
     with test.step("Verify 'show alarms disk-full' shows the alarm in full"):
         out = tgtssh.runsh('klish -c "show alarms disk-full"').stdout
@@ -201,7 +201,7 @@ with infamy.Test() as test:
 
     with test.step("Verify the login banner leaves the closed 'eth9' out"):
         out = tgtssh.runsh("sh -l -c true").stdout
-        assert "1 active alarm(s)" in out, out
+        assert "1 active alarm," in out, out
 
     with test.step("Remove marker /run/alarm/active/link-down/eth9 on target"):
         tgtssh.runsh("sudo rm /run/alarm/active/link-down/eth9")
