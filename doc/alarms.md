@@ -29,6 +29,7 @@ syslog.
 | `startup-config-failed` | critical | The startup configuration could not be applied, the device runs its failure configuration |
 | `boot-fallback`         | major    | A software slot failed to boot and is marked bad, the device runs the other slot |
 | `out-of-date`           | warning  | The other software partition, `primary` or `secondary`, holds an older release than the running one, or none; `upgrade` refreshes the fallback |
+| `out-of-date`           | warning  | The startup configuration, `startup-config`, is of an older version and is migrated at every boot; saving the running configuration clears the alarm, see [Configuration Migration][migration] |
 | `link-down`             | major    | An enabled port, Wi-Fi interface or veth has had no link for ten seconds; disabling it in the configuration clears the alarm, so shelve the ports that have nothing connected |
 | `update-available`      | warning  | The scheduled update check found a newer release; cleared when it is installed or no longer offered |
 | `update-check-failed`   | minor    | The scheduled update check could not read the update source; cleared by the next check that succeeds |
@@ -263,3 +264,4 @@ as `<resource>@<qualifier>` in the file name, or as the
 writable by members of the `wheel` group.
 
 [RFC 8632]: https://www.rfc-editor.org/rfc/rfc8632
+[migration]: upgrade.md#configuration-migration

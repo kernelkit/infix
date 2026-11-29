@@ -173,7 +173,9 @@ identity in `infix-alarms.yang`, before a producer may raise it.
 confd handles the operations on the same files: `set-operator-state`
 appends to `state/`, the purge actions remove `entry/` files (and the
 marker for a not-cleared alarm), `raise-alarm` and `clear-alarm` own
-`active/external/`.  statd subscribes to the container with
+`active/external/`.  confd also raises `out-of-date` on `startup-config`
+itself, when it loads a migrated startup configuration, and clears it
+when the configuration is saved.  statd subscribes to the container with
 `SR_SUBSCR_OPER_MERGE`, since the shelves and profiles are configuration
 under the same container.
 

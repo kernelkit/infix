@@ -64,7 +64,12 @@ module infix-alarms {
                  older release, or none.  It is the fallback if the running
                  one fails to boot, and 'upgrade' brings it up to date.
                  Cleared when it holds the running release or a newer one
-                 waiting for a reboot.";
+                 waiting for a reboot.
+
+                 Raised for a startup configuration of an older version.  It
+                 is migrated at every boot, the file itself is left as it was
+                 so a downgrade still works.  Cleared when the running
+                 configuration is saved as the startup configuration.";
   }
 
   identity update-available {
