@@ -28,7 +28,7 @@ syslog.
 |-------------------------|----------|----------------------------------------------------------|
 | `startup-config-failed` | critical | The startup configuration could not be applied, the device runs its failure configuration |
 | `boot-fallback`         | major    | A software slot failed to boot and is marked bad, the device runs the other slot |
-| `partition-out-of-date` | warning  | The other software partition holds an older release than the running one, or none; `upgrade` refreshes the fallback |
+| `out-of-date`           | warning  | The other software partition, `primary` or `secondary`, holds an older release than the running one, or none; `upgrade` refreshes the fallback |
 | `link-down`             | major    | An enabled port, Wi-Fi interface or veth has had no link for ten seconds; disabling it in the configuration clears the alarm, so shelve the ports that have nothing connected |
 | `update-available`      | warning  | The scheduled update check found a newer release; cleared when it is installed or no longer offered |
 | `update-check-failed`   | minor    | The scheduled update check could not read the update source; cleared by the next check that succeeds |
