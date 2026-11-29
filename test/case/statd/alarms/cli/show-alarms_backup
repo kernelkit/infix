@@ -4,4 +4,5 @@
   Created     : 2026-11-03T06:12:40+00:00
   Last raised : 2026-11-03T06:12:40+00:00
   Last change : 2026-11-03T06:12:40+00:00
-  Text        : Nightly backup failed
+  Text        : Nightly backup to backup.example.com failed, the server refused
+                the connection.  The last good backup is from 2026-11-02.
