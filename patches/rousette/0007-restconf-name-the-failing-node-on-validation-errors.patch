@@ -1,7 +1,7 @@
-From 070f95df623400c5c36304f5b4e09b137fabcad6 Mon Sep 17 00:00:00 2001
+From 6d2f3f2f688c21ddd5bbb8a0ee4d036485c7aae7 Mon Sep 17 00:00:00 2001
 From: Mattias Walström <lazzer@gmail.com>
 Date: Mon, 9 Nov 2026 09:24:58 +0100
-Subject: [PATCH 7/8] restconf: name the failing node on validation errors
+Subject: [PATCH 07/11] restconf: name the failing node on validation errors
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -14,14 +14,28 @@ validation already does.
 
 Signed-off-by: Mattias Walström <lazzer@gmail.com>
 ---
- src/restconf/Server.cpp | 10 +++++++++-
- 1 file changed, 9 insertions(+), 1 deletion(-)
+ src/restconf/Server.cpp | 17 +++++++++++++++--
+ 1 file changed, 15 insertions(+), 2 deletions(-)
 
 diff --git a/src/restconf/Server.cpp b/src/restconf/Server.cpp
-index dc1281d..19b82a2 100644
+index dc1281d..4ef1bef 100644
 --- a/src/restconf/Server.cpp
 +++ b/src/restconf/Server.cpp
-@@ -354,7 +354,15 @@ constexpr auto withRestconfExceptions(T func, U rejectWithError)
+@@ -110,7 +110,12 @@ void rejectWithErrorImpl(libyang::Context ctx, const libyang::DataFormat& dataFo
+     errorContainer.newPath("error[1]/error-message", errorMessage);
+ 
+     if (errorPath) {
+-        errorContainer.newPath("error[1]/error-path", *errorPath);
++        try {
++            errorContainer.newPath("error[1]/error-path", *errorPath);
++        } catch (const libyang::Error&) {
++            // libyang names a list being parsed without its keys, which is no instance-identifier
++            ctx.cleanAllErrors();
++        }
+     }
+ 
+     if (errorInfo) {
+@@ -354,7 +359,15 @@ constexpr auto withRestconfExceptions(T func, U rejectWithError)
              rejectWithError(requestCtx->sess.getContext(), requestCtx->dataFormat.response, requestCtx->req, requestCtx->res, e.code, e.errorType, e.errorTag, e.errorMessage, e.errorPath, e.errorInfo);
          } catch (const libyang::ErrorWithCode& e) {
              if (e.code() == libyang::ErrorCode::ValidationFailure) {

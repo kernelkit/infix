@@ -1,0 +1,65 @@
+From b5d25b1e8e12f5e2540ea446ec83e6d9e8214995 Mon Sep 17 00:00:00 2001
+From: Mattias Walström <lazzer@gmail.com>
+Date: Tue, 24 Nov 2026 10:07:27 +0100
+Subject: [PATCH 10/11] restconf: answer 500 on an unexpected exception
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+Organization: Wires
+
+An exception that no handler catches leaves the event loop and stops
+the server.  The /streams/ and /yang/ handlers caught only
+authentication and RESTCONF errors, and several kinds of bad input
+from a logged-in user got past the other handlers too.
+
+Signed-off-by: Mattias Walström <lazzer@gmail.com>
+---
+ src/restconf/Server.cpp | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/src/restconf/Server.cpp b/src/restconf/Server.cpp
+index 4ef1bef..850461f 100644
+--- a/src/restconf/Server.cpp
++++ b/src/restconf/Server.cpp
+@@ -393,6 +393,9 @@ constexpr auto withRestconfExceptions(T func, U rejectWithError)
+                 rejectWithError(requestCtx->sess.getContext(), requestCtx->dataFormat.response, requestCtx->req, requestCtx->res, 500, "application", "operation-failed",
+                         "Internal server error due to sysrepo exception: "s + e.what(), std::nullopt, std::nullopt);
+             }
++        } catch (const std::exception& e) {
++            spdlog::error("{}: Unexpected exception: {}", http::peer_from_request(requestCtx->req), e.what());
++            rejectWithError(requestCtx->sess.getContext(), requestCtx->dataFormat.response, requestCtx->req, requestCtx->res, 500, "application", "operation-failed", "Internal server error.", std::nullopt, std::nullopt);
+         }
+     };
+ }
+@@ -1134,6 +1137,10 @@ Server::Server(
+ 
+             res.write_head(e.code, headers);
+             res.end(e.errorMessage);
++        } catch (const std::exception& e) {
++            spdlog::error("{}: Unexpected exception: {}", http::peer_from_request(req), e.what());
++            res.write_head(500, {TEXT_PLAIN, CORS});
++            res.end("Internal server error.");
+         }
+     });
+ 
+@@ -1178,6 +1185,10 @@ Server::Server(
+ 
+             res.write_head(e.code, headers);
+             res.end(e.errorMessage);
++        } catch (const std::exception& e) {
++            spdlog::error("{}: Unexpected exception: {}", http::peer_from_request(req), e.what());
++            res.write_head(500, {TEXT_PLAIN, CORS});
++            res.end("Internal server error.");
+         }
+     });
+ 
+@@ -1367,6 +1378,9 @@ Server::Server(
+             } catch (const sysrepo::ErrorWithCode& e) {
+                 spdlog::error("Sysrepo exception: {}", e.what());
+                 rejectWithError(sess.getContext(), dataFormat.response, req, res, 500, "application", "operation-failed", "Internal server error due to sysrepo exception.", std::nullopt);
++            } catch (const std::exception& e) {
++                spdlog::error("{}: Unexpected exception: {}", http::peer_from_request(req), e.what());
++                rejectWithError(sess.getContext(), dataFormat.response, req, res, 500, "application", "operation-failed", "Internal server error.", std::nullopt);
+             }
+         });
+ 
