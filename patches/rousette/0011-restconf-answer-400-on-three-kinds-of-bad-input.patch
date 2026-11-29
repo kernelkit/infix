@@ -1,0 +1,125 @@
+From edcc2a12bdb940ab255e48f40ff43149402ffcc0 Mon Sep 17 00:00:00 2001
+From: Mattias Walström <lazzer@gmail.com>
+Date: Tue, 24 Nov 2026 10:08:28 +0100
+Subject: [PATCH 11/11] restconf: answer 400 on three kinds of bad input
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+Organization: Wires
+
+A start-time with an impossible date, a YANG push datastore that
+sysrepo does not have, and a list key holding both kinds of quotes
+are client errors, not server errors.
+
+Signed-off-by: Mattias Walström <lazzer@gmail.com>
+---
+ src/restconf/Server.cpp                  | 19 ++++++++++++++++---
+ src/restconf/SubscribedNotifications.cpp | 15 +++++++++++++--
+ tests/restconf-notifications.cpp         |  1 +
+ 3 files changed, 30 insertions(+), 5 deletions(-)
+
+diff --git a/src/restconf/Server.cpp b/src/restconf/Server.cpp
+index 850461f..8350c47 100644
+--- a/src/restconf/Server.cpp
++++ b/src/restconf/Server.cpp
+@@ -64,6 +64,16 @@ auto as_restconf_push_update(const std::string& content, const T& time)
+     return notifPrefix + libyang::yangTimeFormat(time, libyang::TimezoneInterpretation::Local) + notifMid + content + notifSuffix;
+ }
+ 
++/** @brief Parses the start-time or stop-time of a stream; the URI grammar lets dates such as month 13 through. */
++sysrepo::NotificationTimeStamp streamTime(const std::string& param, const std::string& value)
++{
++    try {
++        return libyang::fromYangTimeFormat<std::chrono::system_clock>(value);
++    } catch (const std::invalid_argument&) {
++        throw ErrorResponse(400, "application", "invalid-argument", param + " is not a valid date and time");
++    }
++}
++
+ constexpr auto restconfRoot = "/restconf/";
+ constexpr auto yangSchemaRoot = "/yang/";
+ constexpr auto netconfStreamRoot = "/streams/";
+@@ -208,7 +218,7 @@ struct KeyMismatch {
+ /** @brief In case node is a (leaf-)list check if the key values are the same as the keys specified in the lastPathSegment.
+  * @return The node where the mismatch occurs */
+ std::optional<KeyMismatch> checkKeysMismatch(libyang::Context& ctx, const libyang::DataNode& node, const std::string& lyParentPath, const PathSegment& lastPathSegment)
+-{
++try {
+     const auto pathPrefix = (lyParentPath.empty() ? "" : lyParentPath) + "/" + lastPathSegment.apiIdent.name();
+ 
+     if (node.schema().nodeType() == libyang::NodeType::List) {
+@@ -251,6 +261,9 @@ std::optional<KeyMismatch> checkKeysMismatch(libyang::Context& ctx, const libyan
+         }
+     }
+     return std::nullopt;
++} catch (const std::invalid_argument& e) {
++    // a key value from the data that cannot be quoted in a path
++    throw ErrorResponse(400, "protocol", "invalid-value", e.what());
+ }
+ 
+ auto childLeafValue(const libyang::DataNode& node, const std::string& childName)
+@@ -1093,10 +1106,10 @@ Server::Server(
+                     xpathFilter = std::get<std::string>(it->second);
+                 }
+                 if (auto it = request->queryParams.find("start-time"); it != request->queryParams.end()) {
+-                    startTime = libyang::fromYangTimeFormat<std::chrono::system_clock>(std::get<std::string>(it->second));
++                    startTime = streamTime("start-time", std::get<std::string>(it->second));
+                 }
+                 if (auto it = request->queryParams.find("stop-time"); it != request->queryParams.end()) {
+-                    stopTime = libyang::fromYangTimeFormat<std::chrono::system_clock>(std::get<std::string>(it->second));
++                    stopTime = streamTime("stop-time", std::get<std::string>(it->second));
+                 }
+ 
+                 NotificationStream::create(
+diff --git a/src/restconf/SubscribedNotifications.cpp b/src/restconf/SubscribedNotifications.cpp
+index 7363f57..3b6977f 100644
+--- a/src/restconf/SubscribedNotifications.cpp
++++ b/src/restconf/SubscribedNotifications.cpp
+@@ -33,6 +33,17 @@ sysrepo::YangPushChange yangPushChange(const std::string& str)
+     throw std::invalid_argument("Unknown YangPushChange: " + str);
+ }
+ 
++/** @brief The datastore of a YANG push subscription; not every datastore identity has one in sysrepo. */
++sysrepo::Datastore yangPushDatastore(const libyang::DataNode& node)
++{
++    const auto name = node.asTerm().valueStr();
++    try {
++        return datastoreFromString(name);
++    } catch (const std::runtime_error&) {
++        throw ErrorResponse(400, "application", "invalid-attribute", "Unsupported datastore '" + name + "'");
++    }
++}
++
+ sysrepo::DynamicSubscription makeStreamSubscription(sysrepo::Session& session, const libyang::DataNode& subscription)
+ {
+     auto streamNode = subscription.findPath("stream");
+@@ -59,7 +70,7 @@ sysrepo::DynamicSubscription makeYangPushOnChangeSubscription(sysrepo::Session&
+ {
+     sysrepo::Datastore datastore = sysrepo::Datastore::Running;
+     if (auto node = subscription.findPath("ietf-yang-push:datastore")) {
+-        datastore = datastoreFromString(node->asTerm().valueStr());
++        datastore = yangPushDatastore(*node);
+     } else {
+         throw ErrorResponse(400, "application", "invalid-attribute", "Datastore is required for ietf-yang-push:on-change");
+     }
+@@ -89,7 +100,7 @@ sysrepo::DynamicSubscription makeYangPushPeriodicSubscription(sysrepo::Session&
+ {
+     sysrepo::Datastore datastore = sysrepo::Datastore::Running;
+     if (auto node = subscription.findPath("ietf-yang-push:datastore")) {
+-        datastore = datastoreFromString(node->asTerm().valueStr());
++        datastore = yangPushDatastore(*node);
+     } else {
+         throw ErrorResponse(400, "application", "invalid-attribute", "Datastore is required for ietf-yang-push:periodic");
+     }
+diff --git a/tests/restconf-notifications.cpp b/tests/restconf-notifications.cpp
+index d81375d..43e2751 100644
+--- a/tests/restconf-notifications.cpp
++++ b/tests/restconf-notifications.cpp
+@@ -177,6 +177,7 @@ TEST_CASE("NETCONF notification streams")
+         REQUIRE(get("/streams/NETCONF/XML?stop-time=1990-01-01T00:00:00+00:00", {}) == Response{400, plaintextHeaders, "stop-time must be used with start-time"});
+         REQUIRE(get("/streams/NETCONF/XML?start-time=" + libyang::yangTimeFormat(std::chrono::system_clock::now() + std::chrono::hours(1), libyang::TimezoneInterpretation::Local), {}) == Response{400, plaintextHeaders, "start-time is in the future"});
+         REQUIRE(get("/streams/NETCONF/XML?start-time=2000-01-01T00:00:00+00:00", {}) == Response{400, plaintextHeaders, "start-time requires replay support"});
++        REQUIRE(get("/streams/NETCONF/XML?start-time=2000-13-01T00:00:00+00:00", {}) == Response{400, plaintextHeaders, "start-time is not a valid date and time"});
+     }
+ 
+     SECTION("Replays")

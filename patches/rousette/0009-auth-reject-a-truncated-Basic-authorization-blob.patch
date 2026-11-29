@@ -1,0 +1,60 @@
+From 8d1f79967a43512d7ac236294c9ca2ecfcb568c4 Mon Sep 17 00:00:00 2001
+From: Mattias Walström <lazzer@gmail.com>
+Date: Tue, 24 Nov 2026 10:07:14 +0100
+Subject: [PATCH 09/11] auth: reject a truncated Basic authorization blob
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+Organization: Wires
+
+A base64 blob one character past a multiple of four made the decoder
+read past the end and throw.  Nothing caught that, so one request
+without credentials stopped the server.
+
+Signed-off-by: Mattias Walström <lazzer@gmail.com>
+---
+ src/auth/PAM.cpp | 7 ++++++-
+ tests/pam.cpp    | 5 +++++
+ 2 files changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/src/auth/PAM.cpp b/src/auth/PAM.cpp
+index 866ce92..6f06c63 100644
+--- a/src/auth/PAM.cpp
++++ b/src/auth/PAM.cpp
+@@ -7,6 +7,7 @@
+ 
+ #include <boost/algorithm/string.hpp>
+ #include <boost/archive/iterators/binary_from_base64.hpp>
++#include <boost/archive/iterators/dataflow_exception.hpp>
+ #include <boost/archive/iterators/transform_width.hpp>
+ #include <boost/fusion/adapted/struct/adapt_struct.hpp>
+ #include <boost/spirit/home/x3.hpp>
+@@ -57,7 +58,11 @@ UserPass parseBasicAuth(const std::string& blob)
+         throw Error{"Cannot parse the Basic authorization header"};
+     }
+ 
+-    b64 = b64_decode(b64);
++    try {
++        b64 = b64_decode(b64);
++    } catch (const boost::archive::iterators::dataflow_exception&) {
++        throw Error{"Cannot decode the Basic authorization blob"};
++    }
+ 
+     iter = b64.begin();
+     end = b64.end();
+diff --git a/tests/pam.cpp b/tests/pam.cpp
+index a27a3bf..9d6e627 100644
+--- a/tests/pam.cpp
++++ b/tests/pam.cpp
+@@ -58,6 +58,11 @@ TEST_CASE("HTTP PAM auth")
+             error = "Cannot parse the user-pass authorization blob";
+         }
+ 
++        SECTION("truncated base64") {
++            input = "Basic YWJjZ";
++            error = "Cannot decode the Basic authorization blob";
++        }
++
+         SECTION("invalid user") {
+             input = "Basic MDox";
+             error = "PAM: pam_authenticate: Authentication failure";

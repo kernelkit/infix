@@ -1,7 +1,8 @@
-From f31d9a20b510ba3aeabcc388c328df2e6571dfd9 Mon Sep 17 00:00:00 2001
+From ebb1270997b7a9e361c5be1a29dd85b9e866cadb Mon Sep 17 00:00:00 2001
 From: Mattias Walström <lazzer@gmail.com>
 Date: Mon, 23 Nov 2026 14:25:39 +0100
-Subject: [PATCH 8/8] restconf: reject start-time when replay is not supported
+Subject: [PATCH 08/11] restconf: reject start-time when replay is not
+ supported
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
