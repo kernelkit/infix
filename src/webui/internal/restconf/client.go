@@ -249,6 +249,14 @@ func (c *Client) GetDatastore(ctx context.Context, datastore string) (json.RawMe
 	return c.GetRaw(ctx, "/ds/ietf-datastores:"+datastore)
 }
 
+// GetDatastoreTrimmed is GetDatastore without the leaves that are set to
+// their default value.  Two datastores with the same effective config
+// read the same this way, whichever way they were written.
+func (c *Client) GetDatastoreTrimmed(ctx context.Context, datastore string) (json.RawMessage, error) {
+	return c.getRawQuery(ctx, "/ds/ietf-datastores:"+datastore,
+		url.Values{"with-defaults": {"trim"}})
+}
+
 // PutDatastore replaces the named NMDA datastore with the given raw JSON.
 func (c *Client) PutDatastore(ctx context.Context, datastore string, body json.RawMessage) error {
 	return c.writeJSON(ctx, http.MethodPut, "/ds/ietf-datastores:"+datastore, body)
@@ -259,8 +267,7 @@ func (c *Client) PutDatastore(ctx context.Context, datastore string, body json.R
 // left by earlier edits, and written back they would stand in for a
 // choice case the config no longer has.
 func (c *Client) CopyDatastore(ctx context.Context, src, dst string) error {
-	data, err := c.getRawQuery(ctx, "/ds/ietf-datastores:"+src,
-		url.Values{"with-defaults": {"trim"}})
+	data, err := c.GetDatastoreTrimmed(ctx, src)
 	if err != nil {
 		return fmt.Errorf("copy datastore: read %s: %w", src, err)
 	}
