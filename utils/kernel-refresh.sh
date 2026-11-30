@@ -106,7 +106,7 @@ find "$DEFCONFIG_DIR" -name "*_defconfig" -exec sed -i "s/BR2_LINUX_KERNEL_CUSTO
 git -C $DEFCONFIG_DIR add *_defconfig
 
 echo "Update checksum for kernel, this may take a while..."
-curl -o "/tmp/linux-${ixkver}.tar.xz" "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-${ixkver}.tar.xz"
+curl -o "/tmp/linux-${ixkver}.tar.xz" "https://cdn.kernel.org/pub/linux/kernel/v${ixkver%%.*}.x/linux-${ixkver}.tar.xz"
 echo "# Calculated with $0" > "${PATCHES_BASE}/linux.hash"
 cd /tmp && echo "sha256   $(sha256sum linux-${ixkver}.tar.xz)" >> "${PATCHES_BASE}/linux.hash"
 git -C ${PATCHES_BASE} add linux.hash
