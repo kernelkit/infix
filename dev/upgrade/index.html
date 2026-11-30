@@ -3119,7 +3119,7 @@ Software updates
 operational datastore, and on the WebUI dashboard.  The outcome is also
 an alarm, see <a href="../alarms/">Alarms</a>: a release waiting to be installed, an
 update source that could not be read, and an unattended install that
-failed each raise one, so <code>show alarms</code> and a monitoring system see
+failed each raise one, so <code>show alarm</code> and a monitoring system see
 them without reading this page.</p>
 <p>To check right away, run <code>upgrade</code> without a bundle.  It reads the feed
 at <code>update-url</code> for the latest release and, when there is a newer one,
@@ -3297,10 +3297,10 @@ admin@example:/&gt;
 <p>The file <code>/cfg/startup-config.cfg</code> itself is <em>not</em> changed.  If the new
 image fails, the unit can fall back to the old image on the other
 partition, and its startup configuration is intact.  The migration is
-repeated at every boot until the configuration is saved.  Until then, a
-note at login says the configuration is not saved, and the WebUI shows
-unsaved changes, since the <code>startup-config</code> datastore reports the old
-version.</p>
+repeated at every boot until the configuration is saved.  Until then,
+an <code>out-of-date</code> <a href="../alarms/">alarm</a> is active on <code>startup-config</code>, and the
+WebUI shows unsaved changes, since the <code>startup-config</code> datastore
+reports the old version.</p>
 <p>When you have verified the unit works as expected, save the migrated
 configuration:</p>
 <pre class="cli"><code>admin@example:/&gt; <b>copy running-config startup-config</b>

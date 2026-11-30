@@ -4222,9 +4222,11 @@ can take up to 15 minutes.  Close the stream, or end the subscription
 with <code>delete-subscription</code> and the <code>id</code> from the reply, when you are
 done.</p>
 <h3 id="subscribe-to-changes">Subscribe to Changes<a class="headerlink" href="#subscribe-to-changes" title="Permanent link">¶</a></h3>
-<p>To be told when operational data changes, subscribe with <code>on-change</code>
-and a filter for the data you want.  This subscription reports when an
-interface goes up or down:</p>
+<p>The system supports reporting changes to interfaces and their addresses, LLDP
+neighbors and alarms.  Counters are not included and must be polled with GET.</p>
+<p>To be notified on operational data changes, subscribe with <code>on-change</code> and a
+filter for the data you want.  This subscription reports when an interface
+goes up or down:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a>~$<span class="w"> </span>curl<span class="w"> </span>-sk<span class="w"> </span>-u<span class="w"> </span>admin:admin<span class="w"> </span>-X<span class="w"> </span>POST<span class="w">                                   </span><span class="se">\</span>
 <a id="__codelineno-42-2" name="__codelineno-42-2" href="#__codelineno-42-2"></a><span class="w">        </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/yang-data+json'</span><span class="w">                </span><span class="se">\</span>
 <a id="__codelineno-42-3" name="__codelineno-42-3" href="#__codelineno-42-3"></a><span class="w">        </span>-d<span class="w"> </span><span class="s1">'{"ietf-subscribed-notifications:input":{</span>
@@ -4236,7 +4238,7 @@ interface goes up or down:</p>
 </code></pre></div>
 <p>The stream starts with the current values in a <code>push-update</code>, followed
 by a <code>push-change-update</code> for every change:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="p">{</span>
+<p></p><div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="p">{</span>
 <a id="__codelineno-43-2" name="__codelineno-43-2" href="#__codelineno-43-2"></a><span class="w">  </span><span class="nt">"ietf-restconf:notification"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-43-3" name="__codelineno-43-3" href="#__codelineno-43-3"></a><span class="w">    </span><span class="nt">"ietf-yang-push:push-change-update"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-43-4" name="__codelineno-43-4" href="#__codelineno-43-4"></a><span class="w">      </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
@@ -4260,13 +4262,10 @@ by a <code>push-change-update</code> for every change:</p>
 <a id="__codelineno-43-22" name="__codelineno-43-22" href="#__codelineno-43-22"></a><span class="w">  </span><span class="p">}</span>
 <a id="__codelineno-43-23" name="__codelineno-43-23" href="#__codelineno-43-23"></a><span class="p">}</span>
 </code></pre></div>
-<p>The device reports changes to the interfaces and their addresses, the
-LLDP neighbors and the alarm list.  It does not report counters, read
-them with a GET.</p>
-<p>The <code>push-update</code> holds the values as they are when you subscribe.  An
+The <code>push-update</code> holds the values as they are when you subscribe.  An
 interface that went down and came back before that is only shown as
 up.  Set <code>"sync-on-start": false</code> inside <code>on-change</code> to skip the
-<code>push-update</code> and only get the changes.</p>
+<code>push-update</code> and only get the changes.<p></p>
 <p>The device then reports every change by itself, in the order they
 happened.  The <code>patch-id</code> counts up from <code>patch-1</code> in each
 subscription, so a missing number means a change was lost.</p>
