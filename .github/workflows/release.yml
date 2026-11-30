@@ -105,6 +105,22 @@ jobs:
           bodyFile: release.md
           artifacts: "*.tar.gz,*.qcow2,*.pkg,*.img.xz"
 
+      - name: Create release branch
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! echo "$TAG" | grep -qE '^v[0-9]+\.[0-9]+(\.0)?$'; then
+            echo "$TAG does not start a new series, no branch to create"
+            exit 0
+          fi
+
+          branch="$(echo "$TAG" | cut -d. -f1,2).x"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "Branch $branch already exists"
+          else
+            git push origin "HEAD:refs/heads/$branch"
+          fi
+
       - name: Summary
         run: |
           cat <<EOF >> $GITHUB_STEP_SUMMARY
