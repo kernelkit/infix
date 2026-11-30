@@ -3,6 +3,13 @@ Change Log
 
 All notable changes to the project are documented in this file.
 
+[v26.09.1][UNRELEASED]
+-------------------------
+
+### Changes
+
+- Upgrade Linux kernel to 6.18.65 (LTS)
+
 [v26.09.0][] - 2026-09-30
 -------------------------
 
