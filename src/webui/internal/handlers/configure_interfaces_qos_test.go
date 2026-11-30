@@ -163,7 +163,7 @@ func TestConfigureTSNRenders(t *testing.T) {
 // The interfaces page says what a port runs and links to the pages
 // that set it.
 func TestConfigureInterfacesLinksToQoS(t *testing.T) {
-	tmpl := realTemplates(t, IfaceTemplateFuncs(), "layouts/*.html", "fragments/configure-toolbar.html",
+	tmpl := realTemplates(t, IfaceTemplateFuncs(), "layouts/*.html",
 		"fragments/wizard-psk-picker.html", "fragments/wizard-wgkey-picker.html",
 		"fragments/wizard-radio-picker.html", "pages/configure-interfaces.html")
 	data := cfgIfacePageData{

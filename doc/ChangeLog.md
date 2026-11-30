@@ -88,6 +88,12 @@ All notable changes to the project are documented in this file.
 - WebUI changes:
   - New QoS and TSN configuration and status pages
   - New PTP pages, under Configure and Status
+  - New pane to the right of every page, showing staged changes as a
+    diff against the running configuration, and unsaved changes as a
+    diff against the startup configuration.  The Apply and Abort
+    buttons have moved there, next to the diff they act on, as has
+    saving to the startup configuration.  Apply & Save is gone, it is
+    now two steps.  Staged changes are kept when a page is reloaded
 
 ### Fixes
 

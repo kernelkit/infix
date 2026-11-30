@@ -12,7 +12,6 @@
      hx-swap="innerHTML">
   Downloading YANG schema from device&hellip; this takes a moment on first login.
 </div>
-{{template "configure-toolbar" .}}
 </div>
 {{else}}
 {{$d := .Desc}}
@@ -101,7 +100,6 @@
     <button type="button" class="btn-add-row" data-show="qos-profile-add">+ Add profile</button>
   </div>
 </section>
-{{template "configure-toolbar" .}}
 </div>
 {{end}}
 {{end}}

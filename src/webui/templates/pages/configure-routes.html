@@ -12,7 +12,6 @@
      hx-swap="innerHTML">
   Downloading YANG schema from device&hellip; this takes a moment on first login.
 </div>
-{{template "configure-toolbar" .}}
 </div>
 {{else}}
 {{$d := .Desc}}
@@ -106,7 +105,6 @@
 {{if .Addable}}{{template "rt-add-dialog" .}}{{end}}
 {{range .Protocols}}{{if .OSPF}}{{template "rt-area-dialog" .}}{{end}}{{end}}
 
-{{template "configure-toolbar" .}}
 </div>
 {{end}}{{/* end {{else}} — schema ready */}}
 

@@ -57,6 +57,7 @@
   --sidebar-hover-fg: var(--primary);
   --sidebar-border:   rgba(0, 0, 0, 0.08);
   --sidebar-width: 240px;
+  --changes-width: 30rem;
 
   /* Login page */
   --dot-color: rgba(0, 0, 0, 0.055);
@@ -2628,61 +2629,145 @@ details[open] > .cfg-multi-summary {
 }
 .btn-accept:hover { background: var(--green-600); }
 
-/* ─── Configure toolbar ───────────────────────────────────────────────────── */
-.configure-toolbar {
-  position: fixed;
-  bottom: 0;
-  left: var(--sidebar-width);
-  right: 0;
-  z-index: 130;
-  background: var(--surface);
-  border-top: 1px solid var(--border);
-  padding: 0.75rem 1.5rem;
-  box-shadow: 0 -2px 8px rgba(0,0,0,0.08);
-}
-@media (max-width: 1024px) {
-  .configure-toolbar { left: 0; }
-}
-.configure-toolbar-inner {
-  display: flex;
-  gap: 0.75rem;
-}
-/* Push page content above the toolbar */
-.configure-page { padding-bottom: 4rem; }
-
-/* ─── Unsaved-changes banner ──────────────────────────────────────────────── */
-.cfg-unsaved-banner {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 1.25rem;
-  background: var(--warning-bg);
-  border-bottom: 1px solid var(--warning-border);
-  color: var(--warning-fg);
-  font-size: 0.875rem;
-  flex-shrink: 0;
-}
-/* "Show diff" pairs with the filled "Save to startup" — same primary hue,
-   outlined so the save action stays visually dominant; fills on hover. */
-.cfg-unsaved-diff-btn {
-  background: transparent;
-  color: var(--primary);
-  border-color: var(--primary);
-}
-.cfg-unsaved-diff-btn:hover {
-  background: var(--primary);
-  color: #fff;
-}
-
 /* cfgError inline feedback */
 .cfg-save-status.error { color: var(--danger); cursor: pointer; }
 
+/* ─── Changes pane ───────────────────────────────────────────────────────── */
+.changes-pane {
+  width: 0;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: var(--surface);
+}
+body.changes-anim .changes-pane { transition: width 0.25s ease, transform 0.25s ease; }
+body.changes-open .changes-pane {
+  width: var(--changes-width);
+  border-left: 1px solid var(--border);
+}
+.changes-inner {
+  width: var(--changes-width);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.changes-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+.changes-tabs { display: flex; gap: 0.35rem; flex: 1; }
+.changes-tab {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.changes-tab:hover { color: var(--fg); border-color: var(--fg-muted); }
+.changes-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.changes-hide {
+  background: none;
+  border: none;
+  padding: 0.3rem;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.changes-hide:hover { color: var(--fg); }
+.changes-hide svg { width: 14px; height: 14px; display: block; }
+.changes-body { display: contents; }
+.changes-title { flex: 1; font-weight: 600; font-size: 0.85rem; display: none; }
+body.changes-log .changes-title { display: block; }
+body.changes-log .changes-tabs,
+body.changes-log .changes-body { display: none; }
+.changes-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.changes-panel[hidden] { display: none; }
+.changes-desc, .changes-empty {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  color: var(--fg-muted);
+  font-size: 0.8rem;
+}
+.changes-empty:not(:only-child) { display: none; }
+.changes-diff {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  font-size: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+.changes-diff .config-diff { min-width: max-content; }
+.changes-actions {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+/* The diff and log icons, at the right edge or on the open pane's edge */
+.changes-rail {
+  position: fixed;
+  top: calc(var(--topbar-height) + 0.75rem);
+  right: 0;
+  z-index: 136;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-right: none;
+  border-radius: var(--radius) 0 0 var(--radius);
+  box-shadow: var(--shadow);
+}
+body.changes-anim .changes-rail { transition: right 0.25s ease; }
+body.changes-open .changes-rail { right: min(var(--changes-width), calc(100vw - 2.5rem)); }
+.changes-rail-btn {
+  position: relative;
+  display: flex;
+  padding: 0.35rem;
+  background: none;
+  border: none;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.changes-rail-btn:hover { color: var(--fg); }
+body.changes-open:not(.changes-log) #changes-toggle,
+body.changes-open.changes-log #cfg-log-btn { color: var(--primary); }
+.changes-dot {
+  position: absolute;
+  top: -4px; left: -4px;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--warning);
+}
+.changes-dot[hidden] { display: none; }
+@media (max-width: 1280px) {
+  .changes-pane {
+    position: fixed;
+    top: var(--topbar-height);
+    right: 0;
+    height: calc(100vh - var(--topbar-height));
+    width: var(--changes-width);
+    max-width: calc(100vw - 2.5rem);
+    z-index: 135;
+    transform: translateX(100%);
+    border-left: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  body.changes-open .changes-pane { transform: translateX(0); }
+  .changes-inner { width: 100%; }
+}
+
 /* ─── Configure activity log ─────────────────────────────────────────────── */
-.cfg-log-wrap { position: relative; margin-left: auto; }
-.cfg-log-btn  { position: relative; }
 .cfg-log-badge {
   position: absolute;
-  top: -6px; right: -6px;
+  top: -4px; left: -6px;
   min-width: 16px; height: 16px;
   padding: 0 3px;
   background: var(--danger);
@@ -2692,33 +2777,8 @@ details[open] > .cfg-multi-summary {
   line-height: 16px;
   text-align: center;
 }
-.cfg-log-panel {
-  display: none;
-  position: absolute;
-  bottom: calc(100% + 8px);
-  right: 0;
-  width: 420px;
-  max-height: 300px;
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 4px 16px rgba(0,0,0,0.15);
-  flex-direction: column;
-  z-index: 300;
-  font-size: 0.8rem;
-}
-.cfg-log-panel:not([hidden]) { display: flex; }
-.cfg-log-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.4rem 0.75rem;
-  border-bottom: 1px solid var(--border);
-  font-weight: 600;
-  font-size: 0.8rem;
-}
-.cfg-log-close { background: none; border: none; cursor: pointer; color: var(--fg-muted); font-size: 0.9rem; }
-.cfg-log-list  { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+.cfg-log-badge[hidden] { display: none; }
+.cfg-log-list  { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; font-size: 0.8rem; }
 .cfg-log-entry { padding: 0.3rem 0.75rem; border-bottom: 1px solid var(--border-subtle, var(--border)); }
 .cfg-log-empty { padding: 0.5rem 0.75rem; color: var(--fg-muted); }
 .cfg-log-ts    { color: var(--fg-muted); margin-right: 0.4rem; }
@@ -2876,11 +2936,7 @@ details.cfg-fold[open] > summary::before { transform: rotate(90deg); }
   border-top: 1px solid var(--border);
 }
 
-/* Configuration diff modal (startup vs running) */
-.diff-modal { min-width: 52rem; }
-.diff-subtitle { color: var(--fg-muted); font-weight: normal; font-size: 0.8em; }
-.diff-modal .iface-modal-body { padding: 0; max-height: 70vh; overflow: auto; }
-.config-diff-body { font-size: 0.8rem; }
+/* Configuration diff, in the changes pane */
 .config-diff { font-family: var(--font-mono); }
 .diff-line { display: block; white-space: pre; padding: 0 0.75rem; }
 .diff-meta { color: var(--fg-muted); }

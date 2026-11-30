@@ -298,7 +298,7 @@ func TestIfaceDetailRendersMesh(t *testing.T) {
 }
 
 func TestConfigureInterfacesRendersMeshAndRoamingEditors(t *testing.T) {
-	tmpl := realTemplates(t, IfaceTemplateFuncs(), "layouts/*.html", "fragments/configure-toolbar.html",
+	tmpl := realTemplates(t, IfaceTemplateFuncs(), "layouts/*.html",
 		"fragments/wizard-psk-picker.html", "fragments/wizard-wgkey-picker.html",
 		"fragments/wizard-radio-picker.html", "pages/configure-interfaces.html")
 	// The configure page reads candidate config, not operational.
@@ -353,7 +353,7 @@ func TestConfigureInterfacesRendersMeshAndRoamingEditors(t *testing.T) {
 // A station's editor must still offer the access-point and mesh-point
 // fields, hidden and disabled, so the mode can be switched in place.
 func TestConfigureInterfacesRendersModeSwitch(t *testing.T) {
-	tmpl := realTemplates(t, IfaceTemplateFuncs(), "layouts/*.html", "fragments/configure-toolbar.html",
+	tmpl := realTemplates(t, IfaceTemplateFuncs(), "layouts/*.html",
 		"fragments/wizard-psk-picker.html", "fragments/wizard-wgkey-picker.html",
 		"fragments/wizard-radio-picker.html", "pages/configure-interfaces.html")
 
@@ -406,7 +406,7 @@ func TestConfigureInterfacesRendersModeSwitch(t *testing.T) {
 // the blocks named by data-show and data-fold-target on load, and
 // enables them again when they are opened.
 func TestConfigureInterfacesHiddenBlocksAreDisablable(t *testing.T) {
-	tmpl := realTemplates(t, IfaceTemplateFuncs(), "layouts/*.html", "fragments/configure-toolbar.html",
+	tmpl := realTemplates(t, IfaceTemplateFuncs(), "layouts/*.html",
 		"fragments/wizard-psk-picker.html", "fragments/wizard-wgkey-picker.html",
 		"fragments/wizard-radio-picker.html", "pages/configure-interfaces.html")
 

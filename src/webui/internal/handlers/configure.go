@@ -5,7 +5,6 @@ package handlers
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"html/template"
@@ -13,25 +12,10 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
-	"strconv"
 	"strings"
-	"time"
 
 	"infix/webui/internal/restconf"
 )
-
-const cfgUnsavedCookie = "cfg-unsaved"
-
-// webuiStartTime is captured when the process starts. The cfg-unsaved
-// cookie carries the timestamp it was set at; cookies whose timestamp
-// predates this value are from a previous boot (or a previous webui
-// restart) and the running/startup state they referred to no longer
-// applies — running was reloaded from startup at boot, so they're
-// equal and the banner must not show. Using process-start instead of
-// kernel boot keeps the check entirely in-process: a webui restart
-// from configd flush also resets the marker, which matches "fresh
-// running" semantics.
-var webuiStartTime = time.Now()
 
 // ConfigureHandler manages the candidate datastore lifecycle.
 type ConfigureHandler struct {
@@ -39,41 +23,7 @@ type ConfigureHandler struct {
 	Template *template.Template
 }
 
-func setCfgUnsaved(w http.ResponseWriter) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     cfgUnsavedCookie,
-		Value:    strconv.FormatInt(time.Now().Unix(), 10),
-		Path:     "/",
-		MaxAge:   86400,
-		SameSite: http.SameSiteLaxMode,
-	})
-}
-
-func clearCfgUnsaved(w http.ResponseWriter) {
-	http.SetCookie(w, &http.Cookie{Name: cfgUnsavedCookie, Value: "", Path: "/", MaxAge: -1, SameSite: http.SameSiteLaxMode})
-}
-
-// cfgUnsavedFromRequest returns true when the cfg-unsaved cookie is
-// present AND its timestamp is from this webui session. Stale cookies
-// (process restart / device reboot since the cookie was set) are
-// treated as absent — running has been reloaded from startup, so the
-// "unsaved" condition the cookie referred to no longer holds.
-func cfgUnsavedFromRequest(r *http.Request) bool {
-	cookie, err := r.Cookie(cfgUnsavedCookie)
-	if err != nil {
-		return false
-	}
-	ts, perr := strconv.ParseInt(cookie.Value, 10, 64)
-	if perr != nil {
-		// Legacy cookie format ("1") from before the timestamp change,
-		// or unparseable junk. Treat as stale.
-		return false
-	}
-	return time.Unix(ts, 0).After(webuiStartTime)
-}
-
 // Enter copies running → candidate, initialising a fresh edit session.
-// Called when the user opens the Configure accordion.
 // POST /configure/enter
 func (h *ConfigureHandler) Enter(w http.ResponseWriter, r *http.Request) {
 	if err := h.RC.CopyDatastore(r.Context(), "running", "candidate"); err != nil {
@@ -89,10 +39,10 @@ func (h *ConfigureHandler) Enter(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// applyError surfaces a failed datastore copy from Apply / Apply&Save / Save.
+// applyError surfaces a failed datastore copy from Apply / Save.
 // A RESTCONF error means the device answered and rejected the config, almost
 // always a validation failure (e.g. deleting an interface other nodes still
-// reference), so the reason goes to the toolbar's inline display via an
+// reference), so the reason goes to the page via an
 // HX-Trigger and a 200.  Anything else is answered by rcStatus.
 func applyError(w http.ResponseWriter, op string, err error) {
 	log.Printf("configure %s: %v", op, err)
@@ -111,74 +61,41 @@ func applyError(w http.ResponseWriter, op string, err error) {
 	http.Error(w, "Could not copy the datastore: "+err.Error(), rcStatus(err))
 }
 
-// Apply copies candidate → running, activating all staged changes atomically,
-// then updates the unsaved-changes banner to match the running-vs-startup state.
+// Apply copies candidate → running, activating all staged changes
+// atomically, then copies running back so the candidate also holds what
+// the device derived from the change.
 // POST /configure/apply
 func (h *ConfigureHandler) Apply(w http.ResponseWriter, r *http.Request) {
 	if err := h.RC.CopyDatastore(r.Context(), "candidate", "running"); err != nil {
 		applyError(w, "apply", err)
 		return
 	}
-	updateCfgUnsaved(r.Context(), h.RC, w)
-	w.Header().Set("HX-Refresh", "true")
+	if err := h.RC.CopyDatastore(r.Context(), "running", "candidate"); err != nil {
+		log.Printf("configure apply: resync candidate: %v", err)
+	}
+	hxTriggers(w, "cfgReload", "", "cfgLogged", "Applied staged changes to running-config")
 	w.WriteHeader(http.StatusNoContent)
-}
-
-// configPair fetches the startup and running datastores — the shared basis for
-// the unsaved-state check (updateCfgUnsaved) and the config diff (configDiff).
-func configPair(ctx context.Context, rc restconf.Fetcher) (startup, running json.RawMessage, err error) {
-	if startup, err = rc.GetDatastore(ctx, "startup"); err != nil {
-		return nil, nil, fmt.Errorf("read startup-config: %w", err)
-	}
-	if running, err = rc.GetDatastore(ctx, "running"); err != nil {
-		return nil, nil, fmt.Errorf("read running-config: %w", err)
-	}
-	return startup, running, nil
-}
-
-// updateCfgUnsaved sets or clears the cfg-unsaved banner cookie to match the
-// actual state: set when running-config differs from startup, cleared when they
-// are byte-identical (an Apply or restore can revert an out-of-band change so
-// nothing is unsaved).  Byte comparison is reliable given the shared serializer
-// (the basis the config diff uses); a read error fails open and shows the
-// banner.  Call after any operation that writes running-config.
-func updateCfgUnsaved(ctx context.Context, rc restconf.Fetcher, w http.ResponseWriter) {
-	startup, running, err := configPair(ctx, rc)
-	if err != nil {
-		log.Printf("configure: unsaved-state check: %v", err)
-	}
-	if err == nil && bytes.Equal(running, startup) {
-		clearCfgUnsaved(w)
-	} else {
-		setCfgUnsaved(w)
-	}
 }
 
 // Abort copies running → candidate, discarding all staged changes.
 // POST /configure/abort
 func (h *ConfigureHandler) Abort(w http.ResponseWriter, r *http.Request) {
 	if err := h.RC.CopyDatastore(r.Context(), "running", "candidate"); err != nil {
-		log.Printf("configure abort: %v", err)
-		// Best-effort reset; refresh regardless.
+		applyError(w, "abort", err)
+		return
 	}
-	w.Header().Set("HX-Refresh", "true")
+	hxTriggers(w, "cfgReload", "", "cfgLogged", "Aborted: candidate reset to running-config")
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ApplyAndSave copies candidate → running then running → startup in one step.
-// Clears the cfg-unsaved cookie.
-// POST /configure/apply-and-save
-func (h *ConfigureHandler) ApplyAndSave(w http.ResponseWriter, r *http.Request) {
-	if err := h.RC.CopyDatastore(r.Context(), "candidate", "running"); err != nil {
-		applyError(w, "apply-and-save", err)
-		return
-	}
+// Save copies running → startup, persisting the active configuration.
+// POST /configure/save
+func (h *ConfigureHandler) Save(w http.ResponseWriter, r *http.Request) {
 	if err := h.RC.CopyDatastore(r.Context(), "running", "startup"); err != nil {
-		applyError(w, "apply-and-save (save)", err)
+		applyError(w, "save", err)
 		return
 	}
-	clearCfgUnsaved(w)
-	w.Header().Set("HX-Refresh", "true")
+	hxTrigger(w, "cfgLogged", "Saved running-config to startup-config")
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -188,58 +105,92 @@ type configDiffLine struct {
 	Text  string
 }
 
-// configDiffData is the template payload for the diff modal body.  Neither
-// field set means the configs are identical (rendered as such by the template).
-type configDiffData struct {
+// changesTab is one diff of the changes pane.  A tab with neither Lines
+// nor Err is left out of the pane.
+type changesTab struct {
 	Lines []configDiffLine
 	Err   string
 }
 
-// ConfigDiff renders a unified diff between startup-config and running-config
-// for the unsaved-changes modal.  Both datastores are fetched over RESTCONF
-// (same serializer → deterministic, low-noise diff), written to temp files,
-// and compared with busybox `diff -u`.  Always responds 200 with an HTML
-// fragment — including on error — so the connection monitor never reads a 5xx
-// as "device disconnected" (same reasoning as applyError).
-// GET /configure/diff
-func (h *ConfigureHandler) ConfigDiff(w http.ResponseWriter, r *http.Request) {
-	var data configDiffData
-	out, err := h.configDiff(r.Context())
-	switch {
-	case err != nil:
-		log.Printf("configure diff: %v", err)
-		data.Err = err.Error()
-	case strings.TrimSpace(out) != "":
-		data.Lines = classifyDiff(out)
+// changesData is the template payload of the changes pane.
+type changesData struct {
+	Staged  *changesTab // running-config → candidate
+	Unsaved *changesTab // startup-config → running-config
+}
+
+// Changes renders the diffs of the changes pane: what is staged in the
+// candidate, and what running-config holds that startup-config does not.
+// It always answers 200, also on error, so the connection monitor never
+// reads a 5xx as "device disconnected".
+// GET /configure/changes
+func (h *ConfigureHandler) Changes(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	var data changesData
+
+	running, err := h.RC.GetDatastoreTrimmed(ctx, "running")
+	if err != nil {
+		log.Printf("configure changes: read running-config: %v", err)
+		data.Unsaved = &changesTab{Err: "read running-config: " + err.Error()}
+	} else {
+		// No access to the candidate means nothing can be staged
+		candidate, err := h.RC.GetDatastoreTrimmed(ctx, "candidate")
+		switch {
+		case err == nil:
+			data.Staged = diffTab(ctx, "running-config", running, "candidate", candidate)
+		case !restconf.IsAccessDenied(err):
+			log.Printf("configure changes: read candidate: %v", err)
+			data.Staged = &changesTab{Err: "read candidate: " + err.Error()}
+		}
+		startup, err := h.RC.GetDatastoreTrimmed(ctx, "startup")
+		if err != nil {
+			log.Printf("configure changes: read startup-config: %v", err)
+			data.Unsaved = &changesTab{Err: "read startup-config: " + err.Error()}
+		} else {
+			data.Unsaved = diffTab(ctx, "startup-config", startup, "running-config", running)
+		}
 	}
-	if err := h.Template.ExecuteTemplate(w, "config-diff.html", data); err != nil {
-		log.Printf("configure diff: render: %v", err)
+
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := h.Template.ExecuteTemplate(w, "changes-pane.html", data); err != nil {
+		log.Printf("configure changes: render: %v", err)
 	}
 }
 
-// configDiff fetches startup and running config, writes each to a temp file,
-// and returns the `diff -u` output (empty when the two are identical).
-func (h *ConfigureHandler) configDiff(ctx context.Context) (string, error) {
-	startup, running, err := configPair(ctx, h.RC)
-	if err != nil {
-		return "", err
+// diffTab returns the tab for the diff between two datastores, nil when
+// they are the same.
+func diffTab(ctx context.Context, fromLabel string, from []byte, toLabel string, to []byte) *changesTab {
+	if bytes.Equal(from, to) {
+		return nil
 	}
+	out, err := diffConfigs(ctx, fromLabel, from, toLabel, to)
+	if err != nil {
+		log.Printf("configure changes: %v", err)
+		return &changesTab{Err: err.Error()}
+	}
+	if strings.TrimSpace(out) == "" {
+		return nil
+	}
+	return &changesTab{Lines: classifyDiff(out)}
+}
 
-	startupFile, err := writeTempConfig("cfgdiff-startup-*.json", startup)
+// diffConfigs writes the two configs to temp files and returns the
+// `diff -u` output, empty when they are identical.
+func diffConfigs(ctx context.Context, fromLabel string, from []byte, toLabel string, to []byte) (string, error) {
+	fromFile, err := writeTempConfig("cfgdiff-from-*.json", from)
 	if err != nil {
 		return "", err
 	}
-	defer os.Remove(startupFile)
-	runningFile, err := writeTempConfig("cfgdiff-running-*.json", running)
+	defer os.Remove(fromFile)
+	toFile, err := writeTempConfig("cfgdiff-to-*.json", to)
 	if err != nil {
 		return "", err
 	}
-	defer os.Remove(runningFile)
+	defer os.Remove(toFile)
 
 	var stdout, stderr bytes.Buffer
 	// busybox diff supports -L (not --label); repeat it for each file.
 	cmd := exec.CommandContext(ctx, "diff", "-u",
-		"-L", "startup-config", "-L", "running-config", startupFile, runningFile)
+		"-L", fromLabel, "-L", toLabel, fromFile, toFile)
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	err = cmd.Run()
@@ -311,17 +262,4 @@ func (h *ConfigureHandler) DeleteLeaf(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	renderSavedRedirect(w, "Reset to default", redirect)
-}
-
-// Save copies running → startup, persisting the active configuration.
-// Clears the cfg-unsaved cookie and does a full-page refresh so the banner disappears.
-// POST /configure/save
-func (h *ConfigureHandler) Save(w http.ResponseWriter, r *http.Request) {
-	if err := h.RC.CopyDatastore(r.Context(), "running", "startup"); err != nil {
-		applyError(w, "save", err)
-		return
-	}
-	clearCfgUnsaved(w)
-	w.Header().Set("HX-Refresh", "true")
-	w.WriteHeader(http.StatusNoContent)
 }

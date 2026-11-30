@@ -437,7 +437,7 @@ func TestRoutingProtocolsRender(t *testing.T) {
 		t.Errorf("hover texts %q", data.Desc)
 	}
 
-	tmpl := realTemplates(t, nil, "layouts/*.html", "fragments/configure-toolbar.html", "pages/configure-routes.html")
+	tmpl := realTemplates(t, nil, "layouts/*.html", "pages/configure-routes.html")
 	data.Ifaces = []string{"br0", "lo", "wan"}
 	render := func(name string, v any) string {
 		var b strings.Builder
@@ -477,7 +477,7 @@ func TestRoutingProtocolsRender(t *testing.T) {
 }
 
 func TestStaticRoutesRender(t *testing.T) {
-	tmpl := realTemplates(t, nil, "layouts/*.html", "fragments/configure-toolbar.html", "pages/configure-routes.html")
+	tmpl := realTemplates(t, nil, "layouts/*.html", "pages/configure-routes.html")
 	data := cfgRoutesPageData{Routes: []cfgRouteEntry{
 		{Family: "ipv4", Prefix: "0.0.0.0/0", NextHop: "192.168.0.1"},
 		{Family: "ipv6", Prefix: "::/0", NextHop: "fe80::1", Interface: "wan"},

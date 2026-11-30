@@ -25,7 +25,6 @@ type PageData struct {
 	PageTitle    string
 	ActivePage   string
 	Capabilities *Capabilities
-	CfgUnsaved   bool // running config differs from startup (Apply was used without ApplyAndSave)
 	// RetryAfter, when > 0, renders a <meta http-equiv="refresh">
 	// in the page head with that many seconds. Used by transient
 	// fetch failures (e.g. post-upgrade dashboard fetch racing
@@ -78,7 +77,6 @@ func newPageData(w http.ResponseWriter, r *http.Request, page, leaf string) Page
 		PageTitle:    title,
 		ActivePage:   page,
 		Capabilities: CapabilitiesFromContext(r.Context()),
-		CfgUnsaved:   cfgUnsavedFromRequest(r),
 	}
 }
 
@@ -147,6 +145,19 @@ func rcStatus(err error) int {
 // in a title) arrives as mojibake in the event.
 func hxTrigger(w http.ResponseWriter, event, value string) {
 	w.Header().Set("HX-Trigger", `{"`+event+`":`+asciiJSON(value)+`}`)
+}
+
+// hxTriggers sets an HX-Trigger header that fires several events, given
+// as event, value pairs.
+func hxTriggers(w http.ResponseWriter, pairs ...string) {
+	var sb strings.Builder
+	for i := 0; i+1 < len(pairs); i += 2 {
+		if i > 0 {
+			sb.WriteByte(',')
+		}
+		sb.WriteString(`"` + pairs[i] + `":` + asciiJSON(pairs[i+1]))
+	}
+	w.Header().Set("HX-Trigger", "{"+sb.String()+"}")
 }
 
 func asciiJSON(s string) string {

@@ -2343,8 +2343,8 @@ function openModal(message, onConfirm, opts) {
 })();
 
 // ─── Configure interaction log ─────────────────────────────────────────────
-// Persists save/error events in sessionStorage so they survive page reloads
-// (Apply/Abort both do HX-Refresh).  Cleared on logout.
+// Persists save/error events in sessionStorage so they survive page reloads.
+// Cleared on logout.
 var cfgLogEntries = (function() {
   try { return JSON.parse(sessionStorage.getItem('cfgLog') || '[]'); } catch(e) { return []; }
 })();
@@ -2363,6 +2363,11 @@ function cfgLog(level, msg) {
   cfgLogEntries.push({ level: level, msg: msg, ts: cfgIsoNow() });
   if (cfgLogEntries.length > 200) cfgLogEntries.shift();
   try { sessionStorage.setItem('cfgLog', JSON.stringify(cfgLogEntries)); } catch(e) {}
+  var panel = document.getElementById('cfg-log-panel');
+  if (panel && !panel.hidden) {
+    renderCfgLog();
+    return;
+  }
   var badge = document.getElementById('cfg-log-badge');
   if (badge && level === 'error') {
     badge.hidden = false;
@@ -2380,7 +2385,7 @@ document.addEventListener('DOMContentLoaded', function() {
   // Clear log on logout so the next session starts fresh.
   document.addEventListener('submit', function(e) {
     if (e.target.closest('form[action="/logout"]')) {
-      try { sessionStorage.removeItem('cfgLog'); } catch(e2) {}
+      try { sessionStorage.removeItem('cfgLog'); sessionStorage.removeItem('changes-has'); } catch(e2) {}
     }
   });
 });
@@ -2400,47 +2405,141 @@ function renderCfgLog() {
   panel.querySelector('.cfg-log-list').innerHTML = html;
 }
 
-// ─── Configure toolbar ─────────────────────────────────────────────────────
-// Intercept HTMX's confirm event for toolbar buttons and show the custom modal.
-// Apply / Apply & Save / Abort / Save-to-startup all respond with HX-Refresh.
-(function () {
-  var toolbarLabels = {
-    'cfg-apply-btn':        'Applied staged changes to running config',
-    'cfg-apply-save-btn':   'Applied and saved to startup config',
-    'cfg-abort-btn':        'Aborted: candidate reset to running config',
-    'cfg-unsaved-save-btn': 'Saved running config to startup',
-  };
-  document.addEventListener('htmx:confirm', function(e) {
-    var btn = e.detail.elt;
-    if (!btn || !e.detail.question) return;
-    var label = null;
-    for (var cls in toolbarLabels) {
-      if (btn.classList.contains(cls)) { label = toolbarLabels[cls]; break; }
-    }
-    e.preventDefault();
-    openModal(e.detail.question, function() {
-      if (label) cfgLog('ok', label);
-      e.detail.issueRequest(true);
-    });
-  });
+// ─── Changes pane ──────────────────────────────────────────────────────────
+// The pane right of the content shows what is staged in the candidate and
+// what running-config holds that startup-config does not, one tab each.  A
+// tab exists only while its diff does.  With changes the pane is open unless
+// the user hid it (localStorage); without, it stays away until asked for.
+// The activity log shares the pane, and takes it over while asked for.
+(function() {
+  var LS_KEY = 'changes-pane';
+  var SS_KEY = 'changes-has';
+  var has = false;      // a diff exists
+  var asked = false;    // opened by hand while there were no changes
+  var tab = null;       // selected tab
+  var picked = false;   // the user selected it
+  var log = false;      // the pane shows the activity log
 
-  // Log panel toggle / close.
-  document.addEventListener('click', function(e) {
-    if (e.target.closest('.cfg-log-close')) {
-      var panel = document.getElementById('cfg-log-panel');
-      if (panel) panel.hidden = true;
-      return;
-    }
-    var btn = e.target.closest('#cfg-log-btn');
-    if (!btn) return;
-    var panel = document.getElementById('cfg-log-panel');
-    if (!panel) return;
-    panel.hidden = !panel.hidden;
-    if (!panel.hidden) {
+  function wantOpen() {
+    try { return localStorage.getItem(LS_KEY) !== 'closed'; } catch (e) { return true; }
+  }
+
+  function applyOpen() {
+    var open = log || (has ? wantOpen() : asked);
+    document.body.classList.toggle('changes-open', open);
+    document.body.classList.toggle('changes-log', log);
+    var list = document.getElementById('cfg-log-panel');
+    if (list) list.hidden = !log;
+    if (log) {
       renderCfgLog();
       var badge = document.getElementById('cfg-log-badge');
       if (badge) badge.hidden = true;
     }
+    var dot = document.querySelector('#changes-toggle .changes-dot');
+    if (dot) dot.hidden = !has;
+  }
+
+  function panel(name) {
+    return document.querySelector('#changes-pane [data-changes-panel="' + name + '"]');
+  }
+
+  function select(name) {
+    tab = name;
+    document.querySelectorAll('#changes-pane [data-changes-panel]').forEach(function(p) {
+      p.hidden = p.dataset.changesPanel !== name;
+    });
+    document.querySelectorAll('#changes-pane .changes-tab').forEach(function(b) {
+      b.classList.toggle('active', b.dataset.changesTab === name);
+    });
+  }
+
+  // Match the tabs to the diffs the server just rendered.
+  function sync() {
+    if (!document.getElementById('changes-pane')) return;
+    var first = null;
+    ['staged', 'unsaved'].forEach(function(name) {
+      var there = !!panel(name);
+      var btn = document.querySelector('#changes-pane [data-changes-tab="' + name + '"]');
+      if (btn) btn.hidden = !there;
+      if (there && !first) first = name;
+    });
+    has = !!first;
+    try { sessionStorage.setItem(SS_KEY, has ? '1' : ''); } catch (e) {}
+    if (!picked || !panel(tab)) {
+      picked = false;
+      tab = first;
+    }
+    select(tab);
+    applyOpen();
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    // Start as the last page left off, so the pane does not slide in on
+    // every page load.
+    try { has = sessionStorage.getItem(SS_KEY) === '1'; } catch (e) {}
+    applyOpen();
+    requestAnimationFrame(function() {
+      requestAnimationFrame(function() { document.body.classList.add('changes-anim'); });
+    });
+  });
+
+  document.addEventListener('htmx:afterSettle', function(e) {
+    if (e.target && e.target.id === 'changes-body') sync();
+  });
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('.changes-tab');
+    if (btn) {
+      picked = true;
+      select(btn.dataset.changesTab);
+      return;
+    }
+    // The log icon shows the log, or gives the pane back to the changes
+    if (e.target.closest('#cfg-log-btn')) {
+      log = !log;
+      applyOpen();
+      return;
+    }
+    var hide = e.target.closest('.changes-hide');
+    if (!hide && !e.target.closest('#changes-toggle')) return;
+    var open = !hide && (log || !document.body.classList.contains('changes-open'));
+    log = false;
+    if (has) {
+      try { localStorage.setItem(LS_KEY, open ? 'open' : 'closed'); } catch (err) {}
+    }
+    asked = open;
+    applyOpen();
+  });
+
+  // Any write may have changed a datastore: fetch the diffs again.
+  document.addEventListener('htmx:afterRequest', function(e) {
+    var d = e.detail;
+    if (!d || !d.successful || !d.requestConfig || !d.pathInfo) return;
+    if ((d.requestConfig.verb || '').toLowerCase() === 'get') return;
+    var path = d.pathInfo.requestPath || '';
+    if (path === '/logout' || path.indexOf('/session') === 0) return;
+    htmx.trigger(document.body, 'cfgChanged');
+  });
+
+  // Apply and Abort rewrite the candidate, and Apply what the device runs:
+  // render the page the user is on again, and the hostname in the top bar.
+  document.addEventListener('cfgReload', function() {
+    htmx.ajax('GET', window.location.pathname + window.location.search,
+              {target: '#content', swap: 'innerHTML'});
+    var identity = document.querySelector('.topbar-identity');
+    if (identity) htmx.ajax('GET', '/identity', {target: identity, swap: 'outerHTML'});
+  });
+})();
+
+// ─── Configure confirmations ───────────────────────────────────────────────
+// Show the custom modal in place of the browser's confirm for hx-confirm.
+(function () {
+  document.addEventListener('htmx:confirm', function(e) {
+    if (!e.detail.elt || !e.detail.question) return;
+    e.preventDefault();
+    openModal(e.detail.question, function() {
+      e.detail.issueRequest(true);
+    });
   });
 
   // findSaveStatusSpan locates the status span associated with the form that
@@ -2539,17 +2638,12 @@ function renderCfgLog() {
     cfgLog('ok', e.detail && e.detail.value ? e.detail.value : 'Saved');
   });
 
-  // cfgApplyError fires when Apply / Apply & Save reaches the device but the
-  // candidate is rejected (e.g. deleting a still-referenced interface). The
-  // backend returns 200 + this trigger instead of 502 so the connection
-  // monitor stays quiet — the box is fine, the config isn't. The toolbar
-  // optimistically logged success before issuing the request; drop that entry
-  // and show the real reason.
+  // cfgApplyError fires when Apply / Save reaches the device but the config
+  // is rejected (e.g. deleting a still-referenced interface). The backend
+  // returns 200 + this trigger instead of 502 so the connection monitor
+  // stays quiet — the box is fine, the config isn't.
   document.addEventListener('cfgApplyError', function(e) {
     var msg = (e.detail && e.detail.value) || 'The device rejected the configuration.';
-    if (cfgLogEntries.length && cfgLogEntries[cfgLogEntries.length - 1].level === 'ok') {
-      cfgLogEntries.pop();
-    }
     cfgLog('error', msg);
     openModal('Configuration not applied: ' + msg, null, { alert: true });
   });

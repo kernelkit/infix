@@ -20,6 +20,9 @@ a browser-friendly format.
   profiles shared by ports, and on TSN products the credit-based
   shaper and gate control list per port
 - **Keystore** -- symmetric and asymmetric key display
+- **Changes pane** -- staged changes as a diff against running-config
+  with Apply and Abort, unsaved changes as a diff against
+  startup-config with Save; hides to an icon at the right edge
 - **Firmware** -- slot overview, install from URL with live progress
 - **Reboot** -- two-phase status polling (wait down, wait up)
 - **Config download** -- startup datastore as JSON
