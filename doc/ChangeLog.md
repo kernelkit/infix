@@ -9,7 +9,7 @@ All notable changes to the project are documented in this file.
 ### Changes
 
 - Upgrade Buildroot to 2025.02.20 (LTS)
-- Upgrade Linux kernel to 6.18.65 (LTS)
+- Upgrade Linux kernel to 6.18.66 (LTS)
 - Upgrade firewalld to 2.3.4
 - Add support for `ietf-alarms` ([RFC 8632][ietf-alarms]), a complete alarm
   system.  For details see the [Alarms][alarms] section in the User's Guide
