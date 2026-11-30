@@ -846,7 +846,7 @@ echo "Public:  $pub"
     </ACTION>
   </COMMAND>
 
-  <COMMAND name="alarms" help="Show active and cleared alarms, or one resource in full">
+  <COMMAND name="alarm" help="Show active and cleared alarms, or one resource in full">
     <SWITCH name="optional" min="0" max="1">
       <COMMAND name="shelved" help="Show the alarms hidden by a shelf instead"/>
       <PARAM name="resource" ptype="/ALARM_RESOURCES" help="Show the alarms on this resource in full">
@@ -856,7 +856,7 @@ echo "Public:  $pub"
       </PARAM>
     </SWITCH>
     <ACTION sym="script">
-      show alarms $KLISH_PARAM_resource ${KLISH_PARAM_shelved:+shelved}
+      show alarm $KLISH_PARAM_resource ${KLISH_PARAM_shelved:+shelved}
     </ACTION>
   </COMMAND>
 

@@ -268,6 +268,9 @@ static int startup_save(sr_session_ctx_t *session, uint32_t sub_id, const char *
 	if (systemf("copy -f startup /cfg/startup-config.cfg"))
 		return SR_ERR_SYS;
 
+	/* Saved in the current version, clear the alarm */
+	unlink("/run/alarm/active/out-of-date/startup-config");
+
 	return SR_ERR_OK;
 }
 

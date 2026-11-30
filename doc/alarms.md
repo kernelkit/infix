@@ -28,7 +28,8 @@ syslog.
 |-------------------------|----------|----------------------------------------------------------|
 | `startup-config-failed` | critical | The startup configuration could not be applied, the device runs its failure configuration |
 | `boot-fallback`         | major    | A software slot failed to boot and is marked bad, the device runs the other slot |
-| `partition-out-of-date` | warning  | The other software partition holds an older release than the running one, or none; `upgrade` refreshes the fallback |
+| `out-of-date`           | warning  | The other software partition, `primary` or `secondary`, holds an older release than the running one, or none; `upgrade` refreshes the fallback |
+| `out-of-date`           | warning  | The startup configuration, `startup-config`, is of an older version and is migrated at every boot; saving the running configuration clears the alarm, see [Configuration Migration][migration] |
 | `link-down`             | major    | An enabled port, Wi-Fi interface or veth has had no link for ten seconds; disabling it in the configuration clears the alarm, so shelve the ports that have nothing connected |
 | `update-available`      | warning  | The scheduled update check found a newer release; cleared when it is installed or no longer offered |
 | `update-check-failed`   | minor    | The scheduled update check could not read the update source; cleared by the next check that succeeds |
@@ -52,18 +53,18 @@ WebUI show the name.  Each entry says when it was first raised,
 when it last changed, its severity, whether it is cleared, and what
 operators have done with it.  In the CLI:
 
-<pre class="cli"><code>admin@example:/> <b>show alarms</b>
+<pre class="cli"><code>admin@example:/> <b>show alarm</b>
 LAST CHANGE       SEVERITY  STATE    RESOURCE   TYPE                TEXT
 2026-11-03 06:12  critical  active   backup     external (nightly)  Nightly backup failed
 2026-11-03 15:40  minor     closed   sensor3    external            Humidity sensor unreachable
 2026-11-03 08:30  major     cleared  disk-full  external            Disk 95% full
-1 shelved, see 'show alarms shelved'
+1 shelved, see 'show alarm shelved'
 </code></pre>
 
 A resource shows its alarms in full, text, every timestamp and the
 operator notes:
 
-<pre class="cli"><code>admin@example:/> <b>show alarms sensor3</b>
+<pre class="cli"><code>admin@example:/> <b>show alarm sensor3</b>
 sensor3  external
   Severity    : minor
   State       : closed
@@ -190,7 +191,7 @@ admin@example:/config/alarms/control/shelf/spare-ports/> <b>leave</b>
 
 Shelved alarms are listed separately:
 
-<pre class="cli"><code>admin@example:/> <b>show alarms shelved</b>
+<pre class="cli"><code>admin@example:/> <b>show alarm shelved</b>
 LAST CHANGE       SEVERITY  STATE   RESOURCE  TYPE       SHELF        TEXT
 2026-11-03 05:00  major     active  eth7      link-down  spare-ports  An enabled interface has no link.
 </code></pre>
@@ -263,3 +264,4 @@ as `<resource>@<qualifier>` in the file name, or as the
 writable by members of the `wheel` group.
 
 [RFC 8632]: https://www.rfc-editor.org/rfc/rfc8632
+[migration]: upgrade.md#configuration-migration

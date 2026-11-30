@@ -53,6 +53,9 @@
 /* Migrated startup-config, loaded into running but never saved to /cfg */
 #define MIGRATED_PATH "/run/confd-migrated.cfg"
 
+/* Raised while startup-config is of an older version, cleared when saved */
+#define MIGRATED_ALARM "/run/alarm/active/out-of-date/startup-config"
+
 /* Set when startup-config fails, next boot goes to fail-secure, issue #1637 */
 #define FAILED_PATH   "/mnt/aux/startup-config.failed"
 
@@ -419,6 +422,23 @@ static void banner_append(const char *msg)
 	}
 }
 
+/* Raise the out-of-date alarm on startup-config, a marker file to yangerd */
+static void raise_migrated(const char *file, const char *ver)
+{
+	char text[256];
+	json_t *obj;
+
+	snprintf(text, sizeof(text), "%s has version %s, this is %s, use 'copy running-config "
+		 "startup-config' to save it.  It is migrated at every boot until then, the "
+		 "original is kept in /cfg/backup/ for a downgrade.", file, ver, CONFD_VERSION);
+
+	obj = json_pack("{s:s}", "text", text);
+	if (!obj || json_dump_file(obj, MIGRATED_ALARM ".tmp", JSON_COMPACT) ||
+	    rename(MIGRATED_ALARM ".tmp", MIGRATED_ALARM))
+		ERRNO("Failed raising alarm %s", MIGRATED_ALARM);
+	json_decref(obj);
+}
+
 /*
  * Read the infix-meta version of a config file, "0.0" if unset.
  */
@@ -674,18 +694,13 @@ static int bootstrap_config(sr_conn_ctx_t *conn, sr_session_ctx_t *sess,
 			WARN("Failed to sync startup datastore: %s", sr_strerror(r));
 
 		if (strcmp(ver, CONFD_VERSION)) {
-			char msg[160];
-
 			/* Differ from running, or a save is an empty diff and never hits disk */
 			if (r == SR_ERR_OK &&
 			    (sr_set_item_str(sess, "/infix-meta:meta/version", ver, NULL, 0) ||
 			     sr_apply_changes(sess, timeout_ms)))
 				WARN("Failed setting startup datastore version %s", ver);
 
-			snprintf(msg, sizeof(msg), "NOTE: %s version %s loaded as version %s, not saved.\n"
-				 "      Use 'copy running-config startup-config' to save.",
-				 basenm(config_path), ver, CONFD_VERSION);
-			banner_append(msg);
+			raise_migrated(basenm(config_path), ver);
 		}
 		sr_session_switch_ds(sess, SR_DS_RUNNING);
 

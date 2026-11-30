@@ -257,7 +257,7 @@ The same data is available under `/system-state/software/update` in the
 operational datastore, and on the WebUI dashboard.  The outcome is also
 an alarm, see [Alarms](alarms.md): a release waiting to be installed, an
 update source that could not be read, and an unattended install that
-failed each raise one, so `show alarms` and a monitoring system see
+failed each raise one, so `show alarm` and a monitoring system see
 them without reading this page.
 
 To check right away, run `upgrade` without a bundle.  It reads the feed
@@ -442,10 +442,10 @@ admin@example:/>
 The file `/cfg/startup-config.cfg` itself is *not* changed.  If the new
 image fails, the unit can fall back to the old image on the other
 partition, and its startup configuration is intact.  The migration is
-repeated at every boot until the configuration is saved.  Until then, a
-note at login says the configuration is not saved, and the WebUI shows
-unsaved changes, since the `startup-config` datastore reports the old
-version.
+repeated at every boot until the configuration is saved.  Until then,
+an `out-of-date` [alarm][7] is active on `startup-config`, and the
+WebUI shows unsaved changes, since the `startup-config` datastore
+reports the old version.
 
 When you have verified the unit works as expected, save the migrated
 configuration:
@@ -718,6 +718,7 @@ Continued configuration is done as with any unit after factory reset.
 [4]: management.md#console-port
 [5]: scripting.md#-backup-configuration-using-sysrepocfg-and-scp
 [6]: schedule.md
+[7]: alarms.md
 
 [^1]: In failure config, Infix puts all Ethernet ports as individual
     interfaces. With direct access, one can connect with e.g., SSH,

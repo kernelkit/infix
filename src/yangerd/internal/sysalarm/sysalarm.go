@@ -20,9 +20,9 @@ import (
 var CondDir = "/run/finit/cond/usr"
 
 const (
-	startupType   = "startup-config-failed"
-	bootType      = "boot-fallback"
-	partitionType = "partition-out-of-date"
+	startupType  = "startup-config-failed"
+	bootType     = "boot-fallback"
+	outdatedType = "out-of-date"
 )
 
 // RunStartupConfig watches the finit conditions confd sets after the
@@ -77,9 +77,9 @@ func checkStartupConfig(log *slog.Logger) {
 
 // BootFallback raises boot-fallback for a software slot the bootloader
 // has marked bad, which is how a slot that failed to boot looks after
-// the fallback, and partition-out-of-date for one holding an older
-// release than the booted one, or none, since it is the fallback the
-// next upgrade should refresh.  Fed by the D-Bus monitor's RAUC status
+// the fallback, and out-of-date for one holding an older release than
+// the booted one, or none, since it is the fallback the next upgrade
+// should refresh.  Fed by the D-Bus monitor's RAUC status
 // read, at start and after each install, so the status is read once.
 // Only slots of the booted slot's class count: the netboot slot is
 // never booted from disk and is always bad.
@@ -102,7 +102,7 @@ func BootFallback(raucData map[string]interface{}, log *slog.Logger) {
 		}
 		set(bootType, slot.bad, alarm.Major,
 			fmt.Sprintf("Software slot %s failed to boot and is marked bad, the device runs %s.", slot.name, slot.booted))
-		set(partitionType, slot.outdated, alarm.Warning,
+		set(outdatedType, slot.outdated, alarm.Warning,
 			fmt.Sprintf("The %s partition has %s, this is %s, use 'upgrade' to update it.", slot.name, slot.version, slot.bootedVersion))
 	}
 }

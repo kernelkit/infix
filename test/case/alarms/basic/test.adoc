@@ -33,9 +33,9 @@ image::topology.svg[Alarms topology, align=center, scaledwidth=75%]
 . Verify alarm 'disk-full' now has perceived severity warning
 . Remove the alarm profile
 . Verify alarm 'disk-full' is back at severity indeterminate
-. Verify 'show alarms' lists 'disk-full' as active
+. Verify 'show alarm' lists 'disk-full' as active
 . Verify the login banner counts one active alarm
-. Verify 'show alarms disk-full' shows the alarm in full
+. Verify 'show alarm disk-full' shows the alarm in full
 . Acknowledge alarm 'disk-full' from the CLI with the text 'Known'
 . Verify alarm 'disk-full' has an operator state change 'ack' by admin
 . Touch marker /run/alarm/active/link-down/eth9 on target
@@ -50,7 +50,7 @@ image::topology.svg[Alarms topology, align=center, scaledwidth=75%]
 . Remove marker /run/alarm/active/update-check-failed/software on target
 . Shelve alarms for resource 'disk-full'
 . Verify alarm 'disk-full' moved to the shelved alarms
-. Verify 'show alarms' hides 'disk-full' and 'show alarms shelved' lists it
+. Verify 'show alarm' hides 'disk-full' and 'show alarm shelved' lists it
 . Verify the login banner is silent while 'disk-full' is shelved
 . Verify the CLI refuses to acknowledge the shelved 'disk-full'
 . Remove shelf 'known-full-disk'

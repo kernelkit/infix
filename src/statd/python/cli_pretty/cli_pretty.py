@@ -4,6 +4,7 @@ import json
 import argparse
 import sys
 import re
+import shutil
 import textwrap
 import ipaddress
 from collections import deque
@@ -4760,11 +4761,14 @@ def _alarm_detail(alarm):
         ("Last raised", alarm.get("last-raised")),
         ("Last change", alarm.get("last-changed")),
         ("Shelf", alarm.get("shelf-name")),
-        ("Text", alarm.get("alarm-text", "")),
     ]
     for label, value in rows:
         if value:
             print(f"  {label:<12}: {value}")
+    if alarm.get("alarm-text"):
+        print(textwrap.fill(alarm["alarm-text"], shutil.get_terminal_size().columns,
+                            initial_indent=f"  {'Text':<12}: ", subsequent_indent=" " * 16,
+                            break_on_hyphens=False))
     changes = alarm.get("operator-state-change", [])
     if changes:
         print("  Operator history:")
@@ -4820,7 +4824,7 @@ def show_alarms(json, shelved=False, resource=None):
         print("No alarms.")
 
     if not shelved and hidden:
-        print(f"{len(hidden)} shelved, see 'show alarms shelved'")
+        print(f"{len(hidden)} shelved, see 'show alarm shelved'")
 
 
 def _mdns_sort_addrs(addresses):

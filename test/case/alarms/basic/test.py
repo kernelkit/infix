@@ -65,7 +65,7 @@ with infamy.Test() as test:
         def silent():
             out = tgtssh.runsh("sh -l -c true").stdout
             assert "active alarm" not in out, \
-                tgtssh.runsh('klish -c "show alarms"').stdout
+                tgtssh.runsh('klish -c "show alarm"').stdout
             return True
         until(silent)
 
@@ -156,18 +156,18 @@ with infamy.Test() as test:
     with test.step("Verify alarm 'disk-full' is back at severity indeterminate"):
         until(lambda: (entry(target, "disk-full") or {}).get("perceived-severity") == "indeterminate")
 
-    with test.step("Verify 'show alarms' lists 'disk-full' as active"):
+    with test.step("Verify 'show alarm' lists 'disk-full' as active"):
         def shown():
-            out = tgtssh.runsh('klish -c "show alarms"').stdout
+            out = tgtssh.runsh('klish -c "show alarm"').stdout
             return "disk-full" in out and "active" in out
         until(shown)
 
     with test.step("Verify the login banner counts one active alarm"):
         out = tgtssh.runsh("sh -l -c true").stdout
-        assert "1 active alarm(s)" in out, out
+        assert "1 active alarm," in out, out
 
-    with test.step("Verify 'show alarms disk-full' shows the alarm in full"):
-        out = tgtssh.runsh('klish -c "show alarms disk-full"').stdout
+    with test.step("Verify 'show alarm disk-full' shows the alarm in full"):
+        out = tgtssh.runsh('klish -c "show alarm disk-full"').stdout
         assert "disk-full  external" in out and "Severity" in out, out
 
     with test.step("Acknowledge alarm 'disk-full' from the CLI with the text 'Known'"):
@@ -201,7 +201,7 @@ with infamy.Test() as test:
 
     with test.step("Verify the login banner leaves the closed 'eth9' out"):
         out = tgtssh.runsh("sh -l -c true").stdout
-        assert "1 active alarm(s)" in out, out
+        assert "1 active alarm," in out, out
 
     with test.step("Remove marker /run/alarm/active/link-down/eth9 on target"):
         tgtssh.runsh("sudo rm /run/alarm/active/link-down/eth9")
@@ -253,10 +253,10 @@ with infamy.Test() as test:
                 and entry(target, "disk-full") is None
         until(shelved)
 
-    with test.step("Verify 'show alarms' hides 'disk-full' and 'show alarms shelved' lists it"):
-        out = tgtssh.runsh('klish -c "show alarms"').stdout
-        assert "disk-full" not in out and "shelved, see 'show alarms shelved'" in out, out
-        out = tgtssh.runsh('klish -c "show alarms shelved"').stdout
+    with test.step("Verify 'show alarm' hides 'disk-full' and 'show alarm shelved' lists it"):
+        out = tgtssh.runsh('klish -c "show alarm"').stdout
+        assert "disk-full" not in out and "shelved, see 'show alarm shelved'" in out, out
+        out = tgtssh.runsh('klish -c "show alarm shelved"').stdout
         assert "disk-full" in out and "known-full-disk" in out, out
 
     with test.step("Verify the login banner is silent while 'disk-full' is shelved"):
