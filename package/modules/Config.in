@@ -26,6 +26,7 @@ config BR2_PACKAGE_MODULES_NET_DSA_PASW_TOOL
 	bool "PASW debug tool"
 	depends on BR2_PACKAGE_MODULES_NET_DSA_PASW
 	select BR2_PACKAGE_PYTHON3
+	select BR2_PACKAGE_PYTHON3_PYYAML
 	help
 	  Install debug tool to access switch registers via symbolic
 	  names.
