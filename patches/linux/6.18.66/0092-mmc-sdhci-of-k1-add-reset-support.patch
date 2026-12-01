@@ -1,7 +1,7 @@
 From 49e9d704879edafc3c0ca394e9a47a5d7a530f4c Mon Sep 17 00:00:00 2001
 From: Yixun Lan <dlan@gentoo.org>
 Date: Tue, 23 Dec 2025 10:24:50 +0800
-Subject: [PATCH 092/157] mmc: sdhci-of-k1: add reset support
+Subject: [PATCH 092/160] mmc: sdhci-of-k1: add reset support
 Organization: Wires
 
 The SDHCI controller of SpacemiT K1 SoC requires two resets, add

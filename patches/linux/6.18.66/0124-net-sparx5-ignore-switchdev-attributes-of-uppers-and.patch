@@ -1,7 +1,7 @@
 From 4ba184ac5448d6b5275161d3603a1475c53f4b88 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 15 Oct 2026 11:15:52 +0200
-Subject: [PATCH 124/157] net: sparx5: ignore switchdev attributes of uppers
+Subject: [PATCH 124/160] net: sparx5: ignore switchdev attributes of uppers
  and other bridges
 Organization: Wires
 

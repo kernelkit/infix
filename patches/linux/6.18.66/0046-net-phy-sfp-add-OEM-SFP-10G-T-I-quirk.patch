@@ -1,7 +1,7 @@
 From 3ca4dc3c9850063d35deccdb43fc0cfc29d84fad Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 7 Apr 2026 07:34:52 +0200
-Subject: [PATCH 046/157] net: phy: sfp: add OEM SFP-10G-T-I quirk
+Subject: [PATCH 046/160] net: phy: sfp: add OEM SFP-10G-T-I quirk
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit

@@ -1,7 +1,7 @@
 From 59725beca76a9d7a9119532131f64a32a4bd9795 Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Mon, 22 Apr 2024 23:18:01 +0200
-Subject: [PATCH 017/157] net: dsa: mv88e6xxx: Honor ports being managed via
+Subject: [PATCH 017/160] net: dsa: mv88e6xxx: Honor ports being managed via
  in-band-status
 Organization: Wires
 

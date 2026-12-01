@@ -1,7 +1,7 @@
 From b6124e2ce991d7c8d5129837eed7ca56ef50e985 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 14 Oct 2026 11:01:01 +0200
-Subject: [PATCH 120/157] net: sparx5: take a port's MAC address from the
+Subject: [PATCH 120/160] net: sparx5: take a port's MAC address from the
  device tree
 Organization: Wires
 

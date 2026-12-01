@@ -1,7 +1,7 @@
 From 230f214bd248798e755eb44725bac9f9380ad879 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 5 Nov 2026 22:16:31 +0100
-Subject: [PATCH 152/157] net: sparx5: let each port keep its own DSCP tables
+Subject: [PATCH 152/160] net: sparx5: let each port keep its own DSCP tables
 Organization: Wires
 
 A bridge with remarking on its egress port only sent frames with

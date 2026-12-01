@@ -1,7 +1,7 @@
 From d0cf14476190c95582e090c19ff3f1616ef030a3 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Mon, 6 Apr 2026 14:14:23 +0200
-Subject: [PATCH 042/157] net/pcs: add MediaTek MT7988 USXGMII PCS driver
+Subject: [PATCH 042/160] net/pcs: add MediaTek MT7988 USXGMII PCS driver
 Organization: Wires
 
 Add a PCS driver for the USXGMII subsystem found in the MediaTek MT7988

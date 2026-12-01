@@ -1,7 +1,7 @@
 From 6c48bd57ecf3be639baca7fa892d4de03e4d13da Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 13 Oct 2026 15:42:34 +0200
-Subject: [PATCH 114/157] net: phy: micrel: lan8814: resync QSGMII after every
+Subject: [PATCH 114/160] net: phy: micrel: lan8814: resync QSGMII after every
  PHY reset
 Organization: Wires
 

@@ -1,7 +1,7 @@
 From e48dbba8cbd25156e8cb973921c5bb827673969b Mon Sep 17 00:00:00 2001
 From: Mattias Walström <lazzer@gmail.com>
 Date: Wed, 22 Apr 2026 10:24:43 +0200
-Subject: [PATCH 049/157] PCI: mediatek-gen3: Fix PERST# control timing during
+Subject: [PATCH 049/160] PCI: mediatek-gen3: Fix PERST# control timing during
  system startup
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

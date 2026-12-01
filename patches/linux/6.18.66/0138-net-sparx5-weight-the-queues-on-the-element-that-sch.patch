@@ -1,7 +1,7 @@
 From 3162cb4313d8fbf1dff76ca5a45dbd5731442fc2 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 5 Nov 2026 22:16:43 +0100
-Subject: [PATCH 138/157] net: sparx5: weight the queues on the element that
+Subject: [PATCH 138/160] net: sparx5: weight the queues on the element that
  schedules them
 Organization: Wires
 

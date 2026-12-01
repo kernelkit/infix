@@ -1,7 +1,7 @@
 From a46771cf59bc3b0157a18137214a641c0185540c Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 10 Nov 2026 06:16:49 +0100
-Subject: [PATCH 154/157] net: sparx5: run PTP on bridged ports
+Subject: [PATCH 154/160] net: sparx5: run PTP on bridged ports
 Organization: Wires
 
 ptp4l on a bridge port faults at start, so a bridge cannot run gPTP

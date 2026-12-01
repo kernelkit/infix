@@ -1,7 +1,7 @@
 From 9b7329250b2faa38b9ed7498c3f8698787d2a789 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 13 Oct 2026 16:40:31 +0200
-Subject: [PATCH 118/157] net: phy: micrel: lan8814: half-duplex FIFO
+Subject: [PATCH 118/160] net: phy: micrel: lan8814: half-duplex FIFO
  workaround
 Organization: Wires
 

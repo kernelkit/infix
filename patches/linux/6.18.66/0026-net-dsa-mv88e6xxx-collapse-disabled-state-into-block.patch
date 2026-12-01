@@ -1,7 +1,7 @@
 From 5ca526be83a6f16930fdf160ff116c12e2ff73a1 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 16 Jan 2025 12:35:12 +0100
-Subject: [PATCH 026/157] net: dsa: mv88e6xxx: collapse disabled state into
+Subject: [PATCH 026/160] net: dsa: mv88e6xxx: collapse disabled state into
  blocking
 Organization: Wires
 

@@ -1,7 +1,7 @@
 From 7e272cfb4e4a865a7a1cb9bc834b1d5a5f1f8673 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 14 Oct 2026 15:18:34 +0200
-Subject: [PATCH 122/157] net: sparx5: terminate VLAN uppers of bridged ports
+Subject: [PATCH 122/160] net: sparx5: terminate VLAN uppers of bridged ports
 Organization: Wires
 
 A VLAN interface on top of a port in a VLAN-aware bridge never receives

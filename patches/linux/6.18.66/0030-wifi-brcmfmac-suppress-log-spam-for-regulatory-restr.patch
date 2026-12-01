@@ -1,7 +1,7 @@
 From 350018165d1c7bbc09beed8b5292be78067e812e Mon Sep 17 00:00:00 2001
 From: Mattias Walström <lazzer@gmail.com>
 Date: Tue, 20 Jan 2026 20:12:10 +0100
-Subject: [PATCH 030/157] wifi: brcmfmac: suppress log spam for
+Subject: [PATCH 030/160] wifi: brcmfmac: suppress log spam for
  regulatory-restricted channels
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

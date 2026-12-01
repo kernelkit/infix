@@ -1,7 +1,7 @@
 From b0035519bc02e33a796355456d34b04c91737bca Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Mon, 4 Mar 2024 16:47:28 +0100
-Subject: [PATCH 006/157] net: bridge: avoid classifying unknown multicast as
+Subject: [PATCH 006/160] net: bridge: avoid classifying unknown multicast as
  mrouters_only
 Organization: Wires
 

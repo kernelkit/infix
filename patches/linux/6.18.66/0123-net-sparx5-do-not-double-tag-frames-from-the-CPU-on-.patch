@@ -1,7 +1,7 @@
 From 311ab0dd5b22a8216338f2f336a7126a8de9f614 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 14 Oct 2026 15:21:35 +0200
-Subject: [PATCH 123/157] net: sparx5: do not double tag frames from the CPU on
+Subject: [PATCH 123/160] net: sparx5: do not double tag frames from the CPU on
  trunk ports
 Organization: Wires
 

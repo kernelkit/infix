@@ -1,7 +1,7 @@
 From 67407ad8a50c218d1c65a4ffaf37006acb168f9b Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Fri, 17 Apr 2026 09:13:04 +0000
-Subject: [PATCH 047/157] net: dsa: mv88e6xxx: Trap PTP frames on timestamping
+Subject: [PATCH 047/160] net: dsa: mv88e6xxx: Trap PTP frames on timestamping
  ports, on 6393X
 Organization: Wires
 

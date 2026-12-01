@@ -1,7 +1,7 @@
 From e9cb4e2b6e523c15495c2208bd4f660e8bc4f1ef Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 13 Oct 2026 16:39:53 +0200
-Subject: [PATCH 117/157] net: phy: micrel: lan8814: 10BASE-T transmitter
+Subject: [PATCH 117/160] net: phy: micrel: lan8814: 10BASE-T transmitter
  errata
 Organization: Wires
 

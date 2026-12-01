@@ -1,7 +1,7 @@
 From f86bc64886f3fc062c01cc2a990481dc474e0a5d Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Tue, 21 Nov 2023 20:15:24 +0100
-Subject: [PATCH 002/157] net: phy: marvell10g: Fix power-up when strapped to
+Subject: [PATCH 002/160] net: phy: marvell10g: Fix power-up when strapped to
  start powered down
 Organization: Wires
 

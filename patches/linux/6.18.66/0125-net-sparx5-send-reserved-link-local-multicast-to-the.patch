@@ -1,7 +1,7 @@
 From a2168142430ae7f61ba2efe7f48f363cf86c4f11 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 15 Oct 2026 11:19:46 +0200
-Subject: [PATCH 125/157] net: sparx5: send reserved link-local multicast to
+Subject: [PATCH 125/160] net: sparx5: send reserved link-local multicast to
  the CPU
 Organization: Wires
 

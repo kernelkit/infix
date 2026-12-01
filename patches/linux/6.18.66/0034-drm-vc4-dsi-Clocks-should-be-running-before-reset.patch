@@ -1,7 +1,7 @@
 From e199110b831a45b8cf46ea0661e07e0ac48505c6 Mon Sep 17 00:00:00 2001
 From: Dave Stevenson <dave.stevenson@raspberrypi.com>
 Date: Wed, 8 Jun 2022 17:23:47 +0100
-Subject: [PATCH 034/157] drm: vc4: dsi: Clocks should be running before reset
+Subject: [PATCH 034/160] drm: vc4: dsi: Clocks should be running before reset
 Organization: Wires
 
 The initialisation sequence differs slightly from the documentation

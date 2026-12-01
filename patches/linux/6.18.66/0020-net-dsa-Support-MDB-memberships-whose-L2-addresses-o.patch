@@ -1,7 +1,7 @@
 From 1aee5961595a48559bc56f6cde0d1a46ca9ecb17 Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Tue, 16 Jan 2024 16:00:55 +0100
-Subject: [PATCH 020/157] net: dsa: Support MDB memberships whose L2 addresses
+Subject: [PATCH 020/160] net: dsa: Support MDB memberships whose L2 addresses
  overlap
 Organization: Wires
 

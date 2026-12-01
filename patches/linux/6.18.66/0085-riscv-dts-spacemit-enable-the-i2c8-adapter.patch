@@ -1,7 +1,7 @@
 From 0d2dce3329a0d33c976012e0eb3ab20c61a65702 Mon Sep 17 00:00:00 2001
 From: Alex Elder <elder@riscstar.com>
 Date: Mon, 25 Aug 2025 12:20:54 -0500
-Subject: [PATCH 085/157] riscv: dts: spacemit: enable the i2c8 adapter
+Subject: [PATCH 085/160] riscv: dts: spacemit: enable the i2c8 adapter
 Organization: Wires
 
 Define properties for the I2C adapter that provides access to the

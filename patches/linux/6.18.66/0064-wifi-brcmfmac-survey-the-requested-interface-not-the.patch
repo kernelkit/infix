@@ -1,7 +1,7 @@
 From 5b4d0bfd99ceb827d3a0e8f244d87a7a547c9e4b Mon Sep 17 00:00:00 2001
 From: Mattias Walström <lazzer@gmail.com>
 Date: Tue, 30 Jun 2026 15:42:48 +0200
-Subject: [PATCH 064/157] wifi: brcmfmac: survey the requested interface, not
+Subject: [PATCH 064/160] wifi: brcmfmac: survey the requested interface, not
  the primary
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

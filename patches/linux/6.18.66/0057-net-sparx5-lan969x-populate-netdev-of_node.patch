@@ -1,7 +1,7 @@
 From 4212f5fbdb8d8b1d7d0423bbc731c5575b130b27 Mon Sep 17 00:00:00 2001
 From: Robert Marko <robert.marko@sartura.hr>
 Date: Mon, 10 Nov 2025 13:42:53 +0100
-Subject: [PATCH 057/157] net: sparx5/lan969x: populate netdev of_node
+Subject: [PATCH 057/160] net: sparx5/lan969x: populate netdev of_node
 Organization: Wires
 
 Populate of_node for the port netdevs, to make the individual ports

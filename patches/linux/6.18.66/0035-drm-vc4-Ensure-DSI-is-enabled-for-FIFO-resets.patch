@@ -1,7 +1,7 @@
 From 7fabf50e9d67f896b95f38d3ef7ef569114e567c Mon Sep 17 00:00:00 2001
 From: Dave Stevenson <dave.stevenson@raspberrypi.com>
 Date: Fri, 5 Apr 2024 17:51:55 +0100
-Subject: [PATCH 035/157] drm/vc4: Ensure DSI is enabled for FIFO resets
+Subject: [PATCH 035/160] drm/vc4: Ensure DSI is enabled for FIFO resets
 Organization: Wires
 
 The block must be enabled for the FIFO resets to be actioned,

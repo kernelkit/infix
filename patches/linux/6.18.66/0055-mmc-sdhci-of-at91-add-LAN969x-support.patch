@@ -1,7 +1,7 @@
 From 52b35346e4697ea0c59e605bb931b43f75f4ca2e Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 19 Aug 2026 11:35:44 +0200
-Subject: [PATCH 055/157] mmc: sdhci-of-at91: add LAN969x support
+Subject: [PATCH 055/160] mmc: sdhci-of-at91: add LAN969x support
 Organization: Wires
 
 The LAN969x SDMMC controller is an Atmel SDMMC IP block, but the driver

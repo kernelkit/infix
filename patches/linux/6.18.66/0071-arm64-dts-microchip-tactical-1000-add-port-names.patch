@@ -1,7 +1,7 @@
 From d33df870b30003182e4e9006f1aaf16590ef4a1c Mon Sep 17 00:00:00 2001
 From: Robert Marko <robert.marko@sartura.hr>
 Date: Tue, 30 Jun 2026 11:23:47 +0200
-Subject: [PATCH 071/157] arm64: dts: microchip: tactical-1000: add port names
+Subject: [PATCH 071/160] arm64: dts: microchip: tactical-1000: add port names
 Organization: Wires
 
 Now that driver supports parsing the "label" property, populate port names

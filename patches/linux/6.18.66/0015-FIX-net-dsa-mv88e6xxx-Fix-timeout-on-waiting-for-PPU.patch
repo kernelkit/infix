@@ -1,7 +1,7 @@
 From fcc19423d53d9cf65a96597c8fcebd0b78dc0cb6 Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Tue, 12 Mar 2024 10:27:24 +0100
-Subject: [PATCH 015/157] [FIX] net: dsa: mv88e6xxx: Fix timeout on waiting for
+Subject: [PATCH 015/160] [FIX] net: dsa: mv88e6xxx: Fix timeout on waiting for
  PPU on 6393X
 Organization: Wires
 

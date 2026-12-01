@@ -1,7 +1,7 @@
 From c28d8ae90168f53b4bb3a8a6fe145541041e87eb Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Sun, 18 Oct 2026 14:14:05 +0200
-Subject: [PATCH 127/157] net: sparx5: let the bridge forward IGMP
+Subject: [PATCH 127/160] net: sparx5: let the bridge forward IGMP
 Organization: Wires
 
 IGMP never crosses a sparx5 bridge.  With three bridges in a chain, the
