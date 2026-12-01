@@ -6,6 +6,9 @@ module infix-dhcp-relay {
   import ietf-inet-types {
     prefix inet;
   }
+  import ietf-yang-types {
+    prefix yang;
+  }
   import ietf-interfaces {
     prefix if;
   }
@@ -53,6 +56,84 @@ module infix-dhcp-relay {
         description "UDP port of the DHCP server.";
         type inet:port-number;
         default 67;
+      }
+
+      container statistics {
+        config false;
+        description "Counters for this server, since the relay agent started.";
+
+        leaf requests-sent {
+          description "Requests relayed to the server.";
+          type yang:counter32;
+        }
+
+        leaf replies-received {
+          description "Replies received from the server.";
+          type yang:counter32;
+        }
+
+        leaf last-reply {
+          description "Time of the last reply from the server.";
+          type yang:date-and-time;
+        }
+      }
+    }
+  }
+
+  grouping relay-state {
+    description "State of an interface or bridge port that requests are relayed from.";
+
+    container statistics {
+      config false;
+      description "Counters, since the relay agent started.";
+
+      leaf requests-received {
+        description "Requests received from clients.";
+        type yang:counter32;
+      }
+
+      leaf requests-relayed {
+        description "Requests relayed to the servers.";
+        type yang:counter32;
+      }
+
+      leaf requests-dropped {
+        description "Requests dropped.
+
+                     By the option 82 policy, from another relay agent on a
+                     port that is not trusted, or malformed.  The reason is
+                     logged.";
+        type yang:counter32;
+      }
+
+      leaf replies-relayed {
+        description "Replies relayed to clients.";
+        type yang:counter32;
+      }
+    }
+
+    container client {
+      config false;
+      description "The client a request was last relayed for.";
+
+      leaf phys-address {
+        description "Hardware address of the client.";
+        type yang:phys-address;
+      }
+
+      leaf last-request {
+        description "Time of the last request relayed for the client.";
+        type yang:date-and-time;
+      }
+
+      leaf address {
+        description "Address the client got in its last lease.";
+        type inet:ipv4-address-no-zone;
+      }
+
+      leaf server {
+        description "The server that leased the address.";
+        type inet:ipv4-address-no-zone;
       }
     }
   }
@@ -200,6 +281,28 @@ module infix-dhcp-relay {
         default true;
       }
 
+      leaf gateway-address {
+        config false;
+        description "Gateway address in use, the address of the interface.
+
+                     Not present while the interface has no address.  Nothing
+                     is relayed from it until it gets one.";
+        type inet:ipv4-address-no-zone;
+      }
+
+      uses relay-state {
+        refine "statistics" {
+          description "Counters, since the relay agent started.
+
+                       For a bridge, the sum of its ports.";
+        }
+        refine "client" {
+          description "The client a request was last relayed for.
+
+                       Not present for a bridge, see its ports.";
+        }
+      }
+
       uses server-group {
         refine "server" {
           description "DHCP servers for this interface, overrides the global list.
@@ -220,7 +323,8 @@ module infix-dhcp-relay {
         description "Bridge port with other settings than the default.
 
                      A bridge port that is not in this list relays requests,
-                     is not trusted, and has its name as circuit-id.";
+                     is not trusted, and has its name as circuit-id.  The
+                     operational state lists every port relayed from.";
         key "name";
 
         leaf name {
@@ -293,6 +397,8 @@ module infix-dhcp-relay {
             }
           }
         }
+
+        uses relay-state;
       }
     }
   }

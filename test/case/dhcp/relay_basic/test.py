@@ -11,10 +11,23 @@ The bridge has a second port, to the host.  A relayed request must not
 be seen there, the relay agent takes it.  With relaying disabled on the
 client port the request is bridged as usual, and is seen there.
 
+The operational state of the relay agent shows the client on its port,
+with the address it got.
+
 """
 import infamy
 import infamy.iface as iface
 from infamy.util import parallel, until
+
+
+def relay_client(dut, port):
+    """The client last relayed for on a bridge port, from the operational state"""
+    data = dut.get_data("/infix-dhcp-relay:dhcp-relay") or {}
+    for ifc in data.get("dhcp-relay", {}).get("interface", []):
+        for entry in ifc.get("port", []):
+            if entry.get("name") == port:
+                return entry.get("client", {})
+    return {}
 
 
 with infamy.Test() as test:
@@ -159,6 +172,9 @@ with infamy.Test() as test:
         with test.step("Verify no DHCP request is seen on host:data"):
             seen = sniffer.packets().strip()
             assert not seen, seen
+
+        with test.step("Verify relay state has 192.168.1.42 as address of the client on port link1"):
+            until(lambda: relay_client(relay, relay["link1"]).get("address") == ADDRESS)
 
         with test.step("Disable relay on port link1 of relay"):
             relay.put_config_dicts({
