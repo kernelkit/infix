@@ -2526,7 +2526,9 @@ function renderCfgLog() {
   // Any write may have changed a datastore: fetch the diffs again.
   document.addEventListener('htmx:afterRequest', function(e) {
     var d = e.detail;
-    if (!d || !d.successful || !d.requestConfig || !d.pathInfo) return;
+    if (!d || !d.xhr || !d.requestConfig || !d.pathInfo) return;
+    // htmx leaves d.successful unset on a reply with HX-Location
+    if (d.xhr.status < 200 || d.xhr.status >= 400) return;
     if ((d.requestConfig.verb || '').toLowerCase() === 'get') return;
     var path = d.pathInfo.requestPath || '';
     if (path === '/logout' || path.indexOf('/session') === 0) return;
