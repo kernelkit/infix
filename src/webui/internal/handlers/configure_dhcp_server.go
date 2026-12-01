@@ -166,6 +166,7 @@ func (s dhcpSubnetRow) Pool() string {
 
 // cfgDHCPSrvData is the server section of the Configure > DHCP page.
 type cfgDHCPSrvData struct {
+	Folded  bool // show one card that opens the wizard, not the cards
 	Enabled bool
 	Scope   dhcpScope
 	Subnets []dhcpSubnetRow

@@ -18,6 +18,8 @@ const dhcpPage = "/configure/dhcp"
 type cfgDHCPPageData struct {
 	PageData
 	Loading bool
+	Empty   bool // nothing is set up, the page is the wizard
+	Wizard  cfgDHCPWizard
 	Server  cfgDHCPSrvData
 	Relay   cfgRelayData
 }
@@ -75,4 +77,18 @@ func (h *ConfigureDHCPHandler) load(ctx context.Context, mgr *schema.Manager, da
 	buildDHCPSrvPage(mgr, srv, ifaces, &data.Server)
 	data.Relay.LocalServer = len(srv.Subnets) > 0
 	buildRelayPage(mgr, relay, ifaces, &data.Relay)
+
+	// Set up is having something to serve or relay, enabled or not
+	server := len(srv.Subnets) > 0
+	agent := relay.Option82 != nil || relay.ForceIdentity || len(relay.Servers) > 0 || len(relay.Interfaces) > 0
+	data.Empty = !server && !agent
+	data.Server.Folded = !server && agent
+	data.Relay.Folded = !agent && server
+	data.Wizard = buildDHCPWizard(srv, relay, ifaces)
+	data.Wizard.Desc = map[string]string{
+		"pool":           data.Server.Desc["pool"],
+		"server-address": data.Relay.Desc["server-address"],
+		"option82":       data.Relay.Desc["option82"],
+		"port-trusted":   data.Relay.Desc["port-trusted"],
+	}
 }

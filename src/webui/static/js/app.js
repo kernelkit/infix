@@ -2057,16 +2057,44 @@ function openModal(message, onConfirm, opts) {
 })();
 
 // ─── data-show / data-hide: toggle element visibility ──────────────────────
+// A block opened by a button with data-show-keep is opened again when
+// the page is drawn anew, e.g., after a save, until the user leaves the page.
 (function() {
+  var keptOn = '', keptIds = {};
+
+  function kept(id, set) {
+    if (keptOn !== window.location.pathname) {
+      keptOn = window.location.pathname;
+      keptIds = {};
+    }
+    if (set) keptIds[id] = true;
+    return !!keptIds[id];
+  }
+
+  function open(btn) {
+    var el = document.getElementById(btn.getAttribute('data-show'));
+    if (el) setBlockEnabled(el, true);
+    var hide = document.getElementById(btn.getAttribute('data-hide') || '');
+    if (hide) setBlockEnabled(hide, false);
+    return el;
+  }
+
+  function reopen() {
+    kept('');
+    document.querySelectorAll('[data-show][data-show-keep]').forEach(function(btn) {
+      var el = document.getElementById(btn.getAttribute('data-show'));
+      if (el && el.hidden && kept(el.id)) open(btn);
+    });
+  }
+
   document.addEventListener('click', function(e) {
     var show = e.target.closest('[data-show]');
     if (show) {
-      var el = document.getElementById(show.getAttribute('data-show'));
-      if (el) {
-        setBlockEnabled(el, true);
-        var first = el.querySelector('input,select,textarea');
-        if (first) first.focus();
-      }
+      var el = open(show);
+      if (show.hasAttribute('data-show-keep')) kept(show.getAttribute('data-show'), true);
+      var first = el && el.querySelector('input,select,textarea');
+      if (first) first.focus();
+      return;
     }
     var hide = e.target.closest('[data-hide]');
     if (hide) {
@@ -2074,6 +2102,7 @@ function openModal(message, onConfirm, opts) {
       if (el) setBlockEnabled(el, false);
     }
   });
+  document.addEventListener('htmx:afterSwap', reopen);
 })();
 
 // ─── YANG tree: browser back/forward navigation for detail pane ─────────────
@@ -3757,14 +3786,23 @@ function renderCfgLog() {
       setBlockEnabled(el, show);
       if ('disabled' in el) el.disabled = !show || !!el.parentElement.closest('[hidden]');
     });
+    // A selected radio button that got hidden gives way to the first one left
+    var moved = false;
+    root.querySelectorAll('input[type=radio]:checked:disabled').forEach(function (radio) {
+      if (!radio.id || !radio.form || !document.querySelector('[data-shown-by="' + radio.id + '"]')) return;
+      var first = radio.form.querySelector('input[type=radio][name="' + radio.name + '"]:not(:disabled)');
+      if (first) moved = first.checked = true;
+    });
+    if (moved) update(root);
   }
   document.addEventListener('change', function (e) {
     if (e.target.id && document.querySelector('[data-shown-by="' + e.target.id + '"]')) update(document);
   });
   document.addEventListener('htmx:afterSettle', function () { update(document); });
-  // A block opened with data-show enables everything in it
+  // A block opened with data-show enables everything in it, and a
+  // dialog is reset to what the page rendered when it is opened
   document.addEventListener('click', function (e) {
-    if (e.target.closest && e.target.closest('[data-show]')) update(document);
+    if (e.target.closest && e.target.closest('[data-show], [data-show-modal]')) update(document);
   });
 })();
 

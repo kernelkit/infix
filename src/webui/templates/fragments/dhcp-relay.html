@@ -5,6 +5,8 @@
 <div class="alert alert-error">{{.Error}}</div>
 {{end}}
 
+{{if .Folded}}{{template "dhcp-intro" (dict "ID" "relay" "Title" "DHCP Relay" "Text" "Relays DHCP requests to a server on another network.")}}{{end}}
+<div id="relay-setup" {{if .Folded}}hidden{{end}}>
 <section class="info-grid">
 
   <section class="info-card info-grid-span-2" id="relay-settings">
@@ -112,6 +114,7 @@
 
 </section>
 
+</div>
 {{if .Addable}}{{template "relay-add-dialog" .}}{{end}}
 {{end}}
 

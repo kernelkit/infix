@@ -13,8 +13,14 @@
   Downloading YANG schema from device&hellip; this takes a moment on first login.
 </div>
 {{else}}
+{{if .Empty}}
+{{template "dhcp-intro" (dict "ID" "dhcp" "Title" "DHCP" "Text" "Hands out addresses to the devices on a network, or passes their requests on to a server on another network.")}}
+<div id="dhcp-setup" hidden>
+{{end}}
 {{template "dhcp-server" .Server}}
 {{template "dhcp-relay" .Relay}}
+{{if .Empty}}</div>{{end}}
+{{template "dhcp-wizard-dialog" .Wizard}}
 {{end}}
 </div>
 {{end}}
