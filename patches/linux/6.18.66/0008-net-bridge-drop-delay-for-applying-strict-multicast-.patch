@@ -1,7 +1,7 @@
 From 58ddc6a78cab2a968b6538c1646691890fd21756 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 4 Apr 2024 16:36:30 +0200
-Subject: [PATCH 008/160] net: bridge: drop delay for applying strict multicast
+Subject: [PATCH 008/161] net: bridge: drop delay for applying strict multicast
  filtering
 Organization: Wires
 

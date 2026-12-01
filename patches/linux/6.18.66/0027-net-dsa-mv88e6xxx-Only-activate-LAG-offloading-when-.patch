@@ -1,7 +1,7 @@
 From dc196662f7c1e10174bca8e84a770f1077f1f9a1 Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Wed, 12 Feb 2025 22:03:14 +0100
-Subject: [PATCH 027/160] net: dsa: mv88e6xxx: Only activate LAG offloading
+Subject: [PATCH 027/161] net: dsa: mv88e6xxx: Only activate LAG offloading
  when bridged
 Organization: Wires
 

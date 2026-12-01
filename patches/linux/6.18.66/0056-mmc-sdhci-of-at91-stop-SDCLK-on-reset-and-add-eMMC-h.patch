@@ -1,7 +1,7 @@
 From 32c82520266edee0281196f69d04ff60aa8e5c99 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 19 Aug 2026 11:37:48 +0200
-Subject: [PATCH 056/160] mmc: sdhci-of-at91: stop SDCLK on reset and add eMMC
+Subject: [PATCH 056/161] mmc: sdhci-of-at91: stop SDCLK on reset and add eMMC
  hardware reset
 Organization: Wires
 

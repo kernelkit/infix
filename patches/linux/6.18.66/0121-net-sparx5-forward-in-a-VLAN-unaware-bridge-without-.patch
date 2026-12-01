@@ -1,7 +1,7 @@
 From 42bcf96e8b05f9bef04fbfbbd58cc09eafe61051 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 14 Oct 2026 14:46:53 +0200
-Subject: [PATCH 121/160] net: sparx5: forward in a VLAN-unaware bridge without
+Subject: [PATCH 121/161] net: sparx5: forward in a VLAN-unaware bridge without
  VLAN 1
 Organization: Wires
 

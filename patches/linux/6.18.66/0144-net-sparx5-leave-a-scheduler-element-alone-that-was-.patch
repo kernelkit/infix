@@ -1,7 +1,7 @@
 From f3b385e686ca9df6b95e2abe0170e90422cd2268 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 3 Nov 2026 13:30:24 +0100
-Subject: [PATCH 144/160] net: sparx5: leave a scheduler element alone that was
+Subject: [PATCH 144/161] net: sparx5: leave a scheduler element alone that was
  never shaped
 Organization: Wires
 

@@ -1,7 +1,7 @@
 From 553248f718d0aac6d088dfb6871bf7f18e8dc31d Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 3 Nov 2026 13:25:48 +0100
-Subject: [PATCH 142/160] net: sparx5: add the TAS list, gate control list and
+Subject: [PATCH 142/161] net: sparx5: add the TAS list, gate control list and
  gate state registers
 Organization: Wires
 

@@ -1,7 +1,7 @@
 From 1a2bdcea81e969dff9a6ccc57d8d2e9b9f07db30 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Sun, 18 Oct 2026 11:31:40 +0200
-Subject: [PATCH 100/160] clk: mediatek: mt7988: keep the PCIe port clocks
+Subject: [PATCH 100/161] clk: mediatek: mt7988: keep the PCIe port clocks
  enabled
 Organization: Wires
 

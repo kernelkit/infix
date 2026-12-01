@@ -1,7 +1,7 @@
 From 12323f3b2986a6ce0a5284dd4181b60e229efba5 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 5 Nov 2026 11:20:16 +0100
-Subject: [PATCH 147/160] net: sparx5: apply the priority map of the root qdisc
+Subject: [PATCH 147/161] net: sparx5: apply the priority map of the root qdisc
  in the fabric
 Organization: Wires
 

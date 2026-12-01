@@ -1,7 +1,7 @@
 From 2682fb472aae9d490597d6d2aab24bc7414fda56 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Sun, 10 Aug 2025 18:52:54 +0200
-Subject: [PATCH 012/160] arm64: dts: mediatek: mt7986a: rename BPi R3 ports to
+Subject: [PATCH 012/161] arm64: dts: mediatek: mt7986a: rename BPi R3 ports to
  match case
 Organization: Wires
 

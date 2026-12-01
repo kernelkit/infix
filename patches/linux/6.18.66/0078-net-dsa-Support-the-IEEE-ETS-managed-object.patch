@@ -1,7 +1,7 @@
 From f196d25f2aaea7f982989fec0296be6f52bbad29 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 22 Sep 2026 13:53:23 +0200
-Subject: [PATCH 078/160] net: dsa: Support the IEEE ETS managed object
+Subject: [PATCH 078/161] net: dsa: Support the IEEE ETS managed object
 Organization: Wires
 
 A switch port's transmission selection is configured today through the

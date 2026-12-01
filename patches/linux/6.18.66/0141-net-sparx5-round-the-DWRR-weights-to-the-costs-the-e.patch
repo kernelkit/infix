@@ -1,7 +1,7 @@
 From a3a7e7f2fa3c8d58ee8bbbd125ee90f1a4605974 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Fri, 6 Nov 2026 13:33:31 +0100
-Subject: [PATCH 141/160] net: sparx5: round the DWRR weights to the costs the
+Subject: [PATCH 141/161] net: sparx5: round the DWRR weights to the costs the
  element holds
 Organization: Wires
 

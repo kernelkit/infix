@@ -1,7 +1,7 @@
 From c8ebf704406ade943fd3c471457ae1da3999de05 Mon Sep 17 00:00:00 2001
 From: Aurelien Jarno <aurelien@aurel32.net>
 Date: Mon, 3 Nov 2025 00:01:59 +0100
-Subject: [PATCH 096/160] driver: reset: spacemit-p1: add driver for
+Subject: [PATCH 096/161] driver: reset: spacemit-p1: add driver for
  poweroff/reboot
 Organization: Wires
 

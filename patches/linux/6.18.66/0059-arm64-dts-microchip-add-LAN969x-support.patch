@@ -1,7 +1,7 @@
 From 62d6a6686aa4c15a9fa4467f2b2cfcc3982b2875 Mon Sep 17 00:00:00 2001
 From: Robert Marko <robert.marko@sartura.hr>
 Date: Mon, 2 Mar 2026 12:20:12 +0100
-Subject: [PATCH 059/160] arm64: dts: microchip: add LAN969x support
+Subject: [PATCH 059/161] arm64: dts: microchip: add LAN969x support
 Organization: Wires
 
 Add support for Microchip LAN969x switch SoC series by adding the SoC DTSI.

@@ -1,7 +1,7 @@
 From e0527712d2b77fe1cbc93d28e08a9d43f3398fef Mon Sep 17 00:00:00 2001
 From: Mattias Walström <lazzer@gmail.com>
 Date: Tue, 17 Feb 2026 21:59:59 +0100
-Subject: [PATCH 032/160] net: phy: air_en8811h: add OF device table for
+Subject: [PATCH 032/161] net: phy: air_en8811h: add OF device table for
  auto-loading
 Organization: Wires
 

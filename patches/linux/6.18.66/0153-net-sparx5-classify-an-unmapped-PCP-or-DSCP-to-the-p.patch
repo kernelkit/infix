@@ -1,7 +1,7 @@
 From 6aa208470c64c4b1d50badaec1ea59f8577b9df5 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Fri, 6 Nov 2026 06:27:41 +0100
-Subject: [PATCH 153/160] net: sparx5: classify an unmapped PCP or DSCP to the
+Subject: [PATCH 153/161] net: sparx5: classify an unmapped PCP or DSCP to the
  port default
 Organization: Wires
 

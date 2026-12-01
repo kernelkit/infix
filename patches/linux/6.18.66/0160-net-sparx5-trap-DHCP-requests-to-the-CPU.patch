@@ -1,7 +1,7 @@
 From 4033ac2d91ac3937fdb159f43e67823facadcfd6 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Mon, 30 Nov 2026 11:39:10 +0100
-Subject: [PATCH 160/160] net: sparx5: trap DHCP requests to the CPU
+Subject: [PATCH 160/161] net: sparx5: trap DHCP requests to the CPU
 Organization: Wires
 
 A DHCP relay agent on a bridge has to see a request before the other

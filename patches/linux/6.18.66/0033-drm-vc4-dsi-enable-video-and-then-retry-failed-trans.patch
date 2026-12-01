@@ -1,7 +1,7 @@
 From a15a18e6cccf0d507cec8d573b94e06b46dbe78b Mon Sep 17 00:00:00 2001
 From: Dave Stevenson <dave.stevenson@raspberrypi.com>
 Date: Fri, 20 Sep 2024 12:05:18 +0100
-Subject: [PATCH 033/160] drm: vc4: dsi: enable video and then retry failed
+Subject: [PATCH 033/161] drm: vc4: dsi: enable video and then retry failed
  transfers
 Organization: Wires
 

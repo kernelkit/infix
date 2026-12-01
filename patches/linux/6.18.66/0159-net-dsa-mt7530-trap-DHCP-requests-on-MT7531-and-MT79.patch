@@ -1,7 +1,7 @@
 From fbd8d81c74d6bae785ee9fcf3c9a744a1d738af9 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Mon, 30 Nov 2026 11:39:10 +0100
-Subject: [PATCH 159/160] net: dsa: mt7530: trap DHCP requests on MT7531 and
+Subject: [PATCH 159/161] net: dsa: mt7530: trap DHCP requests on MT7531 and
  MT7988
 Organization: Wires
 

@@ -1,7 +1,7 @@
 From 1af296c51b48473c39740e9fd51b31d60a4a5ed7 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 17 Sep 2026 17:09:45 +0200
-Subject: [PATCH 135/160] net: dsa: mv88e6xxx: Offload the ets qdisc
+Subject: [PATCH 135/161] net: dsa: mv88e6xxx: Offload the ets qdisc
 Organization: Wires
 
 An ets qdisc on a switch port schedules only what the CPU sends.  The

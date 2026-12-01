@@ -1,7 +1,7 @@
 From ade43d9b498d6bc1033fb347ea29328f42466f22 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Mon, 30 Nov 2026 11:34:49 +0100
-Subject: [PATCH 158/160] net: dsa: mv88e6xxx: Trap DHCP on user ports
+Subject: [PATCH 158/161] net: dsa: mv88e6xxx: Trap DHCP on user ports
 Organization: Wires
 
 A DHCP relay agent on a bridge has to see a request before the other

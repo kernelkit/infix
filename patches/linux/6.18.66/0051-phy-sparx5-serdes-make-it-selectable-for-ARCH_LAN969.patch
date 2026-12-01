@@ -1,7 +1,7 @@
 From 3285cdee8cb8be8dc491fd641a4476b03f0b2417 Mon Sep 17 00:00:00 2001
 From: Robert Marko <robert.marko@sartura.hr>
 Date: Fri, 31 Oct 2025 13:18:12 +0100
-Subject: [PATCH 051/160] phy: sparx5-serdes: make it selectable for
+Subject: [PATCH 051/161] phy: sparx5-serdes: make it selectable for
  ARCH_LAN969X
 Organization: Wires
 

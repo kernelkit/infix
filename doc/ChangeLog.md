@@ -128,6 +128,8 @@ All notable changes to the project are documented in this file.
 - A disabled Ethernet interface in the startup configuration made the
   Raspberry Pi and other boards of the same kind boot into Fail Secure
   mode
+- A bridge with, e.g., LLDP in `ieee-group-forward` did not forward it
+  between switch ports on LAN969x
 - Fixes contributed by Dave Seddon:
   - A container `command` with `$(...)` or `$VAR` in it was expanded on
     the host

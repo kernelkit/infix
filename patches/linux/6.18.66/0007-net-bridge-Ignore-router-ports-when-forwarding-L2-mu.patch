@@ -1,7 +1,7 @@
 From 983e49cc51ea70a4f9d9b1843ff6159476aaa392 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 5 Mar 2024 06:44:41 +0100
-Subject: [PATCH 007/160] net: bridge: Ignore router ports when forwarding L2
+Subject: [PATCH 007/161] net: bridge: Ignore router ports when forwarding L2
  multicast
 Organization: Wires
 

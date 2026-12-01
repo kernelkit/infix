@@ -1,7 +1,7 @@
 From 611ae2cca2a907482f0dfc3b6aabde87300b1796 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 8 Oct 2026 13:48:05 +0200
-Subject: [PATCH 107/160] net: sparx5: fix broadcast to the CPU on bridge ports
+Subject: [PATCH 107/161] net: sparx5: fix broadcast to the CPU on bridge ports
  without a PVID
 Organization: Wires
 

@@ -1,7 +1,7 @@
 From 1c2f5f0dda25991c909c9e7d4ad2394ee829d589 Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Tue, 28 May 2024 10:38:42 +0200
-Subject: [PATCH 019/160] net: dsa: tag_dsa: Use tag priority as initial
+Subject: [PATCH 019/161] net: dsa: tag_dsa: Use tag priority as initial
  skb->priority
 Organization: Wires
 

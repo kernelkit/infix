@@ -1,7 +1,7 @@
 From bad88529295b7000ebcb58c1344870943b44949a Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 10 Nov 2026 16:57:34 +0100
-Subject: [PATCH 155/160] net: sparx5: add the TAS max SDU registers
+Subject: [PATCH 155/161] net: sparx5: add the TAS max SDU registers
 Organization: Wires
 
 A TAS profile sets the guard band before a gate closes per traffic

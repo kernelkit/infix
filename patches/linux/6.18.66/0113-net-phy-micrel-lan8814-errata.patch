@@ -1,7 +1,7 @@
 From 44c6d613be9e44cb33acaf11fecc58ed9f410752 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 13 Oct 2026 15:34:03 +0200
-Subject: [PATCH 113/160] net: phy: micrel: lan8814 errata
+Subject: [PATCH 113/161] net: phy: micrel: lan8814 errata
 Organization: Wires
 
 The LAN8814 runs with the power-on defaults for several registers that

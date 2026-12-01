@@ -1,7 +1,7 @@
 From 823a0b1d93f93c8198a08e5f07aa8153a470a8be Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Thu, 16 May 2024 14:51:54 +0200
-Subject: [PATCH 009/160] net: bridge: Differentiate MDB additions from
+Subject: [PATCH 009/161] net: bridge: Differentiate MDB additions from
  modifications
 Organization: Wires
 

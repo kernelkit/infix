@@ -1,7 +1,7 @@
 From 0e6f809e634245cc6172e0cdd16198d8a777a816 Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Tue, 12 Dec 2023 09:51:05 +0100
-Subject: [PATCH 004/160] net: phy: marvell10g: Support LEDs tied to a single
+Subject: [PATCH 004/161] net: phy: marvell10g: Support LEDs tied to a single
  media side
 Organization: Wires
 

@@ -1,7 +1,7 @@
 From 98595cf31e5bc2ce4376623ea6e845f954bcd5df Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 5 Nov 2026 15:08:36 +0100
-Subject: [PATCH 151/160] net: sparx5: remark the DSCP of frames sent by the
+Subject: [PATCH 151/161] net: sparx5: remark the DSCP of frames sent by the
  CPU
 Organization: Wires
 

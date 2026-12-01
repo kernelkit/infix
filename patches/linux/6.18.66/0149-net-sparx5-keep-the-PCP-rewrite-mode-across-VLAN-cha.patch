@@ -1,7 +1,7 @@
 From 8523fd7850087346f7f91f718b2da26adfa500cd Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 5 Nov 2026 15:08:35 +0100
-Subject: [PATCH 149/160] net: sparx5: keep the PCP rewrite mode across VLAN
+Subject: [PATCH 149/161] net: sparx5: keep the PCP rewrite mode across VLAN
  changes
 Organization: Wires
 

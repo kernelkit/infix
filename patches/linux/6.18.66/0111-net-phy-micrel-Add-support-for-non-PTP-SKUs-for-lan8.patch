@@ -1,7 +1,7 @@
 From 29e725b24642dfd1f115268d4b99af157cf77f4e Mon Sep 17 00:00:00 2001
 From: Horatiu Vultur <horatiu.vultur@microchip.com>
 Date: Tue, 21 Oct 2025 09:07:26 +0200
-Subject: [PATCH 111/160] net: phy: micrel: Add support for non PTP SKUs for
+Subject: [PATCH 111/161] net: phy: micrel: Add support for non PTP SKUs for
  lan8814
 Organization: Wires
 

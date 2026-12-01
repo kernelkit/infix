@@ -1,7 +1,7 @@
 From 219b62c95ac240e16ce3e8758cf45b9b34ea7744 Mon Sep 17 00:00:00 2001
 From: Iker Pedrosa <ikerpedrosam@gmail.com>
 Date: Mon, 11 May 2026 10:53:57 +0200
-Subject: [PATCH 093/160] mmc: sdhci-of-k1: enable essential clock
+Subject: [PATCH 093/161] mmc: sdhci-of-k1: enable essential clock
  infrastructure for SD operation
 Organization: Wires
 

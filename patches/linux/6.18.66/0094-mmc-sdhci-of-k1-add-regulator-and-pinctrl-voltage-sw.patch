@@ -1,7 +1,7 @@
 From 6a3fc842641d2eb805b1905098ee38bf25610f25 Mon Sep 17 00:00:00 2001
 From: Iker Pedrosa <ikerpedrosam@gmail.com>
 Date: Mon, 11 May 2026 10:53:58 +0200
-Subject: [PATCH 094/160] mmc: sdhci-of-k1: add regulator and pinctrl voltage
+Subject: [PATCH 094/161] mmc: sdhci-of-k1: add regulator and pinctrl voltage
  switching support
 Organization: Wires
 
