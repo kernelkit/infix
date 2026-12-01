@@ -257,6 +257,14 @@ func (c *Client) GetDatastoreTrimmed(ctx context.Context, datastore string) (jso
 		url.Values{"with-defaults": {"trim"}})
 }
 
+// GetDatastoreExplicit is GetDatastore with what was set and nothing
+// else: no default value the device filled in, but a leaf that was set
+// to its default value is there.
+func (c *Client) GetDatastoreExplicit(ctx context.Context, datastore string) (json.RawMessage, error) {
+	return c.getRawQuery(ctx, "/ds/ietf-datastores:"+datastore,
+		url.Values{"with-defaults": {"explicit"}})
+}
+
 // PutDatastore replaces the named NMDA datastore with the given raw JSON.
 func (c *Client) PutDatastore(ctx context.Context, datastore string, body json.RawMessage) error {
 	return c.writeJSON(ctx, http.MethodPut, "/ds/ietf-datastores:"+datastore, body)

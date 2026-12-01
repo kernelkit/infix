@@ -14,13 +14,16 @@ import (
 	"os/exec"
 	"strings"
 
+	"infix/webui/internal/clidiff"
 	"infix/webui/internal/restconf"
+	"infix/webui/internal/schema"
 )
 
 // ConfigureHandler manages the candidate datastore lifecycle.
 type ConfigureHandler struct {
 	RC       restconf.Fetcher
 	Template *template.Template
+	Schema   *schema.Cache // tells the diffs of the changes pane what the nodes are
 }
 
 // Enter copies running → candidate, initialising a fresh edit session.
@@ -126,27 +129,31 @@ type changesData struct {
 func (h *ConfigureHandler) Changes(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	var data changesData
+	var mgr *schema.Manager
+	if h.Schema != nil {
+		mgr = h.Schema.Manager()
+	}
 
-	running, err := h.RC.GetDatastoreTrimmed(ctx, "running")
+	running, err := h.RC.GetDatastoreExplicit(ctx, "running")
 	if err != nil {
 		log.Printf("configure changes: read running-config: %v", err)
 		data.Unsaved = &changesTab{Err: "read running-config: " + err.Error()}
 	} else {
 		// No access to the candidate means nothing can be staged
-		candidate, err := h.RC.GetDatastoreTrimmed(ctx, "candidate")
+		candidate, err := h.RC.GetDatastoreExplicit(ctx, "candidate")
 		switch {
 		case err == nil:
-			data.Staged = diffTab(ctx, "running-config", running, "candidate", candidate)
+			data.Staged = diffTab(ctx, mgr, "running-config", running, "candidate", candidate)
 		case !restconf.IsAccessDenied(err):
 			log.Printf("configure changes: read candidate: %v", err)
 			data.Staged = &changesTab{Err: "read candidate: " + err.Error()}
 		}
-		startup, err := h.RC.GetDatastoreTrimmed(ctx, "startup")
+		startup, err := h.RC.GetDatastoreExplicit(ctx, "startup")
 		if err != nil {
 			log.Printf("configure changes: read startup-config: %v", err)
 			data.Unsaved = &changesTab{Err: "read startup-config: " + err.Error()}
 		} else {
-			data.Unsaved = diffTab(ctx, "startup-config", startup, "running-config", running)
+			data.Unsaved = diffTab(ctx, mgr, "startup-config", startup, "running-config", running)
 		}
 	}
 
@@ -157,10 +164,21 @@ func (h *ConfigureHandler) Changes(w http.ResponseWriter, r *http.Request) {
 }
 
 // diffTab returns the tab for the diff between two datastores, nil when
-// they are the same.
-func diffTab(ctx context.Context, fromLabel string, from []byte, toLabel string, to []byte) *changesTab {
+// they are the same.  The diff reads like the one of the CLI.  Until the
+// schema is loaded, which that takes, it is a line diff of the JSON.
+func diffTab(ctx context.Context, mgr *schema.Manager, fromLabel string, from []byte, toLabel string, to []byte) *changesTab {
 	if bytes.Equal(from, to) {
 		return nil
+	}
+	if mgr != nil {
+		lines, err := clidiff.Diff(mgr, from, to)
+		if err == nil {
+			if len(lines) == 0 {
+				return nil
+			}
+			return &changesTab{Lines: cliDiffLines(lines)}
+		}
+		log.Printf("configure changes: %v", err)
 	}
 	out, err := diffConfigs(ctx, fromLabel, from, toLabel, to)
 	if err != nil {
@@ -222,6 +240,24 @@ func writeTempConfig(pattern string, data []byte) (string, error) {
 		return "", err
 	}
 	return f.Name(), nil
+}
+
+// cliDiffLines tags each line of a CLI style diff with a CSS class.
+func cliDiffLines(in []clidiff.Line) []configDiffLine {
+	lines := make([]configDiffLine, 0, len(in))
+	for _, l := range in {
+		class := "diff-ctx"
+		switch l.Op {
+		case clidiff.Create:
+			class = "diff-add"
+		case clidiff.Delete:
+			class = "diff-del"
+		case clidiff.Replace:
+			class = "diff-chg"
+		}
+		lines = append(lines, configDiffLine{Class: class, Text: l.Text})
+	}
+	return lines
 }
 
 // classifyDiff tags each unified-diff line with a CSS class for colorization.

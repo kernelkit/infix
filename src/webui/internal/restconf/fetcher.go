@@ -26,7 +26,7 @@ type Fetcher interface {
 	YangPatch(ctx context.Context, p *YangPatch) error
 
 	GetDatastore(ctx context.Context, datastore string) (json.RawMessage, error)
-	GetDatastoreTrimmed(ctx context.Context, datastore string) (json.RawMessage, error)
+	GetDatastoreExplicit(ctx context.Context, datastore string) (json.RawMessage, error)
 	PutDatastore(ctx context.Context, datastore string, body json.RawMessage) error
 	CopyDatastore(ctx context.Context, src, dst string) error
 }

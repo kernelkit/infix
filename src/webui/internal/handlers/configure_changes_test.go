@@ -86,6 +86,36 @@ func TestConfigureChangesDiff(t *testing.T) {
 	}
 }
 
+// With the schema loaded, the diff is the one the CLI shows.
+func TestConfigureChangesCLIDiff(t *testing.T) {
+	rc := testutil.NewMockFetcher()
+	running := `{"ietf-system:system": {"hostname": "a", "location": "hallway"}}`
+	rc.Datastores = map[string]json.RawMessage{
+		"startup":   json.RawMessage(running),
+		"running":   json.RawMessage(running),
+		"candidate": json.RawMessage(`{"ietf-system:system": {"contact": "me", "hostname": "b"}}`),
+	}
+	h := &ConfigureHandler{
+		RC:       rc,
+		Template: realTemplates(t, nil, "fragments/changes-pane.html"),
+		Schema:   repoSchema(t, rc),
+	}
+	w := httptest.NewRecorder()
+	h.Changes(w, httptest.NewRequest(http.MethodGet, "/configure/changes", nil))
+	body := w.Body.String()
+
+	want := `<div class="config-diff">` +
+		`<span class="diff-line diff-ctx">system {</span>` +
+		`<span class="diff-line diff-add">&#43;  contact me;</span>` +
+		`<span class="diff-line diff-chg">=  hostname b;</span>` +
+		`<span class="diff-line diff-del">-  location hallway;</span>` +
+		`<span class="diff-line diff-ctx">}</span>` +
+		`</div>`
+	if !strings.Contains(body, want) {
+		t.Errorf("missing %q in:\n%s", want, body)
+	}
+}
+
 // A user who may not read the candidate has nothing staged.
 func TestConfigureChangesCandidateDenied(t *testing.T) {
 	rc := testutil.NewMockFetcher()

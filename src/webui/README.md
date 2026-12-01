@@ -22,7 +22,8 @@ a browser-friendly format.
 - **Keystore** -- symmetric and asymmetric key display
 - **Changes pane** -- staged changes as a diff against running-config
   with Apply and Abort, unsaved changes as a diff against
-  startup-config with Save; hides to an icon at the right edge
+  startup-config with Save, both in the format of the CLI `diff`
+  command; hides to an icon at the right edge
 - **Firmware** -- slot overview, install from URL with live progress
 - **Reboot** -- two-phase status polling (wait down, wait up)
 - **Config download** -- startup datastore as JSON
@@ -203,6 +204,7 @@ internal/
     keystore.go                    Key display
     system.go                      Firmware, reboot, config download
   schema/                        Compiled YANG schema and its queries
+  clidiff/                       Diff of two configurations, as the CLI prints it
   netbrowse/                     mDNS network browser, on its own listener
   server/
     server.go                    Route registration, template wiring, middleware

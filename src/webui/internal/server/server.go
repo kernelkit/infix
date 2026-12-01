@@ -272,7 +272,7 @@ func New(
 	nacm := &handlers.NACMHandler{Template: nacmTmpl, RC: rc}
 	services := &handlers.ServicesHandler{Template: servicesTmpl, RC: rc}
 	containers := &handlers.ContainersHandler{Template: containersTmpl, RC: rc}
-	cfg := &handlers.ConfigureHandler{RC: rc, Template: cfgDiffTmpl}
+	cfg := &handlers.ConfigureHandler{RC: rc, Template: cfgDiffTmpl, Schema: schemaCache}
 	cfgSys := &handlers.ConfigureSystemHandler{
 		Template:    cfgSysTmpl,
 		NTPTemplate: cfgNTPTmpl,
