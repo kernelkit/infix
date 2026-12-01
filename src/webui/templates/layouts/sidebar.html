@@ -2,8 +2,7 @@
 <nav id="sidebar">
   <div class="sidebar-nav">
 
-    <details class="nav-group-top" open>
-      <summary class="nav-group-summary-top">Status</summary>
+    <div class="nav-section" data-section="status">
 
       <div class="nav-section-label">System</div>
       <ul class="nav-group-items">
@@ -18,7 +17,7 @@
           </a>
         </li>
         <li>
-          <a href="/hardware"
+          <a href="/hardware" data-peer="/configure/hardware"
              hx-get="/hardware"
              hx-target="#content"
              hx-push-url="true"
@@ -63,7 +62,7 @@
         </li>
         {{if and .Capabilities (.Capabilities.Has "nacm")}}
         <li>
-          <a href="/nacm"
+          <a href="/nacm" data-peer="/configure/users"
              hx-get="/nacm"
              hx-target="#content"
              hx-push-url="true"
@@ -78,7 +77,7 @@
       <div class="nav-section-label">Network</div>
       <ul class="nav-group-items">
         <li>
-          <a href="/interfaces"
+          <a href="/interfaces" data-peer="/configure/interfaces"
              hx-get="/interfaces"
              hx-target="#content"
              hx-push-url="true"
@@ -88,7 +87,7 @@
           </a>
         </li>
         <li>
-          <a href="/routing"
+          <a href="/routing" data-peer="/configure/routes"
              hx-get="/routing"
              hx-target="#content"
              hx-push-url="true"
@@ -98,7 +97,7 @@
           </a>
         </li>
         <li>
-          <a href="/firewall"
+          <a href="/firewall" data-peer="/configure/firewall"
              hx-get="/firewall"
              hx-target="#content"
              hx-push-url="true"
@@ -129,7 +128,7 @@
         </li>
         {{if and .Capabilities (.Capabilities.Has "qos")}}
         <li>
-          <a href="/qos"
+          <a href="/qos" data-peer="/configure/qos/ports"
              hx-get="/qos"
              hx-target="#content"
              hx-push-url="true"
@@ -150,7 +149,7 @@
           </a>
         </li>
         <li>
-          <a href="/ntp"
+          <a href="/ntp" data-peer="/configure/ntp"
              hx-get="/ntp"
              hx-target="#content"
              hx-push-url="true"
@@ -161,7 +160,7 @@
         </li>
         {{if and .Capabilities (.Capabilities.Has "ptp")}}
         <li>
-          <a href="/ptp"
+          <a href="/ptp" data-peer="/configure/ptp"
              hx-get="/ptp"
              hx-target="#content"
              hx-push-url="true"
@@ -198,7 +197,7 @@
       <div class="nav-section-label">Advanced</div>
       <ul class="nav-group-items">
         <li>
-          <a href="/status/tree" data-no-refresh
+          <a href="/status/tree" data-peer="/configure/tree" data-no-refresh
              hx-get="/status/tree"
              hx-target="#content"
              hx-push-url="true"
@@ -209,11 +208,9 @@
         </li>
       </ul>
 
-    </details>
+    </div>
 
-    <details class="nav-group-top" id="nav-configure"
-             {{if or (eq .ActivePage "configure-system") (eq .ActivePage "configure-ntp") (eq .ActivePage "configure-dns") (eq .ActivePage "configure-hardware") (eq .ActivePage "configure-interfaces") (eq .ActivePage "configure-firewall") (eq .ActivePage "configure-qos") (eq .ActivePage "configure-tsn") (eq .ActivePage "configure-ptp") (eq .ActivePage "configure-routes") (eq .ActivePage "configure-users") (eq .ActivePage "configure-keystore") (eq .ActivePage "configure-advanced") (eq .ActivePage "configure-tree")}}open{{end}}>
-      <summary class="nav-group-summary-top">Configure</summary>
+    <div class="nav-section" data-section="configuration">
 
       <div class="nav-section-label">System</div>
       <ul class="nav-group-items">
@@ -228,7 +225,7 @@
           </a>
         </li>
         <li>
-          <a href="/configure/hardware"
+          <a href="/configure/hardware" data-peer="/hardware"
              hx-get="/configure/hardware"
              hx-target="#content"
              hx-push-url="true"
@@ -248,7 +245,7 @@
           </a>
         </li>
         <li>
-          <a href="/configure/users"
+          <a href="/configure/users" data-peer="/nacm"
              hx-get="/configure/users"
              hx-target="#content"
              hx-push-url="true"
@@ -272,7 +269,7 @@
       <div class="nav-section-label">Network</div>
       <ul class="nav-group-items">
         <li>
-          <a href="/configure/interfaces"
+          <a href="/configure/interfaces" data-peer="/interfaces"
              hx-get="/configure/interfaces"
              hx-target="#content"
              hx-push-url="true"
@@ -283,7 +280,7 @@
         </li>
         {{if and .Capabilities (.Capabilities.Has "qos")}}
         <li>
-          <a href="/configure/qos/ports"
+          <a href="/configure/qos/ports" data-peer="/qos"
              hx-get="/configure/qos/ports"
              hx-target="#content"
              hx-push-url="true"
@@ -307,7 +304,7 @@
         {{end}}
         {{if and .Capabilities (.Capabilities.Has "ptp")}}
         <li>
-          <a href="/configure/ptp"
+          <a href="/configure/ptp" data-peer="/ptp"
              hx-get="/configure/ptp"
              hx-target="#content"
              hx-push-url="true"
@@ -318,7 +315,7 @@
         </li>
         {{end}}
         <li>
-          <a href="/configure/routes"
+          <a href="/configure/routes" data-peer="/routing"
              hx-get="/configure/routes"
              hx-target="#content"
              hx-push-url="true"
@@ -328,7 +325,7 @@
           </a>
         </li>
         <li>
-          <a href="/configure/firewall"
+          <a href="/configure/firewall" data-peer="/firewall"
              hx-get="/configure/firewall"
              hx-target="#content"
              hx-push-url="true"
@@ -348,7 +345,7 @@
           </a>
         </li>
         <li>
-          <a href="/configure/ntp"
+          <a href="/configure/ntp" data-peer="/ntp"
              hx-get="/configure/ntp"
              hx-target="#content"
              hx-push-url="true"
@@ -362,7 +359,7 @@
       <div class="nav-section-label">Advanced</div>
       <ul class="nav-group-items">
         <li>
-          <a href="/configure/tree"
+          <a href="/configure/tree" data-peer="/status/tree"
              hx-get="/configure/tree"
              hx-target="#content"
              hx-push-url="true"
@@ -372,11 +369,9 @@
           </a>
         </li>
       </ul>
-    </details>
+    </div>
 
-    <details class="nav-group-top"
-             {{if or (eq .ActivePage "software") (eq .ActivePage "logs") (eq .ActivePage "diagnostics") (eq .ActivePage "backup") (eq .ActivePage "system-control")}}open{{end}}>
-      <summary class="nav-group-summary-top">Maintenance</summary>
+    <div class="nav-section" data-section="maintenance">
       <ul class="nav-group-items">
         <li>
           <a href="/software"
@@ -431,7 +426,7 @@
           </a>
         </li>
       </ul>
-    </details>
+    </div>
 
   </div>
 </nav>

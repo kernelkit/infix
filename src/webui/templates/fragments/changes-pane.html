@@ -1,0 +1,48 @@
+{{define "changes-diff"}}
+{{- if .Err}}
+<div class="diff-status diff-status-error">Could not produce diff: {{.Err}}</div>
+{{- else}}
+<div class="config-diff">{{range .Lines}}<span class="diff-line {{.Class}}">{{.Text}}</span>{{end}}</div>
+{{- end}}
+{{end}}
+
+{{define "changes-pane.html"}}
+{{- with .Staged}}
+<section class="changes-panel" data-changes-panel="staged" hidden>
+  <p class="changes-desc">Staged in the candidate, not yet active.</p>
+  <div class="changes-diff">{{template "changes-diff" .}}</div>
+  <footer class="changes-actions">
+    <button type="button" class="btn btn-primary"
+            title="Activate the staged changes. They are lost on reboot until saved to startup-config."
+            hx-post="/configure/apply"
+            hx-swap="none">
+      Apply to running-config
+    </button>
+    <button type="button" class="btn btn-danger-outline"
+            title="Discard the staged changes and reset the candidate to running-config."
+            hx-post="/configure/abort"
+            hx-swap="none"
+            hx-confirm="Discard all staged changes?">
+      Abort
+    </button>
+  </footer>
+</section>
+{{- end}}
+{{- with .Unsaved}}
+<section class="changes-panel" data-changes-panel="unsaved" hidden>
+  <p class="changes-desc">Active, but lost on reboot until saved.</p>
+  <div class="changes-diff">{{template "changes-diff" .}}</div>
+  <footer class="changes-actions">
+    <button type="button" class="btn btn-primary"
+            title="Copy running-config to startup-config so the changes survive a reboot."
+            hx-post="/configure/save"
+            hx-swap="none">
+      Save to startup-config
+    </button>
+  </footer>
+</section>
+{{- end}}
+{{- if not (or .Staged .Unsaved)}}
+<p class="changes-empty">No staged or unsaved changes.</p>
+{{- end}}
+{{end}}

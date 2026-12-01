@@ -923,48 +923,90 @@
   });
 })();
 
-// Active nav link — keep in sync with the current URL after htmx navigation.
-// Also opens the top-level accordion section containing the active link,
-// and immediately highlights the clicked link (optimistic active state).
+// Sections and active nav link, kept in sync with the URL after htmx
+// navigation.  The body's data-section selects the underlined tab in the
+// top bar and the links the sidebar lists.  A tab opens the counterpart of
+// the current page (a link's data-peer) when the section has one, else the
+// page last visited there, else its first page.
 (function() {
-  function updateActiveNav() {
-    var path = window.location.pathname;
-    var activeTopGroup = null;
-
-    document.querySelectorAll('.nav-link').forEach(function(link) {
-      var href = link.getAttribute('href');
-      var active = href === path;
-      link.classList.toggle('active', active);
-      if (active) {
-        var topGroup = link.closest('details.nav-group-top');
-        if (topGroup) activeTopGroup = topGroup;
-      }
-    });
-
-    if (activeTopGroup) {
-      document.querySelectorAll('details.nav-group-top').forEach(function(d) {
-        if (d === activeTopGroup) {
-          // Opening Configure fires enterConfigure() from its toggle handler,
-          // once per page lifecycle, which a link into a configure page needs.
-          if (!d.open) d.open = true;
-        } else {
-          if (d.open) d.open = false;
-        }
-      });
-    }
+  function sectionOf(path) {
+    if (path === '/configure' || path.indexOf('/configure/') === 0) return 'configuration';
+    if (path.indexOf('/maintenance/') === 0 || path === '/software' ||
+        path.indexOf('/software/') === 0) return 'maintenance';
+    return 'status';
   }
 
-  // Optimistic active state: highlight the link immediately on click so the
-  // sidebar doesn't lag while waiting for the server to respond.
+  function setSection(section) {
+    document.body.dataset.section = section;
+    document.querySelectorAll('.topbar-tab').forEach(function(tab) {
+      if (tab.dataset.section === section) tab.setAttribute('aria-current', 'page');
+      else tab.removeAttribute('aria-current');
+    });
+  }
+
+  function remember(section, href) {
+    try { sessionStorage.setItem('nav-last:' + section, href); } catch (e) {}
+  }
+
+  function lastVisited(section) {
+    try { return sessionStorage.getItem('nav-last:' + section); } catch (e) { return null; }
+  }
+
+  function updateActiveNav() {
+    var path = window.location.pathname;
+    var section = sectionOf(path);
+
+    document.querySelectorAll('.nav-link').forEach(function(link) {
+      var active = link.getAttribute('href') === path;
+      link.classList.toggle('active', active);
+      if (active) remember(section, path);
+    });
+    setSection(section);
+  }
+
+  // The link a tab opens.  A link behind a capability the device lacks is
+  // not in the sidebar, so each candidate is looked up there.
+  function tabTarget(section) {
+    var links = document.querySelectorAll(
+      '#sidebar .nav-section[data-section="' + section + '"] a.nav-link');
+    function find(href) {
+      if (!href) return null;
+      for (var i = 0; i < links.length; i++) {
+        if (links[i].getAttribute('href') === href) return links[i];
+      }
+      return null;
+    }
+    var active = document.querySelector('#sidebar a.nav-link.active');
+    return find(active && active.dataset.peer) || find(lastVisited(section)) || links[0] || null;
+  }
+
   document.addEventListener('click', function(e) {
+    if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+
+    var tab = e.target.closest('a.topbar-tab');
+    if (tab) {
+      e.preventDefault();
+      if (tab.dataset.section === document.body.dataset.section) return;
+      var target = tabTarget(tab.dataset.section);
+      if (target) target.click();
+      return;
+    }
+
+    // Optimistic state: highlight the link and switch the section on the
+    // click, so the navigation does not lag behind the server.
     var link = e.target.closest('a.nav-link[hx-get]');
     if (!link) return;
     document.querySelectorAll('.nav-link').forEach(function(l) { l.classList.remove('active'); });
     link.classList.add('active');
+    var owner = link.closest('.nav-section');
+    if (owner) setSection(owner.dataset.section);
   });
 
   document.addEventListener('DOMContentLoaded', updateActiveNav);
   document.addEventListener('htmx:pushedIntoHistory', updateActiveNav);
+  // htmx restores the body as it was when the page was left, which is with
+  // the optimistic state of the click that left it
+  document.addEventListener('htmx:historyRestore', updateActiveNav);
   window.addEventListener('popstate', updateActiveNav);
 })();
 
@@ -1606,24 +1648,12 @@ function markActiveOpt(cls, attr, value) {
   });
 })();
 
-// Accordion nav group persistence
-// Status and Maintenance persist open/closed state in localStorage.
-// Configure is excluded from persistence: its state is controlled by the
-// server template.  Configure's Enter POST (running→candidate) is fired
-// from JS the first time the accordion opens per page lifecycle.
+// Entering configuration.  The Enter POST (running→candidate, skipped by
+// the server while changes are staged) is fired the first time a
+// configuration page is opened per page lifecycle.
 (function() {
   document.addEventListener('DOMContentLoaded', function() {
-    var groups = document.querySelectorAll('details.nav-group-top');
     var configureEntered = false;
-
-    // Fire Configure Enter POST once per page lifecycle (initialises the
-    // candidate datastore).  Called when the accordion is opened or when the
-    // page loads with the accordion already open (e.g. on a /configure/ page).
-    function enterConfigure() {
-      if (configureEntered) return;
-      configureEntered = true;
-      htmx.ajax('POST', '/configure/enter', {swap: 'none', target: document.body});
-    }
 
     // The candidate copy failed: the page is of no use, say why instead.
     var configureFailed = false;
@@ -1639,11 +1669,11 @@ function markActiveOpt(cls, attr, value) {
       content.replaceChildren(alert);
     });
 
-    // The Configure accordion is open on page load only on a configure
-    // page, which the server rendered from the candidate as it was: enter
+    // The page shown is a configuration page that was rendered from the
+    // candidate as it was, on a page load or from the history.  Enter
     // configure mode, then render the page again from the fresh copy.
-    var configureDetails = document.getElementById('nav-configure');
-    if (configureDetails && configureDetails.open) {
+    function enterHere() {
+      if (configureEntered || window.location.pathname.indexOf('/configure/') !== 0) return;
       configureEntered = true;
       var content = document.getElementById('content');
       if (content) content.classList.add('cfg-entering');
@@ -1657,52 +1687,34 @@ function markActiveOpt(cls, attr, value) {
           if (content) content.classList.remove('cfg-entering');
         });
     }
+    enterHere();
+    document.addEventListener('htmx:historyRestore', enterHere);
 
-    // Restore saved state — skip Configure so it never auto-reopens on page load.
-    // When closing an accordion, don't close it if the active page is inside it
-    // (updateActiveNav has already run at this point and set .nav-link.active).
-    // Mark elements being programmatically restored so the toggle handler below
-    // skips auto-navigation for these synthetic toggles (toggle fires async).
-    groups.forEach(function(d) {
-      if (d.id === 'nav-configure') return;
-      var label = d.querySelector(':scope > summary');
-      if (!label) return;
-      var key = 'nav-top:' + label.textContent.trim();
-      var saved = localStorage.getItem(key);
-      if (saved === 'open') {
-        d.dataset.navRestoring = 'true';
-        d.setAttribute('open', '');
-      } else if (saved === 'closed' && !d.querySelector('.nav-link.active')) {
-        d.removeAttribute('open');
-      }
-    });
+    // The first click on a link to a configuration page, wherever it is, is
+    // held back until the candidate is initialised, then repeated, so the
+    // page is rendered from the fresh copy.  Capture phase, to run before
+    // htmx sees the click.
+    document.addEventListener('click', function(e) {
+      if (configureEntered) return;
+      if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      var link = e.target.closest && e.target.closest('a[href]');
+      if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+      var href = link.getAttribute('href');
+      if (href !== '/configure' && href.indexOf('/configure/') !== 0) return;
 
-    // Persistence + Configure enter-hook.
-    //
-    // Toggling a section header just expands or collapses that section —
-    // it does NOT close sibling sections, and it does NOT auto-navigate
-    // to the first page in the section. This lets the user browse the
-    // available pages under a header without paying for a navigation
-    // they didn't ask for. The actual mutual-exclusion (other sections
-    // collapse) happens in updateActiveNav after a real page-link click.
-    groups.forEach(function(d) {
-      var label = d.querySelector(':scope > summary');
-      if (!label) return;
-      var key = 'nav-top:' + label.textContent.trim();
-      d.addEventListener('toggle', function() {
-        // Skip synthetic toggles fired during page-load state restoration.
-        if (d.dataset.navRestoring) {
-          delete d.dataset.navRestoring;
-          return;
-        }
-        if (d.id !== 'nav-configure') {
-          localStorage.setItem(key, d.open ? 'open' : 'closed');
-        }
-        if (d.open && d.id === 'nav-configure') {
-          enterConfigure();
-        }
-      });
-    });
+      e.preventDefault();
+      e.stopPropagation();
+      configureEntered = true;
+      var content = document.getElementById('content');
+      if (content) content.classList.add('cfg-entering');
+      htmx.ajax('POST', '/configure/enter', {swap: 'none', target: document.body})
+        .then(function() {
+          if (!configureFailed) link.click();
+        })
+        .finally(function() {
+          if (content) content.classList.remove('cfg-entering');
+        });
+    }, true);
   });
 })();
 
@@ -2343,8 +2355,8 @@ function openModal(message, onConfirm, opts) {
 })();
 
 // ─── Configure interaction log ─────────────────────────────────────────────
-// Persists save/error events in sessionStorage so they survive page reloads
-// (Apply/Abort both do HX-Refresh).  Cleared on logout.
+// Persists save/error events in sessionStorage so they survive page reloads.
+// Cleared on logout.
 var cfgLogEntries = (function() {
   try { return JSON.parse(sessionStorage.getItem('cfgLog') || '[]'); } catch(e) { return []; }
 })();
@@ -2363,6 +2375,11 @@ function cfgLog(level, msg) {
   cfgLogEntries.push({ level: level, msg: msg, ts: cfgIsoNow() });
   if (cfgLogEntries.length > 200) cfgLogEntries.shift();
   try { sessionStorage.setItem('cfgLog', JSON.stringify(cfgLogEntries)); } catch(e) {}
+  var panel = document.getElementById('cfg-log-panel');
+  if (panel && !panel.hidden) {
+    renderCfgLog();
+    return;
+  }
   var badge = document.getElementById('cfg-log-badge');
   if (badge && level === 'error') {
     badge.hidden = false;
@@ -2380,7 +2397,7 @@ document.addEventListener('DOMContentLoaded', function() {
   // Clear log on logout so the next session starts fresh.
   document.addEventListener('submit', function(e) {
     if (e.target.closest('form[action="/logout"]')) {
-      try { sessionStorage.removeItem('cfgLog'); } catch(e2) {}
+      try { sessionStorage.removeItem('cfgLog'); sessionStorage.removeItem('changes-has'); } catch(e2) {}
     }
   });
 });
@@ -2400,47 +2417,141 @@ function renderCfgLog() {
   panel.querySelector('.cfg-log-list').innerHTML = html;
 }
 
-// ─── Configure toolbar ─────────────────────────────────────────────────────
-// Intercept HTMX's confirm event for toolbar buttons and show the custom modal.
-// Apply / Apply & Save / Abort / Save-to-startup all respond with HX-Refresh.
-(function () {
-  var toolbarLabels = {
-    'cfg-apply-btn':        'Applied staged changes to running config',
-    'cfg-apply-save-btn':   'Applied and saved to startup config',
-    'cfg-abort-btn':        'Aborted: candidate reset to running config',
-    'cfg-unsaved-save-btn': 'Saved running config to startup',
-  };
-  document.addEventListener('htmx:confirm', function(e) {
-    var btn = e.detail.elt;
-    if (!btn || !e.detail.question) return;
-    var label = null;
-    for (var cls in toolbarLabels) {
-      if (btn.classList.contains(cls)) { label = toolbarLabels[cls]; break; }
-    }
-    e.preventDefault();
-    openModal(e.detail.question, function() {
-      if (label) cfgLog('ok', label);
-      e.detail.issueRequest(true);
-    });
-  });
+// ─── Changes pane ──────────────────────────────────────────────────────────
+// The pane right of the content shows what is staged in the candidate and
+// what running-config holds that startup-config does not, one tab each.  A
+// tab exists only while its diff does.  With changes the pane is open unless
+// the user hid it (localStorage); without, it stays away until asked for.
+// The activity log shares the pane, and takes it over while asked for.
+(function() {
+  var LS_KEY = 'changes-pane';
+  var SS_KEY = 'changes-has';
+  var has = false;      // a diff exists
+  var asked = false;    // opened by hand while there were no changes
+  var tab = null;       // selected tab
+  var picked = false;   // the user selected it
+  var log = false;      // the pane shows the activity log
 
-  // Log panel toggle / close.
-  document.addEventListener('click', function(e) {
-    if (e.target.closest('.cfg-log-close')) {
-      var panel = document.getElementById('cfg-log-panel');
-      if (panel) panel.hidden = true;
-      return;
-    }
-    var btn = e.target.closest('#cfg-log-btn');
-    if (!btn) return;
-    var panel = document.getElementById('cfg-log-panel');
-    if (!panel) return;
-    panel.hidden = !panel.hidden;
-    if (!panel.hidden) {
+  function wantOpen() {
+    try { return localStorage.getItem(LS_KEY) !== 'closed'; } catch (e) { return true; }
+  }
+
+  function applyOpen() {
+    var open = log || (has ? wantOpen() : asked);
+    document.body.classList.toggle('changes-open', open);
+    document.body.classList.toggle('changes-log', log);
+    var list = document.getElementById('cfg-log-panel');
+    if (list) list.hidden = !log;
+    if (log) {
       renderCfgLog();
       var badge = document.getElementById('cfg-log-badge');
       if (badge) badge.hidden = true;
     }
+    var dot = document.querySelector('#changes-toggle .changes-dot');
+    if (dot) dot.hidden = !has;
+  }
+
+  function panel(name) {
+    return document.querySelector('#changes-pane [data-changes-panel="' + name + '"]');
+  }
+
+  function select(name) {
+    tab = name;
+    document.querySelectorAll('#changes-pane [data-changes-panel]').forEach(function(p) {
+      p.hidden = p.dataset.changesPanel !== name;
+    });
+    document.querySelectorAll('#changes-pane .changes-tab').forEach(function(b) {
+      b.classList.toggle('active', b.dataset.changesTab === name);
+    });
+  }
+
+  // Match the tabs to the diffs the server just rendered.
+  function sync() {
+    if (!document.getElementById('changes-pane')) return;
+    var first = null;
+    ['staged', 'unsaved'].forEach(function(name) {
+      var there = !!panel(name);
+      var btn = document.querySelector('#changes-pane [data-changes-tab="' + name + '"]');
+      if (btn) btn.hidden = !there;
+      if (there && !first) first = name;
+    });
+    has = !!first;
+    try { sessionStorage.setItem(SS_KEY, has ? '1' : ''); } catch (e) {}
+    if (!picked || !panel(tab)) {
+      picked = false;
+      tab = first;
+    }
+    select(tab);
+    applyOpen();
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    // Start as the last page left off, so the pane does not slide in on
+    // every page load.
+    try { has = sessionStorage.getItem(SS_KEY) === '1'; } catch (e) {}
+    applyOpen();
+    requestAnimationFrame(function() {
+      requestAnimationFrame(function() { document.body.classList.add('changes-anim'); });
+    });
+  });
+
+  document.addEventListener('htmx:afterSettle', function(e) {
+    if (e.target && e.target.id === 'changes-body') sync();
+  });
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('.changes-tab');
+    if (btn) {
+      picked = true;
+      select(btn.dataset.changesTab);
+      return;
+    }
+    // The log icon shows the log, or gives the pane back to the changes
+    if (e.target.closest('#cfg-log-btn')) {
+      log = !log;
+      applyOpen();
+      return;
+    }
+    var hide = e.target.closest('.changes-hide');
+    if (!hide && !e.target.closest('#changes-toggle')) return;
+    var open = !hide && (log || !document.body.classList.contains('changes-open'));
+    log = false;
+    if (has) {
+      try { localStorage.setItem(LS_KEY, open ? 'open' : 'closed'); } catch (err) {}
+    }
+    asked = open;
+    applyOpen();
+  });
+
+  // Any write may have changed a datastore: fetch the diffs again.
+  document.addEventListener('htmx:afterRequest', function(e) {
+    var d = e.detail;
+    if (!d || !d.successful || !d.requestConfig || !d.pathInfo) return;
+    if ((d.requestConfig.verb || '').toLowerCase() === 'get') return;
+    var path = d.pathInfo.requestPath || '';
+    if (path === '/logout' || path.indexOf('/session') === 0) return;
+    htmx.trigger(document.body, 'cfgChanged');
+  });
+
+  // Apply and Abort rewrite the candidate, and Apply what the device runs:
+  // render the page the user is on again, and the hostname in the top bar.
+  document.addEventListener('cfgReload', function() {
+    htmx.ajax('GET', window.location.pathname + window.location.search,
+              {target: '#content', swap: 'innerHTML'});
+    var identity = document.querySelector('.topbar-identity');
+    if (identity) htmx.ajax('GET', '/identity', {target: identity, swap: 'outerHTML'});
+  });
+})();
+
+// ─── Configure confirmations ───────────────────────────────────────────────
+// Show the custom modal in place of the browser's confirm for hx-confirm.
+(function () {
+  document.addEventListener('htmx:confirm', function(e) {
+    if (!e.detail.elt || !e.detail.question) return;
+    e.preventDefault();
+    openModal(e.detail.question, function() {
+      e.detail.issueRequest(true);
+    });
   });
 
   // findSaveStatusSpan locates the status span associated with the form that
@@ -2539,17 +2650,12 @@ function renderCfgLog() {
     cfgLog('ok', e.detail && e.detail.value ? e.detail.value : 'Saved');
   });
 
-  // cfgApplyError fires when Apply / Apply & Save reaches the device but the
-  // candidate is rejected (e.g. deleting a still-referenced interface). The
-  // backend returns 200 + this trigger instead of 502 so the connection
-  // monitor stays quiet — the box is fine, the config isn't. The toolbar
-  // optimistically logged success before issuing the request; drop that entry
-  // and show the real reason.
+  // cfgApplyError fires when Apply / Save reaches the device but the config
+  // is rejected (e.g. deleting a still-referenced interface). The backend
+  // returns 200 + this trigger instead of 502 so the connection monitor
+  // stays quiet — the box is fine, the config isn't.
   document.addEventListener('cfgApplyError', function(e) {
     var msg = (e.detail && e.detail.value) || 'The device rejected the configuration.';
-    if (cfgLogEntries.length && cfgLogEntries[cfgLogEntries.length - 1].level === 'ok') {
-      cfgLogEntries.pop();
-    }
     cfgLog('error', msg);
     openModal('Configuration not applied: ' + msg, null, { alert: true });
   });
@@ -2727,7 +2833,7 @@ function renderCfgLog() {
   function isStatusPage() {
     if (document.querySelector('#content [data-auto-refresh]')) return true;
     var links = document.querySelectorAll(
-      '#sidebar details.nav-group-top:first-of-type a.nav-link:not([data-no-refresh])');
+      '#sidebar .nav-section[data-section="status"] a.nav-link:not([data-no-refresh])');
     for (var i = 0; i < links.length; i++) {
       if (links[i].getAttribute('href') === window.location.pathname) return true;
     }

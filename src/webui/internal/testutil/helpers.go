@@ -27,6 +27,8 @@ type MockFetcher struct {
 	Datastores map[string]json.RawMessage
 	// CopyError is what CopyDatastore fails with, nil for success.
 	CopyError error
+	// Copies records every CopyDatastore as "src>dst".
+	Copies []string
 }
 
 func NewMockFetcher() *MockFetcher {
@@ -149,8 +151,24 @@ func (m *MockFetcher) GetDatastore(_ context.Context, datastore string) (json.Ra
 	return json.RawMessage("{}"), nil
 }
 
+func (m *MockFetcher) GetDatastoreExplicit(ctx context.Context, datastore string) (json.RawMessage, error) {
+	if err, ok := m.errors["ds:"+datastore]; ok {
+		return nil, err
+	}
+	return m.GetDatastore(ctx, datastore)
+}
+
+func (m *MockFetcher) GetDatastoreTrimmed(ctx context.Context, datastore string) (json.RawMessage, error) {
+	return m.GetDatastoreExplicit(ctx, datastore)
+}
+
 func (m *MockFetcher) PutDatastore(_ context.Context, _ string, _ json.RawMessage) error {
 	return nil
 }
 
-func (m *MockFetcher) CopyDatastore(_ context.Context, _, _ string) error { return m.CopyError }
+func (m *MockFetcher) CopyDatastore(_ context.Context, src, dst string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.Copies = append(m.Copies, src+">"+dst)
+	return m.CopyError
+}

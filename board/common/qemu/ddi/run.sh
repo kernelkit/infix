@@ -453,6 +453,8 @@ gen_net_dev()
 
 gen_net_user()
 {
+    local _fwdbase
+
     [ "$IX_QEMU_NET_USER" ] || return 0
 
     q sect netdev user
@@ -461,6 +463,12 @@ gen_net_user()
     if [ "$IX_QEMU_NET_USER_NETBOOT" ]; then
 	q param tftp     $(dirname $(readlink -f $(binpath "$IX_QEMU_BIN_DDI")))
 	q param bootfile $(basename "$IX_QEMU_BIN_DDI")
+    fi
+
+    if [ "$IX_QEMU_NET_USER_HOSTFWD" ]; then
+	for svc in $IX_QEMU_NET_USER_HOSTFWD_TCP_SERVICES; do
+	    q param hostfwd "tcp::$((IX_QEMU_NET_USER_HOSTFWD_BASE+svc))-:$svc"
+	done
     fi
 
     if [ "$IX_QEMU_NET_USER_OPTS" ]; then

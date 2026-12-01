@@ -281,7 +281,7 @@ func (h *SystemHandler) SupportBundle(w http.ResponseWriter, r *http.Request) {
 
 // RestoreConfig accepts a multipart-uploaded JSON config file and applies it.
 // target="running" (default): PUT to running so changes take effect immediately;
-// sets the cfg-unsaved cookie so the persistent notification prompts a save.
+// the changes pane then shows what is left to save.
 // target="startup": PUT to startup only; reboot required to apply.
 // migrateConfig runs an uploaded .cfg backup through the on-target migrate(1)
 // tool so a config saved by an older release is brought up to the running
@@ -404,9 +404,6 @@ func (h *SystemHandler) RestoreConfig(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if target == "running" {
-		// Restoring the same config that's already in startup leaves nothing
-		// unsaved, so reflect the actual running-vs-startup state.
-		updateCfgUnsaved(r.Context(), h.RC, w)
 		w.Header().Set("HX-Refresh", "true")
 		w.WriteHeader(http.StatusNoContent)
 		return

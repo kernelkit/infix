@@ -87,3 +87,21 @@ func TestPostWithoutBodyHasContentType(t *testing.T) {
 		t.Errorf("Content-Type = %q", ctype)
 	}
 }
+
+// The explicit read asks for what was set and nothing else.
+func TestGetDatastoreExplicit(t *testing.T) {
+	var got string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r.Method + " " + r.URL.RequestURI()
+		w.Write([]byte(`{}`))
+	}))
+	defer srv.Close()
+
+	c := NewClient(srv.URL+"/restconf", false)
+	if _, err := c.GetDatastoreExplicit(context.Background(), "candidate"); err != nil {
+		t.Fatal(err)
+	}
+	if want := "GET /restconf/ds/ietf-datastores:candidate?with-defaults=explicit"; got != want {
+		t.Errorf("request %q, want %q", got, want)
+	}
+}

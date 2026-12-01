@@ -37,7 +37,7 @@ func New(
 	if err != nil {
 		return nil, err
 	}
-	ksTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "fragments/configure-toolbar.html", "pages/configure-keystore.html")
+	ksTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "pages/configure-keystore.html")
 	if err != nil {
 		return nil, err
 	}
@@ -141,65 +141,64 @@ func New(
 	if err != nil {
 		return nil, err
 	}
-	cfgSysTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "fragments/configure-toolbar.html", "pages/configure-system.html")
+	cfgSysTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "pages/configure-system.html")
 	if err != nil {
 		return nil, err
 	}
-	cfgNTPTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "fragments/configure-toolbar.html", "pages/configure-ntp.html")
+	cfgNTPTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "pages/configure-ntp.html")
 	if err != nil {
 		return nil, err
 	}
-	cfgPTPTmpl, err := template.New("").Funcs(handlers.IfaceTemplateFuncs()).ParseFS(templateFS, "layouts/*.html", "fragments/configure-toolbar.html", "pages/configure-ptp.html")
+	cfgPTPTmpl, err := template.New("").Funcs(handlers.IfaceTemplateFuncs()).ParseFS(templateFS, "layouts/*.html", "pages/configure-ptp.html")
 	if err != nil {
 		return nil, err
 	}
-	cfgQoSTmpl, err := template.New("").Funcs(handlers.IfaceTemplateFuncs()).ParseFS(templateFS, "layouts/*.html", "fragments/configure-toolbar.html", "fragments/qos.html", "pages/configure-qos.html")
+	cfgQoSTmpl, err := template.New("").Funcs(handlers.IfaceTemplateFuncs()).ParseFS(templateFS, "layouts/*.html", "fragments/qos.html", "pages/configure-qos.html")
 	if err != nil {
 		return nil, err
 	}
-	cfgQoSPortsTmpl, err := template.New("").Funcs(handlers.IfaceTemplateFuncs()).ParseFS(templateFS, "layouts/*.html", "fragments/configure-toolbar.html", "fragments/qos.html", "pages/configure-qos-ports.html")
+	cfgQoSPortsTmpl, err := template.New("").Funcs(handlers.IfaceTemplateFuncs()).ParseFS(templateFS, "layouts/*.html", "fragments/qos.html", "pages/configure-qos-ports.html")
 	if err != nil {
 		return nil, err
 	}
-	cfgTSNTmpl, err := template.New("").Funcs(handlers.IfaceTemplateFuncs()).ParseFS(templateFS, "layouts/*.html", "fragments/configure-toolbar.html", "fragments/qos.html", "pages/configure-tsn.html")
+	cfgTSNTmpl, err := template.New("").Funcs(handlers.IfaceTemplateFuncs()).ParseFS(templateFS, "layouts/*.html", "fragments/qos.html", "pages/configure-tsn.html")
 	if err != nil {
 		return nil, err
 	}
-	cfgDNSTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "fragments/configure-toolbar.html", "pages/configure-dns.html")
+	cfgDNSTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "pages/configure-dns.html")
 	if err != nil {
 		return nil, err
 	}
-	cfgUsersTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "fragments/configure-toolbar.html", "pages/configure-users.html")
+	cfgUsersTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "pages/configure-users.html")
 	if err != nil {
 		return nil, err
 	}
-	cfgRoutesTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "fragments/configure-toolbar.html", "pages/configure-routes.html")
+	cfgRoutesTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "pages/configure-routes.html")
 	if err != nil {
 		return nil, err
 	}
-	cfgFwTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "fragments/configure-toolbar.html", "pages/configure-firewall.html")
+	cfgFwTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "pages/configure-firewall.html")
 	if err != nil {
 		return nil, err
 	}
-	cfgHwTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "fragments/configure-toolbar.html", "pages/configure-hardware.html")
+	cfgHwTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "pages/configure-hardware.html")
 	if err != nil {
 		return nil, err
 	}
-	cfgAdvTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "fragments/configure-toolbar.html", "pages/configure-advanced.html")
+	cfgAdvTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "pages/configure-advanced.html")
 	if err != nil {
 		return nil, err
 	}
-	cfgDiffTmpl, err := template.ParseFS(templateFS, "fragments/config-diff.html")
+	cfgDiffTmpl, err := template.ParseFS(templateFS, "fragments/changes-pane.html")
 	if err != nil {
 		return nil, err
 	}
-	cfgIfTmpl, err := template.New("").Funcs(handlers.IfaceTemplateFuncs()).ParseFS(templateFS, "layouts/*.html", "fragments/configure-toolbar.html", "fragments/wizard-psk-picker.html", "fragments/wizard-wgkey-picker.html", "fragments/wizard-radio-picker.html", "pages/configure-interfaces.html")
+	cfgIfTmpl, err := template.New("").Funcs(handlers.IfaceTemplateFuncs()).ParseFS(templateFS, "layouts/*.html", "fragments/wizard-psk-picker.html", "fragments/wizard-wgkey-picker.html", "fragments/wizard-radio-picker.html", "pages/configure-interfaces.html")
 	if err != nil {
 		return nil, err
 	}
 	yangTreeTmpl, err := template.ParseFS(templateFS,
 		"layouts/*.html",
-		"fragments/configure-toolbar.html",
 		"fragments/yang-tree-node.html",
 		"pages/yang-tree.html")
 	if err != nil {
@@ -273,7 +272,7 @@ func New(
 	nacm := &handlers.NACMHandler{Template: nacmTmpl, RC: rc}
 	services := &handlers.ServicesHandler{Template: servicesTmpl, RC: rc}
 	containers := &handlers.ContainersHandler{Template: containersTmpl, RC: rc}
-	cfg := &handlers.ConfigureHandler{RC: rc, Template: cfgDiffTmpl}
+	cfg := &handlers.ConfigureHandler{RC: rc, Template: cfgDiffTmpl, Schema: schemaCache}
 	cfgSys := &handlers.ConfigureSystemHandler{
 		Template:    cfgSysTmpl,
 		NTPTemplate: cfgNTPTmpl,
@@ -381,10 +380,9 @@ func New(
 	// Configure routes.
 	mux.HandleFunc("POST /configure/enter",          cfg.Enter)
 	mux.HandleFunc("POST /configure/apply",          cfg.Apply)
-	mux.HandleFunc("POST /configure/apply-and-save", cfg.ApplyAndSave)
 	mux.HandleFunc("POST /configure/abort",          cfg.Abort)
 	mux.HandleFunc("POST /configure/save",           cfg.Save)
-	mux.HandleFunc("GET /configure/diff",            cfg.ConfigDiff)
+	mux.HandleFunc("GET /configure/changes",         cfg.Changes)
 	mux.HandleFunc("DELETE /configure/leaf",         cfg.DeleteLeaf)
 	mux.HandleFunc("GET /configure/system",           cfgSys.Overview)
 	mux.HandleFunc("GET /configure/ntp",              cfgSys.OverviewNTP)

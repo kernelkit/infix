@@ -1300,9 +1300,6 @@ func (h *TreeHandler) DeleteContainer(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), rcStatus(err))
 		return
 	}
-	// No setCfgUnsaved here — this only modifies candidate. The cfg-
-	// unsaved banner is specifically about "running differs from
-	// startup," set after Apply / RestoreConfig-to-running.
 
 	parentSchema, err := mgr.NodeAt(stripKeyPredicate(parent))
 	if err != nil || parentSchema == nil {
@@ -1742,10 +1739,6 @@ func (h *TreeHandler) TogglePresence(w http.ResponseWriter, r *http.Request) {
 		}
 		exists = true
 	}
-
-	// No setCfgUnsaved here — this only modifies candidate. The cfg-unsaved
-	// banner is specifically about "running differs from startup," set after
-	// Apply / RestoreConfig-to-running (matching the other tree-edit handlers).
 
 	// Re-render the right-pane leaf group with the updated presence state.
 	gd := h.buildLeafGroup(r, mgr, path, node.Name, "container")

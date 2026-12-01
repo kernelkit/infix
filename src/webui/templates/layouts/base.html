@@ -15,7 +15,7 @@
   <script src="/assets/js/idiomorph-ext.min.js"></script>
   <script src="/assets/js/app.js"></script>
 </head>
-<body hx-boost="true" hx-ext="morph">
+<body hx-boost="true" hx-ext="morph" data-section="{{.Section}}">
   <div id="page-progress" class="page-progress" aria-hidden="true"></div>
   <div id="conn-banner" class="conn-banner" hidden>Device unreachable</div>
   <div hidden hx-get="/device-status" hx-trigger="every 5s" hx-swap="none"></div>
@@ -24,10 +24,18 @@
       {{template "icon-jack-menu"}}
     </button>
     <img src="/assets/img/logo.png" alt="Infix" class="topbar-logo">
-    {{/* Device identity (hostname + location/contact popover), loaded async so
-         it stays out of every page's data path. Replaces itself on load. */}}
-    <div class="topbar-identity-slot" hx-get="/identity" hx-trigger="load" hx-swap="outerHTML"></div>
+    {{/* The sections.  The body's data-section selects the underlined tab
+         and the links the sidebar lists.  A click opens the counterpart of
+         the current page, see app.js; the href is for a new browser tab. */}}
+    <nav class="topbar-tabs" aria-label="Sections">
+      <a class="topbar-tab" data-section="status" href="/" hx-boost="false"><span data-label="Status">Status</span></a>
+      <a class="topbar-tab" data-section="configuration" href="/configure/system" hx-boost="false"><span data-label="Configuration">Configuration</span></a>
+      <a class="topbar-tab" data-section="maintenance" href="/software" hx-boost="false"><span data-label="Maintenance">Maintenance</span></a>
+    </nav>
     <div class="topbar-right">
+      {{/* Device identity (hostname + location/contact popover), loaded async so
+           it stays out of every page's data path. Replaces itself on load. */}}
+      <div class="topbar-identity-slot" hx-get="/identity" hx-trigger="load" hx-swap="outerHTML"></div>
       <button type="button" class="topbar-link refresh-indicator" id="refresh-indicator" hidden
               title="Auto-refresh of this page, change it in the user menu">
         {{template "icon-refresh"}}<span class="refresh-indicator-text"></span>
@@ -162,31 +170,42 @@
   <div class="layout">
     {{template "sidebar" .}}
     <div class="main-column">
-      {{if .CfgUnsaved}}
-      <div id="cfg-unsaved-banner" class="cfg-unsaved-banner">
-        {{template "icon-triangle-alert"}}
-        Running config has unsaved changes — will be lost on reboot.
-        <button type="button" class="btn btn-sm btn-primary cfg-unsaved-save-btn"
-                title="Copy running config to startup config so changes survive a reboot."
-                hx-post="/configure/save"
-                hx-swap="none"
-                hx-confirm="Save running configuration to startup?">
-          Save to startup
-        </button>
-        <button type="button" class="btn btn-sm cfg-unsaved-diff-btn"
-                title="Show what differs between running and startup configuration."
-                hx-get="/configure/diff"
-                hx-target="#config-diff-body"
-                hx-swap="innerHTML"
-                data-show-modal="config-diff-dialog">
-          Show diff
-        </button>
-      </div>
-      {{end}}
       <main id="content">
         {{block "content" .}}{{end}}
       </main>
     </div>
+    <aside id="changes-pane" class="changes-pane" aria-label="Configuration changes">
+      <div class="changes-inner">
+        <header class="changes-header">
+          <div class="changes-tabs">
+            <button type="button" class="changes-tab" data-changes-tab="staged"
+                    title="Changes staged in the candidate, compared to running-config." hidden>Staged</button>
+            <button type="button" class="changes-tab" data-changes-tab="unsaved"
+                    title="Changes in running-config, compared to startup-config." hidden>Unsaved</button>
+          </div>
+          <span class="changes-title">Activity log</span>
+          <button type="button" class="changes-hide"
+                  aria-label="Hide configuration changes" title="Hide">{{template "icon-yt-chevron"}}</button>
+        </header>
+        <div id="changes-body" class="changes-body"
+             hx-get="/configure/changes"
+             hx-trigger="load, cfgChanged from:body"
+             hx-swap="innerHTML"></div>
+        <div id="cfg-log-panel" class="changes-panel" hidden>
+          <ul class="cfg-log-list"></ul>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <div class="changes-rail">
+    <button type="button" id="changes-toggle" class="changes-rail-btn"
+            aria-label="Configuration changes" title="Configuration changes">
+      {{template "icon-diff"}}<span class="changes-dot" hidden></span>
+    </button>
+    <button type="button" id="cfg-log-btn" class="changes-rail-btn"
+            title="Activity log" aria-label="Activity log">
+      {{template "icon-history"}}<span id="cfg-log-badge" class="cfg-log-badge" hidden>0</span>
+    </button>
   </div>
   <dialog id="confirm-dialog" aria-modal="true">
     <p class="dialog-message" id="dialog-message"></p>
@@ -194,28 +213,6 @@
       <button class="btn btn-primary" id="dialog-confirm" autofocus>Confirm</button>
       <button class="btn btn-outline" id="dialog-cancel">Cancel</button>
     </div>
-  </dialog>
-  <dialog id="config-diff-dialog" class="iface-modal diff-modal" aria-modal="true">
-    <header class="iface-modal-header">
-      <h3>Configuration diff <span class="diff-subtitle">startup &rarr; running</span></h3>
-      <button type="button" class="btn-close" aria-label="Close"
-              data-close-modal="config-diff-dialog">&times;</button>
-    </header>
-    <div class="iface-modal-body">
-      <div id="config-diff-body" class="config-diff-body">
-        <div class="diff-status">Loading&hellip;</div>
-      </div>
-    </div>
-    <footer class="iface-modal-footer">
-      <button type="button" class="btn btn-sm btn-primary"
-              title="Copy running config to startup config so changes survive a reboot."
-              hx-post="/configure/save"
-              hx-swap="none">
-        Save to startup
-      </button>
-      <button type="button" class="btn btn-sm"
-              data-close-modal="config-diff-dialog">Close</button>
-    </footer>
   </dialog>
 </body>
 </html>

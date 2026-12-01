@@ -159,6 +159,9 @@ func compileEntry(e *yang.Entry, done map[*yang.Entry]*entry) *entry {
 	if e.Key != "" {
 		c.Keys = strings.Fields(e.Key)
 	}
+	if e.ListAttr != nil {
+		c.UserOrdered = e.ListAttr.OrderedByUser
+	}
 	if e.IsLeaf() || e.IsLeafList() {
 		c.Type = yangTypeInfo(e)
 		c.EnumDesc = enumDescriptions(e)
