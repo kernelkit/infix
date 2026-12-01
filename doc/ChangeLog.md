@@ -21,8 +21,9 @@ All notable changes to the project are documented in this file.
 - DHCP changes:
   - New DHCP relay agent, with support for option 82, the relay agent
     information option.  It relays per bridge port, to a server in the
-    network or on the device itself, see [DHCP Relay][dhcp-relay], issue
-    #438
+    network or on the device itself.  The new `show dhcp-relay` command
+    lists counters and the last client of each port, see [DHCP
+    Relay][dhcp-relay], issue #438
   - DHCP server: a static host can match on option 82, circuit-id and
     remote-id, for an address per port, and has a `preempt` setting that
     lets a replacement device take over the address at once, see

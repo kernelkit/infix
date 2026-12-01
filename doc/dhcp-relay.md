@@ -245,19 +245,46 @@ service has to be allowed for it, neither in the zone of the clients nor
 in the zone of the servers.
 
 
-## Troubleshooting
+## Status
 
-The relay agent has no status or counters to show.  What it relays is
-seen in the DHCP server, e.g., as leases in `show dhcp-server`.  What it
-drops is in the log, see `show log`:
+The `show dhcp-relay` command lists what the relay agent has done since
+it started: the requests received, relayed and dropped on each interface
+and port, the replies relayed back, and the client a request was last
+relayed for, with the address it got:
 
-| **Log message**                                   | **Cause**                                    |
-|---------------------------------------------------|----------------------------------------------|
-| `No IPv4 address on br0 yet to use as giaddr`     | The interface has no address                 |
-| `Dropping request with option 82 from client`     | `policy` is `drop`                           |
-| `Dropping relayed request ..., not trusted`       | Another relay agent on a port that is not `trusted` |
-| `Dropping request ..., client address is not the sender's` | The request was not sent by the client itself, on a port that is not `trusted` |
-| `Dropping reply from ..., not a server`           | The reply is from an address that is not in the server list |
+<pre class="cli"><code>admin@example:/> <b>show dhcp-relay</b>
+br0              : gateway address 192.168.1.1
 
-When nothing is logged and the client gets no address, check that the
-server has a route to the gateway address, and a subnet for it.
+<span class="header">INTERFACE  PORT  REQUESTS  RELAYED  DROPPED  REPLIES  CLIENT             ADDRESS       LAST REQUEST       </span>
+br0                     5        4        1        3
+           e1           3        2        1        2  02:00:00:00:00:aa  192.168.1.42  2026-12-01 12:56:41
+           e2           2        2        0        1  02:00:00:00:00:bb                2026-12-01 12:56:40
+
+<span class="header">SERVER       INTERFACE  REQUESTS  REPLIES  LAST REPLY         </span>
+192.168.2.2                    4        3  2026-12-01 12:56:41
+</code></pre>
+
+Here the client on `e2` has been relayed for, but has no address yet,
+and one request on `e1` was dropped.  The same is available over NETCONF
+and RESTCONF, in the operational datastore under `/dhcp-relay`.
+
+What to look for when a client gets no address:
+
+- no requests on the port: the client is not sending, or the port is
+  not a port of the interface that is relayed from
+- requests, but none relayed: they are dropped, the log says why
+- requests to the server, but no replies from it: the server is not
+  reachable, has no route back to the gateway address, or has no subnet
+  for it
+- `no address, not relaying` for the interface: it has no IPv4 address
+  to use as gateway address
+
+A dropped request is logged with the client, the port and the reason,
+see `show log`:
+
+| **Reason in the log**                        | **Cause**                                    |
+|----------------------------------------------|----------------------------------------------|
+| `has option 82, policy is drop`              | The client sent option 82, and `policy` is `drop` |
+| `already relayed by ..., port is not trusted` | Another relay agent on a port that is not `trusted` |
+| `sent by ..., port is not trusted`           | The request was not sent by the client itself, on a port that is not `trusted` |
+| `not a configured server`                    | A reply from an address that is not in the server list |
