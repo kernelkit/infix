@@ -4632,6 +4632,68 @@ def show_dhcp_server(json, brief):
     server.print()
 
 
+def show_dhcp_relay(json):
+    data = json.get("infix-dhcp-relay:dhcp-relay")
+    if not data or data.get("enabled") is False or not data.get("interface"):
+        print("DHCP relay not enabled.")
+        return
+
+    def when(ydate):
+        date = Date.from_yang(ydate)
+        return date.strftime("%Y-%m-%d %H:%M:%S") if date else ""
+
+    def counters(node):
+        stats = node.get("statistics", {})
+        return [stats.get(leaf, 0) for leaf in ("requests-received", "requests-relayed",
+                                                "requests-dropped", "replies-relayed")]
+
+    def client(node):
+        cli = node.get("client", {})
+        return [cli.get("phys-address", ""), cli.get("address", ""), cli.get("last-request")]
+
+    ports = SimpleTable([
+        Column('INTERFACE'),
+        Column('PORT'),
+        Column('REQUESTS', 'right'),
+        Column('RELAYED', 'right'),
+        Column('DROPPED', 'right'),
+        Column('REPLIES', 'right'),
+        Column('CLIENT'),
+        Column('ADDRESS'),
+        Column('LAST REQUEST', formatter=when)
+    ])
+    servers = SimpleTable([
+        Column('SERVER'),
+        Column('INTERFACE'),
+        Column('REQUESTS', 'right'),
+        Column('REPLIES', 'right'),
+        Column('LAST REPLY', formatter=when)
+    ])
+
+    def add_servers(node, ifname):
+        for server in node.get("server", []):
+            stats = server.get("statistics", {})
+            servers.row(server.get("address"), ifname, stats.get("requests-sent", 0),
+                        stats.get("replies-received", 0), stats.get("last-reply"))
+
+    add_servers(data, "")
+    for iface in data["interface"]:
+        name = iface.get("name")
+        gateway = iface.get("gateway-address")
+        print(f"{name:<17}: gateway address {gateway}" if gateway else
+              f"{name:<17}: no address, not relaying")
+        ports.row(name, "", *counters(iface), *client(iface))
+        for port in iface.get("port", []):
+            if "statistics" in port:
+                ports.row("", port.get("name"), *counters(port), *client(port))
+        add_servers(iface, name)
+
+    print()
+    ports.print()
+    print()
+    servers.print()
+
+
 def show_tftp(json):
     data = json.get("infix-services:tftp", {})
     if not data.get("enabled"):
@@ -7069,6 +7131,7 @@ def main():
     subparsers.add_parser('show-dhcp-server', help='Show DHCP server') \
               .add_argument("-b", "--brief", action="store_true", help="Show only the leases")
 
+    subparsers.add_parser('show-dhcp-relay', help='Show DHCP relay')
     subparsers.add_parser('show-tftp', help='Show TFTP server')
     subparsers.add_parser('show-container', help='Show containers table')
     subparsers.add_parser('show-container-detail', help='Show container details') \
@@ -7164,6 +7227,8 @@ def main():
         show_bridge_stp(json_data)
     elif args.command == "show-dhcp-server":
         show_dhcp_server(json_data, args.brief)
+    elif args.command == "show-dhcp-relay":
+        show_dhcp_relay(json_data)
     elif args.command == "show-tftp":
         show_tftp(json_data)
     elif args.command == "show-container":
