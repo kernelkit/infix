@@ -25,7 +25,6 @@ image::topology.svg[Link-Down Alarm topology, align=center, scaledwidth=75%]
 . Verify 'show alarm' lists veth0a as active
 . Enable veth0b
 . Verify link-down alarm on veth0a is cleared
-. Remove veth pair
 . Purge cleared alarms
 
 
