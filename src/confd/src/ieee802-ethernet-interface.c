@@ -298,19 +298,27 @@ out:
 int netdag_gen_ethtool(struct dagger *net, struct lyd_node *cif, struct lyd_node *dif)
 {
 	struct lyd_node *eth = lydx_get_child(dif, "ethernet");
+	bool all = dagger_is_bootstrap(net);
 	int err;
 
-	if (!eth)
+	if (iface_has_quirk(lydx_get_cattr(cif, "name"), "phy-detached-when-down")) {
+		/* No PHY to configure until the interface is brought up */
+		if (!lydx_is_enabled(cif, "enabled"))
+			return 0;
+		if (lydx_get_child(dif, "enabled"))
+			all = true;
+	}
+
+	if (!eth && !all)
 		return 0;
 
-	if (dagger_is_bootstrap(net) ||
-	    lydx_get_descendant(lyd_child(eth), "auto-negotiation", NULL)) {
+	if (all || lydx_get_descendant(lyd_child(eth), "auto-negotiation", NULL)) {
 		err = netdag_gen_ethtool_flow_control(net, cif);
 		if (err)
 			return err;
 	}
 
-	if (dagger_is_bootstrap(net) ||
+	if (all ||
 	    lydx_get_descendant(lyd_child(eth), "auto-negotiation", NULL) ||
 	    lydx_get_child(eth, "duplex") ||
 	    lydx_get_child(eth, "mdi-x")) {
