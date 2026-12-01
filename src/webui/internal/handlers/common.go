@@ -37,19 +37,25 @@ func csrfToken(ctx context.Context) string {
 	return security.TokenFromContext(ctx)
 }
 
-// pageContext returns the top-level nav group ("Status", "Configure",
-// "Maintenance") for a given ActivePage slug.  Used to build breadcrumb-style
-// browser-tab titles ("Page · Context") without each handler having to know
-// where it lives in the sidebar.
+// pageContext returns the section ("Status", "Configuration",
+// "Maintenance") of an ActivePage slug.  Used to build breadcrumb-style
+// browser-tab titles ("Page · Context") and to select the tab in the top
+// bar, without each handler having to know where its page lives.
 func pageContext(page string) string {
 	switch page {
 	case "software", "logs", "diagnostics", "backup", "system-control":
 		return "Maintenance"
 	}
 	if strings.HasPrefix(page, "configure-") {
-		return "Configure"
+		return "Configuration"
 	}
 	return "Status"
+}
+
+// Section is the top bar tab the page belongs to: "status",
+// "configuration" or "maintenance".
+func (p PageData) Section() string {
+	return strings.ToLower(pageContext(p.ActivePage))
 }
 
 func newPageData(w http.ResponseWriter, r *http.Request, page, leaf string) PageData {

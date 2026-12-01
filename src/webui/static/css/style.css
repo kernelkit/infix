@@ -63,7 +63,9 @@
   --dot-color: rgba(0, 0, 0, 0.055);
 
   /* Layout */
-  --topbar-height: 48px;
+  --topbar-height: 56px;
+  --topbar-tabs-height: 0px;   /* the tabs' own row, on narrow screens */
+  --header-height: calc(var(--topbar-height) + var(--topbar-tabs-height));
   --radius:        8px;
   --radius-sm:     4px;
   --shadow-sm:     0 1px 2px 0 rgb(0 0 0 / 0.05);
@@ -209,10 +211,13 @@ a:hover {
    Layout
    ========================================================================== */
 
+/* Padding, not a margin: a margin collapses through the body and makes
+   the document taller than the window, and so scrollable */
 .layout {
   display: flex;
-  height: calc(100vh - var(--topbar-height));
-  margin-top: var(--topbar-height);
+  box-sizing: border-box;
+  height: 100vh;
+  padding-top: var(--header-height);
   overflow: hidden;
 }
 
@@ -251,35 +256,19 @@ a:hover {
    ========================================================================== */
 
 .topbar-logo {
-  height: calc(var(--topbar-height) - 14px);
+  height: 34px;
   width: auto;
   display: block;
 }
 
-/* Device identity: hostname shown right of the logo, reading like a titlebar.
+/* Device identity: hostname at the right, in front of the shortcuts.
    Location/contact (when set) appear in a hover/focus popover so the bar stays
    uncluttered. */
 .topbar-identity {
-  position: absolute;
-  left: var(--sidebar-width);
-  top: 0;
-  bottom: 0;
+  position: relative;
   display: flex;
   align-items: center;
   min-width: 0;
-  padding-left: 0.9rem;
-}
-/* Short divider pinned to the sidebar's right edge, so the hostname reads as
-   the start of the content area rather than part of the logo lockup. */
-.topbar-identity::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 1px;
-  height: 1.4rem;
-  background: var(--sidebar-border);
 }
 .topbar-identity-name {
   display: inline-flex;
@@ -305,7 +294,7 @@ a:hover {
   display: none;
   position: absolute;
   top: 100%;
-  left: 0;
+  right: 0;
   margin-top: 0.3rem;
   padding: 0.5rem 0.7rem;
   background: var(--bg);
@@ -326,17 +315,10 @@ a:hover {
   min-width: 4.5rem;
 }
 
-/* Narrow screens: hostname next to the menu button, shortcuts and the
-   username only in the user menu */
+/* Narrow screens: no logo, shortcuts and the username only in the user menu */
 @media (max-width: 1024px) {
   .topbar-logo,
   .topbar-link:not(.refresh-indicator) { display: none; }
-  .topbar-identity {
-    position: relative;
-    left: 0;
-    padding-left: 0;
-  }
-  .topbar-identity::before { display: none; }
 }
 @media (max-width: 600px) {
   .user-menu-btn > span { display: none; }
@@ -353,39 +335,14 @@ a:hover {
   margin: 0.25rem 0.5rem 0.5rem;
 }
 
-/* Top-level accordion groups (Status / Configure / Maintenance) */
-details.nav-group-top {
-}
+/* One section per tab of the top bar, the body's data-section picks it */
+.nav-section { display: none; }
+body[data-section="status"] .nav-section[data-section="status"],
+body[data-section="configuration"] .nav-section[data-section="configuration"],
+body[data-section="maintenance"] .nav-section[data-section="maintenance"] { display: block; }
+.nav-section > .nav-group-items:first-child { padding-top: 0.5rem; }
 
-details.nav-group-top > summary.nav-group-summary-top {
-  list-style: none;
-  cursor: pointer;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--sidebar-fg);
-  opacity: 0.7;
-  padding: 0.75rem 1rem 0.375rem;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  user-select: none;
-  transition: opacity 0.15s;
-}
-details.nav-group-top > summary.nav-group-summary-top:hover { opacity: 1; }
-details.nav-group-top > summary.nav-group-summary-top::-webkit-details-marker { display: none; }
-details.nav-group-top > summary.nav-group-summary-top::marker { display: none; }
-
-details.nav-group-top > summary.nav-group-summary-top::before {
-  content: '▸';
-  font-size: 0.7rem;
-}
-details[open].nav-group-top > summary.nav-group-summary-top::before {
-  content: '▾';
-}
-
-/* Static sub-section labels within top-level accordion */
+/* Static labels within a section */
 .nav-section-label {
   font-size: 0.6rem;
   font-weight: 600;
@@ -900,7 +857,7 @@ details[open].nav-group-top > summary.nav-group-summary-top::before {
   font-size: 0.9rem;
   font-weight: 600;
   position: fixed;
-  top: var(--topbar-height);
+  top: var(--header-height);
   /* #sidebar sits at z-index 150 (above this banner's 100), so a
      left:0 banner gets its left edge clipped behind the sidebar and
      the text drifts visually off-centre. Inset the banner past the
@@ -2330,6 +2287,54 @@ details[open] > .cfg-multi-summary {
   align-items: center;
   gap: 0.5rem;
   margin-left: auto;
+  min-width: 0;
+}
+
+/* Section tabs, starting at the content's left edge.  The active one is
+   underlined on top of the bar's own border. */
+.topbar-tabs {
+  position: absolute;
+  left: var(--sidebar-width);
+  top: 0;
+  bottom: -1px;
+  display: flex;
+  gap: 0.25rem;
+  padding-left: 1rem;
+}
+.topbar-tab {
+  display: flex;
+  align-items: center;
+  padding: 0 0.25rem;
+  border-bottom: 2px solid transparent;
+  color: var(--fg-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+/* The label is the hover target, so the highlight stays clear of the line.
+   It reserves the width of its bold form, so selecting a tab moves nothing. */
+.topbar-tab > span {
+  padding: 0.3rem 0.6rem;
+  border-radius: var(--radius-sm);
+  transition: color 0.15s, background 0.15s;
+}
+.topbar-tab > span::after {
+  content: attr(data-label);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+}
+.topbar-tab:hover { text-decoration: none; }
+.topbar-tab:hover > span { background: var(--sidebar-hover); color: var(--fg); }
+body[data-section="status"] .topbar-tab[data-section="status"],
+body[data-section="configuration"] .topbar-tab[data-section="configuration"],
+body[data-section="maintenance"] .topbar-tab[data-section="maintenance"] {
+  border-bottom-color: var(--primary);
+  color: var(--fg);
+  font-weight: 600;
 }
 
 .hamburger-btn {
@@ -2526,13 +2531,27 @@ details[open] > .cfg-multi-summary {
    Responsive Layout
    ========================================================================== */
 
-/* Narrow (≤1024px): Sidebar hidden behind hamburger overlay */
+/* Narrow (≤1024px): Sidebar hidden behind hamburger overlay, the tabs on
+   a row of their own below the bar */
 @media (max-width: 1024px) {
+  :root { --topbar-tabs-height: 36px; }
+
+  .topbar-tabs {
+    left: 0;
+    right: 0;
+    top: calc(100% + 1px);   /* below the bar's border */
+    bottom: auto;
+    height: var(--topbar-tabs-height);
+    padding: 0 0.5rem;
+    background: var(--sidebar-bg);
+    border-bottom: 1px solid var(--sidebar-border);
+  }
+
   #sidebar {
     position: fixed;
-    top: var(--topbar-height);
+    top: var(--header-height);
     left: 0;
-    height: calc(100vh - var(--topbar-height));
+    height: calc(100vh - var(--header-height));
     z-index: 150;
     transform: translateX(-100%);
     transition: transform 0.25s ease;
@@ -2546,7 +2565,7 @@ details[open] > .cfg-multi-summary {
   body.sidebar-open::after {
     content: '';
     position: fixed;
-    top: var(--topbar-height);
+    top: var(--header-height);
     left: 0;
     right: 0;
     bottom: 0;
@@ -2714,7 +2733,7 @@ body.changes-log .changes-body { display: none; }
 /* The diff and log icons, at the right edge or on the open pane's edge */
 .changes-rail {
   position: fixed;
-  top: calc(var(--topbar-height) + 0.75rem);
+  top: calc(var(--header-height) + 0.75rem);
   right: 0;
   z-index: 136;
   display: flex;
@@ -2750,9 +2769,9 @@ body.changes-open.changes-log #cfg-log-btn { color: var(--primary); }
 @media (max-width: 1280px) {
   .changes-pane {
     position: fixed;
-    top: var(--topbar-height);
+    top: var(--header-height);
     right: 0;
-    height: calc(100vh - var(--topbar-height));
+    height: calc(100vh - var(--header-height));
     width: var(--changes-width);
     max-width: calc(100vw - 2.5rem);
     z-index: 135;

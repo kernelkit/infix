@@ -177,7 +177,9 @@ Browser ──htmx──▶ Go server ──RESTCONF──▶ Infix device (rous
 - **Server-side rendering** -- Go `html/template` with per-page parsing
   to avoid `{{define "content"}}` collisions
 - **htmx SPA navigation** -- sidebar links use `hx-get` / `hx-target`
-  for partial page updates with `hx-push-url` for browser history
+  for partial page updates with `hx-push-url` for browser history; the
+  Status, Configuration and Maintenance tabs in the top bar select
+  which links the sidebar lists
 - **Stateless sessions** -- AES-256-GCM encrypted cookies carry
   credentials (needed for every RESTCONF call); no server-side session
   store

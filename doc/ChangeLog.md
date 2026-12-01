@@ -87,13 +87,18 @@ All notable changes to the project are documented in this file.
     and counters are now current when read
 - WebUI changes:
   - New QoS and TSN configuration and status pages
-  - New PTP pages, under Configure and Status
+  - New PTP pages, under Configuration and Status
   - New pane to the right of every page, showing staged changes as a
     diff against the running configuration, and unsaved changes as a
     diff against the startup configuration.  The Apply and Abort
     buttons have moved there, next to the diff they act on, as has
     saving to the startup configuration.  Apply & Save is gone, it is
     now two steps.  Staged changes are kept when a page is reloaded
+  - Status, Configure and Maintenance are now tabs in the top bar, with
+    Configure renamed to Configuration.  The menu to the left lists only
+    the pages of the selected tab.  Switching tab from a page that
+    exists in both, e.g., PTP, opens the same page in the other tab.
+    The hostname has moved to the right of the top bar
 
 ### Fixes
 

@@ -15,7 +15,7 @@
   <script src="/assets/js/idiomorph-ext.min.js"></script>
   <script src="/assets/js/app.js"></script>
 </head>
-<body hx-boost="true" hx-ext="morph">
+<body hx-boost="true" hx-ext="morph" data-section="{{.Section}}">
   <div id="page-progress" class="page-progress" aria-hidden="true"></div>
   <div id="conn-banner" class="conn-banner" hidden>Device unreachable</div>
   <div hidden hx-get="/device-status" hx-trigger="every 5s" hx-swap="none"></div>
@@ -24,10 +24,18 @@
       {{template "icon-jack-menu"}}
     </button>
     <img src="/assets/img/logo.png" alt="Infix" class="topbar-logo">
-    {{/* Device identity (hostname + location/contact popover), loaded async so
-         it stays out of every page's data path. Replaces itself on load. */}}
-    <div class="topbar-identity-slot" hx-get="/identity" hx-trigger="load" hx-swap="outerHTML"></div>
+    {{/* The sections.  The body's data-section selects the underlined tab
+         and the links the sidebar lists.  A click opens the counterpart of
+         the current page, see app.js; the href is for a new browser tab. */}}
+    <nav class="topbar-tabs" aria-label="Sections">
+      <a class="topbar-tab" data-section="status" href="/" hx-boost="false"><span data-label="Status">Status</span></a>
+      <a class="topbar-tab" data-section="configuration" href="/configure/system" hx-boost="false"><span data-label="Configuration">Configuration</span></a>
+      <a class="topbar-tab" data-section="maintenance" href="/software" hx-boost="false"><span data-label="Maintenance">Maintenance</span></a>
+    </nav>
     <div class="topbar-right">
+      {{/* Device identity (hostname + location/contact popover), loaded async so
+           it stays out of every page's data path. Replaces itself on load. */}}
+      <div class="topbar-identity-slot" hx-get="/identity" hx-trigger="load" hx-swap="outerHTML"></div>
       <button type="button" class="topbar-link refresh-indicator" id="refresh-indicator" hidden
               title="Auto-refresh of this page, change it in the user menu">
         {{template "icon-refresh"}}<span class="refresh-indicator-text"></span>
