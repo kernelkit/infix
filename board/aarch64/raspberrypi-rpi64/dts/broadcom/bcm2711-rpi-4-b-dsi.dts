@@ -4,6 +4,7 @@
 	panel_disp: panel_disp@1 {
 		reg = <1>;
 		compatible = "raspberrypi,7inch-dsi", "simple-panel";
+		rotation = <180>;
 		backlight = <&reg_display>;
 		power-supply = <&reg_display>;
 		port {
@@ -42,6 +43,8 @@
 		reg = <0x38>;
 		touchscreen-size-x = < 800 >;
 		touchscreen-size-y = < 480 >;
+		touchscreen-inverted-x;
+		touchscreen-inverted-y;
 		vcc-supply = <&reg_display>;
 		reset-gpio = <&reg_display 1 1>;
 	};

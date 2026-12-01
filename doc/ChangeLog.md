@@ -147,6 +147,9 @@ All notable changes to the project are documented in this file.
 - A disabled Ethernet interface in the startup configuration made the
   Raspberry Pi and other boards of the same kind boot into Fail Secure
   mode
+- Raspberry Pi 4: the console on the Raspberry Pi touch display was
+  shown upside down.  The display is now rotated 180 degrees, which is
+  how it sits in the standard Raspberry Pi cases
 - Fixes contributed by Dave Seddon:
   - A container `command` with `$(...)` or `$VAR` in it was expanded on
     the host
