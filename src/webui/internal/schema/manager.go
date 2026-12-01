@@ -36,6 +36,7 @@ type entry struct {
 	Module      string    `json:"module,omitempty"` // instantiating module
 	Description string    `json:"description,omitempty"`
 	Keys        []string  `json:"keys,omitempty"`
+	UserOrdered bool      `json:"ordered-by-user,omitempty"`
 	ReadOnly    bool      `json:"read-only,omitempty"` // config false
 	NoData      bool      `json:"no-data,omitempty"`   // rpc, notification, anydata, anyxml, deprecated or obsolete
 	Mandatory   bool      `json:"mandatory,omitempty"`
