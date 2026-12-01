@@ -38,6 +38,7 @@ import (
 	"github.com/kernelkit/infix/src/yangerd/internal/ptpmonitor"
 	"github.com/kernelkit/infix/src/yangerd/internal/qosmonitor"
 	"github.com/kernelkit/infix/src/yangerd/internal/quirks"
+	"github.com/kernelkit/infix/src/yangerd/internal/relaymonitor"
 	"github.com/kernelkit/infix/src/yangerd/internal/sysalarm"
 	"github.com/kernelkit/infix/src/yangerd/internal/sysreaders"
 	"github.com/kernelkit/infix/src/yangerd/internal/tftpmonitor"
@@ -308,6 +309,9 @@ func main() {
 
 	tftpmon := tftpmonitor.New(t, slogLog)
 	spawn("tftpmonitor", tftpmon.Run)
+
+	relaymon := relaymonitor.New(t, slogLog)
+	spawn("relaymonitor", relaymon.Run)
 
 	alarmMon := alarmmonitor.New(t, slogLog)
 	spawn("alarmmonitor", alarmMon.Run)
