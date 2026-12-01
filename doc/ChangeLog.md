@@ -97,6 +97,9 @@ All notable changes to the project are documented in this file.
   it.  Such names are now rejected
 - The factory password hash in the VPD was readable by all users, not
   only administrators
+- A disabled Ethernet interface in the startup configuration made the
+  Raspberry Pi and other boards of the same kind boot into Fail Secure
+  mode
 - Fixes contributed by Dave Seddon:
   - A container `command` with `$(...)` or `$VAR` in it was expanded on
     the host
