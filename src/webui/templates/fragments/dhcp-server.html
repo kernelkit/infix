@@ -5,6 +5,8 @@
 <div class="alert alert-error">{{.Error}}</div>
 {{end}}
 
+{{if .Folded}}{{template "dhcp-intro" (dict "ID" "server" "Title" "DHCP Server" "Text" "Hands out addresses to the clients on a subnet.")}}{{end}}
+<div id="server-setup" {{if .Folded}}hidden{{end}}>
 <section class="info-grid">
 
   <section class="info-card info-grid-span-2" id="dhcp-settings">
@@ -83,6 +85,7 @@
 
 </section>
 
+</div>
 {{template "dhcp-subnet-dialog" .}}
 {{end}}
 

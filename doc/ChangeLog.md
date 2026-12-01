@@ -116,9 +116,11 @@ All notable changes to the project are documented in this file.
   - New DHCP page under Configuration.  For the DHCP server it has the
     subnets with their pool, options and static hosts.  For the DHCP
     relay agent it has the interfaces to relay from, the ports of a
-    bridge to leave out or trust, and option 82.  The DHCP status page
-    shows the counters of the relay agent and the last client of each
-    port
+    bridge to leave out or trust, and option 82.  A setup wizard asks
+    what the device should do, e.g., give the device on each port a
+    fixed address, and sets up the server, the relay agent, or both.
+    The DHCP status page shows the counters of the relay agent and the
+    last client of each port
 
 ### Fixes
 

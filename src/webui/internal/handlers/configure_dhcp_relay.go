@@ -17,7 +17,11 @@ import (
 	"infix/webui/internal/schema"
 )
 
-const relayPath = "/infix-dhcp-relay:dhcp-relay" // in the datastore and in the schema
+const (
+	relayPath = "/infix-dhcp-relay:dhcp-relay" // in the datastore and in the schema
+	// Where a relay agent reaches the DHCP server of its own device
+	dhcpLocalServer = "127.0.0.1"
+)
 
 // ─── RESTCONF JSON types ──────────────────────────────────────────────────────
 
@@ -113,6 +117,7 @@ func (i relayIface) Summary() string {
 
 // cfgRelayData is the relay agent section of the Configure > DHCP page.
 type cfgRelayData struct {
+	Folded        bool // show one card that opens the wizard, not the cards
 	Enabled       bool
 	Servers       []relayServerJSON
 	ForceIdentity bool
@@ -142,7 +147,7 @@ type relayServerList struct {
 func (d cfgRelayData) ServerTable() relayServerList {
 	l := relayServerList{Servers: d.Servers, Desc: d.Desc}
 	if d.LocalServer && len(d.Servers) == 0 {
-		l.Suggest = "127.0.0.1"
+		l.Suggest = dhcpLocalServer
 	}
 	return l
 }
@@ -235,10 +240,15 @@ func buildRelayPage(mgr *schema.Manager, relay relayJSON, ifaces []ifaceJSON, da
 		data.Interfaces = append(data.Interfaces, row)
 	}
 	for _, i := range ifaces {
-		if routable(i) && !slices.Contains(used, i.Name) && !strings.HasSuffix(i.Type, ":loopback") {
+		if relayable(i) && !slices.Contains(used, i.Name) {
 			data.Addable = append(data.Addable, i.Name)
 		}
 	}
+}
+
+// relayable reports whether requests can be relayed from the interface.
+func relayable(i ifaceJSON) bool {
+	return routable(i) && typeSlug(i.Type) != "loopback"
 }
 
 // ServerList is the servers of the interface for the table row.

@@ -1,0 +1,142 @@
+{{/* The setup wizard of the Configure > DHCP page.  A goal is a radio
+     button with its fields below it, the fields of the other goals are
+     hidden and not sent.  The same holds for what follows the interface
+     of a goal: its subnets and its ports. */}}
+{{define "dhcp-wizard-dialog"}}
+<dialog id="dhcp-wizard" class="iface-modal">
+  <form hx-post="/configure/dhcp/wizard" hx-swap="none" class="iface-modal-form">
+    <header class="iface-modal-header">
+      <h3>Set up DHCP</h3>
+      <button type="button" class="btn-close" aria-label="Close" data-close-modal="dhcp-wizard">×</button>
+    </header>
+    <div class="iface-modal-body">
+
+      <label class="wiz-goal"><input type="radio" name="goal" value="server" id="wiz-goal-server" checked>
+        Hand out addresses to the devices on a network</label>
+      <div class="wiz-fields" data-shown-by="wiz-goal-server">
+        <table class="info-table">
+          {{template "dhcp-wizard-iface" (dict "Goal" "server" "Ifaces" .Server)}}
+          <tr data-shown-by="wiz-adv" hidden>
+            <th>Address pool{{template "field-info" (index .Desc "pool")}}</th>
+            <td><div class="fw-check-grid"><label><input type="checkbox" name="static-only" value="on" disabled> Static hosts only</label></div></td>
+          </tr>
+        </table>
+      </div>
+
+      <label class="wiz-goal"><input type="radio" name="goal" value="ports" id="wiz-goal-ports">
+        Give the device on each port a fixed address, also when it is replaced</label>
+      <div class="wiz-fields" data-shown-by="wiz-goal-ports" hidden>
+        <table class="info-table">
+          {{template "dhcp-wizard-iface" (dict "Goal" "ports" "Ifaces" .Bridged "Ports" "list" "Off" true)}}
+          <tr>
+            <th>First address</th>
+            <td><input class="cfg-input" type="text" name="first" required disabled placeholder="e.g. 192.168.1.11">
+              <div class="cfg-hint">The first port gets this address, the next port the next address.</div></td>
+          </tr>
+        </table>
+      </div>
+
+      <label class="wiz-goal"><input type="radio" name="goal" value="relay" id="wiz-goal-relay">
+        Pass requests on to a DHCP server on another network</label>
+      <div class="wiz-fields" data-shown-by="wiz-goal-relay" hidden>
+        <table class="info-table">
+          <tr>
+            <th>Interfaces</th>
+            <td>{{if .Relay}}<div class="fw-check-grid">
+              {{range .Relay}}<label><input type="checkbox" name="relay-iface" value="{{.Name}}" disabled> {{.Name}}</label>{{end}}
+            </div>{{else}}<span class="text-muted">No interface with an address is free.</span>{{end}}</td>
+          </tr>
+          <tr>
+            <th>DHCP server{{template "field-info" (index .Desc "server-address")}}</th>
+            <td><input class="cfg-input" type="text" name="relay-server" required disabled placeholder="e.g. 192.168.2.2"></td>
+          </tr>
+          <tr data-shown-by="wiz-adv" hidden>
+            <th>Option 82{{template "field-info" (index .Desc "option82")}}</th>
+            <td><div class="fw-check-grid"><label><input type="checkbox" name="relay-option82" value="on" disabled> Enabled</label></div></td>
+          </tr>
+        </table>
+      </div>
+
+      <div data-shown-by="wiz-adv" hidden>
+        <label class="wiz-goal"><input type="radio" name="goal" value="chain" id="wiz-goal-chain" disabled>
+          Pass requests on from a switch in a chain or ring of switches</label>
+      </div>
+      <div class="wiz-fields" data-shown-by="wiz-goal-chain" hidden>
+        <table class="info-table">
+          {{template "dhcp-wizard-iface" (dict "Goal" "chain" "Ifaces" .Bridged "Ports" "trusted" "NoSubnet" true "Off" true "Desc" .Desc)}}
+          <tr>
+            <th>DHCP server{{template "field-info" (index .Desc "server-address")}}</th>
+            <td><input class="cfg-input" type="text" name="chain-server" required disabled placeholder="e.g. 192.168.2.2"></td>
+          </tr>
+        </table>
+      </div>
+
+    </div>
+    <footer class="iface-modal-footer">
+      <button class="btn btn-primary" type="submit">Set up</button>
+      <div class="fw-check-grid"><label><input type="checkbox" id="wiz-adv"> Advanced</label></div>
+      <span class="cfg-save-status"></span>
+    </footer>
+  </form>
+</dialog>
+{{end}}
+
+{{/* The rows that select where a goal is set up: the interface, then on
+     rows of their own its subnet, and its bridge ports as a list or as
+     boxes to mark the trusted ones.
+     .Goal names the fields, .Off is for a goal not selected at first */}}
+{{define "dhcp-wizard-iface"}}
+{{$goal := .Goal}}{{$off := .Off}}{{$sel := print "wiz-" .Goal "-iface"}}
+<tr>
+  <th>Interface</th>
+  <td>{{if .Ifaces}}
+    <select class="cfg-input" name="{{$goal}}-iface" id="{{$sel}}" {{if $off}}disabled{{end}}>
+      {{range .Ifaces}}<option value="{{.Name}}">{{.Name}}</option>{{end}}
+    </select>
+    {{else}}<span class="text-muted">{{if .Ports}}No bridge with an address is free.{{else}}No interface with an address is free.{{end}}</span>{{end}}</td>
+</tr>
+{{if and .Ifaces (not .NoSubnet)}}
+<tr>
+  <th>Subnet</th>
+  <td>{{range $n, $i := .Ifaces}}
+    <select class="cfg-input" name="{{$goal}}-subnet" aria-label="Subnet of {{$i.Name}}"
+            data-shown-by="{{$sel}}" data-shown-values="{{$i.Name}}" {{if $n}}hidden{{end}} {{if or $n $off}}disabled{{end}}>
+      {{range $i.Subnets}}<option value="{{.}}">{{.}}</option>{{end}}
+    </select>
+    {{end}}</td>
+</tr>
+{{end}}
+{{if and .Ifaces .Ports (eq .Ports "list")}}
+<tr>
+  <th>Ports</th>
+  <td>{{range $n, $i := .Ifaces}}
+    <span data-shown-by="{{$sel}}" data-shown-values="{{$i.Name}}" {{if $n}}hidden{{end}}>{{range $k, $p := $i.Ports}}{{if $k}}, {{end}}{{$p}}{{end}}</span>
+    {{end}}</td>
+</tr>
+{{end}}
+{{if and .Ifaces .Ports (eq .Ports "trusted")}}
+<tr>
+  <th>Trusted ports{{template "field-info" (index .Desc "port-trusted")}}</th>
+  <td>{{range $n, $i := .Ifaces}}
+    <div class="fw-check-grid" data-shown-by="{{$sel}}" data-shown-values="{{$i.Name}}" {{if $n}}hidden{{end}}>
+      {{range $i.Ports}}<label><input type="checkbox" name="chain-trusted" value="{{.}}" disabled> {{.}}</label>{{end}}
+    </div>
+    {{end}}</td>
+</tr>
+{{end}}
+{{end}}
+
+{{/* The one card of what is not set up: the page, or a section of it.
+     .ID names the block with the settings, <id>-setup */}}
+{{define "dhcp-intro"}}
+<section class="info-grid" id="{{.ID}}-intro">
+  <section class="info-card info-grid-span-2">
+    <div class="card-header">{{.Title}}</div>
+    <div class="cfg-card-footer cfg-intro">
+      <button type="button" class="btn btn-primary" data-show-modal="dhcp-wizard">Set up</button>
+      <span class="text-muted">{{.Text}}</span>
+      <button type="button" class="btn-add-row" id="{{.ID}}-show" data-show="{{.ID}}-setup" data-hide="{{.ID}}-show" data-show-keep>Show settings</button>
+    </div>
+  </section>
+</section>
+{{end}}

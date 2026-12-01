@@ -151,7 +151,7 @@ func TestRelayPageRender(t *testing.T) {
 		t.Errorf("e6 %+v", e6)
 	}
 
-	tmpl := realTemplates(t, nil, "layouts/*.html", "fragments/dhcp-relay.html")
+	tmpl := realTemplates(t, IfaceTemplateFuncs(), "layouts/*.html", "fragments/dhcp-relay.html", "fragments/dhcp-wizard.html")
 	var buf bytes.Buffer
 	if err := tmpl.ExecuteTemplate(&buf, "dhcp-relay", data); err != nil {
 		t.Fatalf("render: %v", err)

@@ -123,7 +123,7 @@ func TestDHCPServerPageRender(t *testing.T) {
 		t.Errorf("10/8 %+v", big)
 	}
 
-	tmpl := realTemplates(t, nil, "layouts/*.html", "fragments/dhcp-server.html")
+	tmpl := realTemplates(t, IfaceTemplateFuncs(), "layouts/*.html", "fragments/dhcp-server.html", "fragments/dhcp-wizard.html")
 	var buf bytes.Buffer
 	if err := tmpl.ExecuteTemplate(&buf, "dhcp-server", data); err != nil {
 		t.Fatalf("render: %v", err)

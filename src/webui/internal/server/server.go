@@ -177,7 +177,7 @@ func New(
 	if err != nil {
 		return nil, err
 	}
-	cfgDHCPTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "fragments/dhcp-server.html", "fragments/dhcp-relay.html", "pages/configure-dhcp.html")
+	cfgDHCPTmpl, err := template.New("").Funcs(handlers.IfaceTemplateFuncs()).ParseFS(templateFS, "layouts/*.html", "fragments/dhcp-server.html", "fragments/dhcp-relay.html", "fragments/dhcp-wizard.html", "pages/configure-dhcp.html")
 	if err != nil {
 		return nil, err
 	}
@@ -493,6 +493,7 @@ func New(
 	mux.HandleFunc("POST /configure/hardware/wifi/{name}",          cfgHw.SaveWiFiRadio)
 	mux.HandleFunc("DELETE /configure/hardware/{name}",             cfgHw.DeleteComponent)
 	mux.HandleFunc("GET /configure/dhcp", cfgDHCP.Overview)
+	mux.HandleFunc("POST /configure/dhcp/wizard", cfgDHCP.Wizard)
 	mux.HandleFunc("POST /configure/dhcp/server/settings",   cfgDHCPSrv.SaveSettings)
 	mux.HandleFunc("POST /configure/dhcp/server/subnets",    cfgDHCPSrv.AddSubnet)
 	mux.HandleFunc("PUT /configure/dhcp/server/subnets",     cfgDHCPSrv.SaveSubnet)
