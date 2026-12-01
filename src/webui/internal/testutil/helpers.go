@@ -158,6 +158,10 @@ func (m *MockFetcher) GetDatastoreExplicit(ctx context.Context, datastore string
 	return m.GetDatastore(ctx, datastore)
 }
 
+func (m *MockFetcher) GetDatastoreTrimmed(ctx context.Context, datastore string) (json.RawMessage, error) {
+	return m.GetDatastoreExplicit(ctx, datastore)
+}
+
 func (m *MockFetcher) PutDatastore(_ context.Context, _ string, _ json.RawMessage) error {
 	return nil
 }

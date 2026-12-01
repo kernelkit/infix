@@ -3,6 +3,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -37,5 +38,41 @@ func TestConfigureEnterAnswers(t *testing.T) {
 				t.Errorf("status %d, want %d; body %q", w.Code, c.want, w.Body.String())
 			}
 		})
+	}
+}
+
+// Entering configure leaves a candidate with staged edits alone.
+func TestConfigureEnterKeepsStaged(t *testing.T) {
+	rc := testutil.NewMockFetcher()
+	rc.Datastores = map[string]json.RawMessage{
+		"running":   json.RawMessage(cfgA),
+		"candidate": json.RawMessage(cfgB),
+	}
+	h := &ConfigureHandler{RC: rc}
+	w := httptest.NewRecorder()
+	h.Enter(w, httptest.NewRequest(http.MethodPost, "/configure/enter", nil))
+	if w.Code != http.StatusNoContent || len(rc.Copies) != 0 {
+		t.Errorf("status %d, copies %v", w.Code, rc.Copies)
+	}
+}
+
+// A candidate that holds what running-config does, or cannot be read, is
+// copied over.
+func TestConfigureEnterCopies(t *testing.T) {
+	for _, denied := range []bool{false, true} {
+		rc := testutil.NewMockFetcher()
+		rc.Datastores = map[string]json.RawMessage{
+			"running":   json.RawMessage(cfgA),
+			"candidate": json.RawMessage(cfgA),
+		}
+		if denied {
+			rc.SetError("ds:candidate", &restconf.Error{StatusCode: http.StatusForbidden})
+		}
+		h := &ConfigureHandler{RC: rc}
+		w := httptest.NewRecorder()
+		h.Enter(w, httptest.NewRequest(http.MethodPost, "/configure/enter", nil))
+		if w.Code != http.StatusNoContent || len(rc.Copies) != 1 || rc.Copies[0] != "running>candidate" {
+			t.Errorf("denied %v: status %d, copies %v", denied, w.Code, rc.Copies)
+		}
 	}
 }

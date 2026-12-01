@@ -134,20 +134,6 @@ func TestConfigureChangesCandidateDenied(t *testing.T) {
 	}
 }
 
-// A candidate that could not be read for another reason says so, where
-// the staged changes would be.
-func TestConfigureChangesCandidateError(t *testing.T) {
-	rc := testutil.NewMockFetcher()
-	rc.SetError("ds:candidate", errors.New("timeout"))
-	h := &ConfigureHandler{RC: rc, Template: realTemplates(t, nil, "fragments/changes-pane.html")}
-	w := httptest.NewRecorder()
-	h.Changes(w, httptest.NewRequest(http.MethodGet, "/configure/changes", nil))
-	body := w.Body.String()
-	if !strings.Contains(body, `data-changes-panel="staged"`) || !strings.Contains(body, "read candidate: timeout") {
-		t.Errorf("body:\n%s", body)
-	}
-}
-
 func TestConfigureActions(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -181,5 +167,19 @@ func TestConfigureActions(t *testing.T) {
 				t.Error("full page refresh requested")
 			}
 		})
+	}
+}
+
+// A candidate that could not be read for another reason says so, where
+// the staged changes would be.
+func TestConfigureChangesCandidateError(t *testing.T) {
+	rc := testutil.NewMockFetcher()
+	rc.SetError("ds:candidate", errors.New("timeout"))
+	h := &ConfigureHandler{RC: rc, Template: realTemplates(t, nil, "fragments/changes-pane.html")}
+	w := httptest.NewRecorder()
+	h.Changes(w, httptest.NewRequest(http.MethodGet, "/configure/changes", nil))
+	body := w.Body.String()
+	if !strings.Contains(body, `data-changes-panel="staged"`) || !strings.Contains(body, "read candidate: timeout") {
+		t.Errorf("body:\n%s", body)
 	}
 }

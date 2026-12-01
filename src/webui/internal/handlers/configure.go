@@ -26,9 +26,49 @@ type ConfigureHandler struct {
 	Schema   *schema.Cache // tells the diffs of the changes pane what the nodes are
 }
 
-// Enter copies running → candidate, initialising a fresh edit session.
+// manager returns the schema, nil until it is loaded.
+func (h *ConfigureHandler) manager() *schema.Manager {
+	if h.Schema == nil {
+		return nil
+	}
+	return h.Schema.Manager()
+}
+
+// readForDiff reads a datastore the way its diff wants it: with what was
+// set for the diff of the CLI, and without the leaves set to their
+// default value for the line diff, which cannot tell them from a change.
+func (h *ConfigureHandler) readForDiff(ctx context.Context, mgr *schema.Manager, datastore string) ([]byte, error) {
+	if mgr == nil {
+		return h.RC.GetDatastoreTrimmed(ctx, datastore)
+	}
+	return h.RC.GetDatastoreExplicit(ctx, datastore)
+}
+
+// staged reports whether the candidate differs from running-config, by
+// the diff the changes pane shows.  A candidate that cannot be read
+// holds nothing to keep.
+func (h *ConfigureHandler) staged(ctx context.Context) bool {
+	mgr := h.manager()
+	running, err := h.readForDiff(ctx, mgr, "running")
+	if err != nil {
+		return false
+	}
+	candidate, err := h.readForDiff(ctx, mgr, "candidate")
+	if err != nil {
+		return false
+	}
+	return diffTab(ctx, mgr, "running-config", running, "candidate", candidate) != nil
+}
+
+// Enter copies running → candidate, so editing starts from the active
+// configuration.  The copy is skipped while edits are staged, whoever
+// staged them: the changes pane shows them, with Abort next to them.
 // POST /configure/enter
 func (h *ConfigureHandler) Enter(w http.ResponseWriter, r *http.Request) {
+	if h.staged(r.Context()) {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	if err := h.RC.CopyDatastore(r.Context(), "running", "candidate"); err != nil {
 		log.Printf("configure enter: %v", err)
 		if restconf.IsAccessDenied(err) {
@@ -129,18 +169,15 @@ type changesData struct {
 func (h *ConfigureHandler) Changes(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	var data changesData
-	var mgr *schema.Manager
-	if h.Schema != nil {
-		mgr = h.Schema.Manager()
-	}
+	mgr := h.manager()
 
-	running, err := h.RC.GetDatastoreExplicit(ctx, "running")
+	running, err := h.readForDiff(ctx, mgr, "running")
 	if err != nil {
 		log.Printf("configure changes: read running-config: %v", err)
 		data.Unsaved = &changesTab{Err: "read running-config: " + err.Error()}
 	} else {
 		// No access to the candidate means nothing can be staged
-		candidate, err := h.RC.GetDatastoreExplicit(ctx, "candidate")
+		candidate, err := h.readForDiff(ctx, mgr, "candidate")
 		switch {
 		case err == nil:
 			data.Staged = diffTab(ctx, mgr, "running-config", running, "candidate", candidate)
@@ -148,7 +185,7 @@ func (h *ConfigureHandler) Changes(w http.ResponseWriter, r *http.Request) {
 			log.Printf("configure changes: read candidate: %v", err)
 			data.Staged = &changesTab{Err: "read candidate: " + err.Error()}
 		}
-		startup, err := h.RC.GetDatastoreExplicit(ctx, "startup")
+		startup, err := h.readForDiff(ctx, mgr, "startup")
 		if err != nil {
 			log.Printf("configure changes: read startup-config: %v", err)
 			data.Unsaved = &changesTab{Err: "read startup-config: " + err.Error()}
@@ -165,7 +202,8 @@ func (h *ConfigureHandler) Changes(w http.ResponseWriter, r *http.Request) {
 
 // diffTab returns the tab for the diff between two datastores, nil when
 // they are the same.  The diff reads like the one of the CLI.  Until the
-// schema is loaded, which that takes, it is a line diff of the JSON.
+// schema is loaded, which that takes, it is a line diff of the JSON; see
+// readForDiff for what to read for each.
 func diffTab(ctx context.Context, mgr *schema.Manager, fromLabel string, from []byte, toLabel string, to []byte) *changesTab {
 	if bytes.Equal(from, to) {
 		return nil
