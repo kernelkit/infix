@@ -70,10 +70,93 @@
   <p class="empty-message">No active leases.</p>
   {{end}}
 </section>
-{{else if not .Error}}
+{{else if and (not .Error) (not .Relay)}}
 <section class="info-card">
   <div class="card-header">DHCP Server</div>
   <p class="empty-message">No DHCP server configured.</p>
+</section>
+{{end}}
+
+{{with .Relay}}
+<section class="info-card">
+  <div class="card-header">DHCP Relay
+    <a href="/configure/dhcp"
+       hx-get="/configure/dhcp"
+       hx-target="#content"
+       hx-push-url="true"
+       class="btn btn-sm btn-outline card-header-action">Configure &rarr;</a>
+  </div>
+  <table class="info-table">
+    <tr>
+      <th>Status</th>
+      <td>
+        {{if .Enabled}}<span class="status-dot status-up"></span> Enabled
+        {{else}}<span class="status-dot status-down"></span> Disabled{{end}}
+      </td>
+    </tr>
+  </table>
+
+  <div class="data-table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th class="num">Requests</th>
+          <th class="num">Relayed</th>
+          <th class="num">Dropped</th>
+          <th class="num">Replies</th>
+          <th>Client</th>
+          <th>Address</th>
+          <th>Last Request</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Interfaces}}
+        <tr class="group-hdr"><th colspan="8">{{.Name}} &middot; {{if .Gateway}}gateway address {{.Gateway}}{{else}}no address, not relaying{{end}}</th></tr>
+        {{range .Ports}}
+        <tr>
+          <td>{{if .Name}}{{.Name}}{{else}}<span class="text-muted">—</span>{{end}}</td>
+          <td class="num">{{.Requests}}</td>
+          <td class="num">{{.Relayed}}</td>
+          <td class="num">{{.Dropped}}</td>
+          <td class="num">{{.Replies}}</td>
+          <td>{{if .Client}}{{.Client}}{{else}}<span class="text-muted">—</span>{{end}}</td>
+          <td>{{if .Address}}{{.Address}}{{else}}<span class="text-muted">—</span>{{end}}</td>
+          <td>{{if .LastRequest}}{{.LastRequest}}{{else}}<span class="text-muted">—</span>{{end}}</td>
+        </tr>
+        {{end}}
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+
+  {{if .Servers}}
+  <h3 class="section-subtitle">Servers</h3>
+  <div class="data-table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Address</th>
+          <th>Interface</th>
+          <th class="num">Requests</th>
+          <th class="num">Replies</th>
+          <th>Last Reply</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Servers}}
+        <tr>
+          <td>{{.Address}}</td>
+          <td>{{if .Interface}}{{.Interface}}{{else}}<span class="text-muted">all</span>{{end}}</td>
+          <td class="num">{{.Requests}}</td>
+          <td class="num">{{.Replies}}</td>
+          <td>{{if .LastReply}}{{.LastReply}}{{else}}<span class="text-muted">—</span>{{end}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{end}}
 </section>
 {{end}}
 {{end}}
