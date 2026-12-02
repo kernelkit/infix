@@ -13,6 +13,15 @@ on:
         required: false
         type: boolean
         default: true
+      bitvakt:
+        description: 'Send the build to bitVakt as the nightly build'
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      BITVAKT_KEY:
+        required: false
+        description: 'Pipeline key of the Infix project in bitVakt'
 
 permissions:
   contents: read
@@ -68,6 +77,23 @@ jobs:
           make -s show-info > output/cpe.json
           # Generate pkg-stats.{json,html} for humans
           make pkg-stats
+
+      - name: Generate CycloneDX SBOM
+        run: |
+          make cyclonedx
+
+      # Only the targets listed are sent: bitVakt pairs a nightly
+      # build with the releases of its own flavor.  A failure to send
+      # is a warning, never a failed build.
+      - name: Send nightly build to bitVakt
+        if: ${{ inputs.bitvakt && contains(fromJSON('["aarch64", "x86_64"]'), matrix.target) }}
+        uses: bit42-se/bitvakt-workflows/nightly@v1
+        with:
+          project: kernelkit/infix
+          flavor: ${{ matrix.target }}
+          sbom: output/cyclonedx-sbom.json
+          objects: output/build
+          key: ${{ secrets.BITVAKT_KEY }}
 
       - name: Build test specification
         run: |
