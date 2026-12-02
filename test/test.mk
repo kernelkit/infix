@@ -30,8 +30,10 @@ topology-run    := $(BINARIES_DIR)/qemu.dot
 topology        := $(topology-$(TEST_MODE))
 topology-saved  := $(test-dir)/.log/last/topology.dot
 
-pkg-$(ARCH)      := -p $(O)/images/$(INFIX_ARTIFACT).pkg
-binaries-$(ARCH) := $(INFIX_ARTIFACT).disk
+# Artifact name the images were built with, see ix-image.mk
+artifact         := $(or $(shell cat $(BINARIES_DIR)/.artifact 2>/dev/null),$(INFIX_ARTIFACT))
+pkg-$(ARCH)      := -p $(O)/images/$(artifact).pkg
+binaries-$(ARCH) := $(artifact).disk
 binaries         := $(foreach bin,$(binaries-$(ARCH)),-f $(BINARIES_DIR)/$(bin))
 
 # Common transport override for minimal defconfigs

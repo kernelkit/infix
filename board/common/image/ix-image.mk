@@ -7,6 +7,7 @@ $(2)_TYPE := rootfs
 $(1): $$($(2)_DEPENDENCIES)
 	@$$(call IXMSG,"$$(if $$($(2)_MESSAGE),$$($(2)_MESSAGE),Creating $(1))")
 	@mkdir -p $$(BUILD_DIR)/$(1)
+	@echo $$(INFIX_ARTIFACT) >$$(BINARIES_DIR)/.artifact
 	@ \
 	PATH=$$(BR_PATH) \
 	PKGDIR=$$($(2)_DIR) \
