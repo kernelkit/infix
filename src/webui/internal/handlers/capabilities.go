@@ -13,8 +13,8 @@ import (
 )
 
 // docsIndexPath is the entry point of the on-device User's Guide bundled
-// by post-build.sh (mkdocs → /var/www/guide), served by nginx at /guide/.
-const docsIndexPath = "/var/www/guide/index.html"
+// by post-build.sh (mkdocs → /usr/share/infix/guide), served by nginx at /guide/.
+const docsIndexPath = "/usr/share/infix/guide/index.html"
 
 // DetectDocs reports whether the User's Guide was bundled into this image
 // (the build host had mkdocs), so the UI can show or hide the entry.
