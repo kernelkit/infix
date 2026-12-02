@@ -142,7 +142,7 @@ mkuserguide()
 {
     local cfg dst
     cfg="$(readlink -f "$common/../..")/mkdocs.yml"
-    dst="$TARGET_DIR/var/www/guide"
+    dst="$TARGET_DIR/usr/share/infix/guide"
 
     if ! command -v mkdocs >/dev/null 2>&1; then
         ixmsg "mkdocs not found, skipping User's Guide bundling"
