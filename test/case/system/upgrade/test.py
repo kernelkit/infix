@@ -4,8 +4,6 @@ System upgrade
 
 Verify system upgrade functionality.
 """
-# NOTE: THIS TEST IS HARDCODED TO NETCONF
-# There is a bug somewhere in the restconf-code (infamy or rousette)
 import os
 import time
 import infamy
@@ -28,19 +26,19 @@ def get_boot_order(target):
     # yangerd populates boot-order from the bootloader env via the
     # fswatcher; right after a reboot/restart it may not be there yet, so
     # return None rather than KeyError and let callers poll.
-    oper = target.get_dict("/ietf-system:system-state/software")
+    oper = target.get_dict("/ietf-system:system-state/infix-system:software")
     bo = (oper or {}).get("system-state", {}).get("software", {}).get("boot-order")
     return " ".join(bo) if bo else None
 
 def get_booted(target):
-    oper = target.get_dict("/ietf-system:system-state/software")
+    oper = target.get_dict("/ietf-system:system-state/infix-system:software")
     return (oper or {}).get("system-state", {}).get("software", {}).get("booted")
 
 def get_installer(target):
     # Empty while yangerd restarts, e.g. after the OOM killer picks it
     # during the install; callers poll.
     try:
-        oper = target.get_dict("/ietf-system:system-state/software")
+        oper = target.get_dict("/ietf-system:system-state/infix-system:software")
     except Exception:
         return None
     return (oper or {}).get("system-state", {}).get("software", {}).get("installer")
@@ -55,12 +53,12 @@ def set_boot_order(target, order):
 
 def cleanup(env, old_bootorder):
     print(f"Restore boot order to {old_bootorder}")
-    target = env.attach("target", "mgmt", "netconf")
+    target = env.attach("target", "mgmt")
     set_boot_order(target, old_bootorder)
     target.reboot()
     if not wait_boot(target, env):
         test.fail()
-    target = env.attach("target", "mgmt", "netconf")
+    target = env.attach("target", "mgmt")
 
     print("Verify the boot order is the orignal configured")
     until(lambda: get_boot_order(target) == old_bootorder, attempts=30)
@@ -79,7 +77,7 @@ with infamy.Test() as test:
         #os.unlink(PKGPATH)
         os.symlink(os.path.abspath(env.args.package), PKGPATH)
 
-        target = env.attach("target", "mgmt", "netconf")
+        target = env.attach("target", "mgmt")
 
         old_bootorder=get_boot_order(target)
         print(f"Initial bootorder: {repr(old_bootorder)}")
@@ -163,7 +161,7 @@ with infamy.Test() as test:
 
             if not wait_boot(target, env):
                 test.fail()
-            target = env.attach("target", "mgmt", "netconf")
+            target = env.attach("target", "mgmt")
 
 
         with test.step("Verify that the partition is the booted"):
