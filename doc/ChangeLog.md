@@ -18,6 +18,8 @@ All notable changes to the project are documented in this file.
 
 ### Fixes
 
+- Fix #1611: background traffic prioritized above best effort on devices
+  with more than one switch chip
 - Fix #1855: member ports of a LAG in LACP mode were missing from
   `show interface` and the operational data
 - Fix Wi-Fi station roaming on Raspberry Pi

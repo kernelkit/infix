@@ -727,6 +727,9 @@ orders are accepted.  Three hardware details show through:
 - Frames the CPU itself sends, routed or locally originated, are injected
   past the tables, so their DSCP is remarked by the kernel instead and
   their PCP comes from the VLAN interface settings described below.
+  An untagged frame waits in the traffic class of its priority.  A
+  tagged frame waits in the queue with the number of its PCP, whatever
+  the `traffic-class-table` says.
 
 The `traffic-class-table` and the `traffic-class` list apply to hardware
 forwarded frames as well: each priority is queued in its traffic class,
@@ -744,12 +747,10 @@ hardware details show through:
   class.  Give every port with weighted classes the same shares.
 - A frame crossing from one chip to another inside a device carries its
   priority between them, as it would between two switches in a network,
-  and the far chip queues it in the class of that priority.  This is the
-  general rule of QoS in a network: classification at the first ingress
-  decides the priority, and every hop after it trusts and queues by that
-  priority.  Steer traffic with the ingress `dscp-map` and `pcp-map`;
-  a `traffic-class-table` other than the identity holds for frames that
-  enter and leave on the same chip.
+  and the far chip queues it by its own `traffic-class-table`.  This is
+  the general rule of QoS in a network: classification at the first
+  ingress decides the priority, and every hop after it trusts that
+  priority and queues by its own table.
 - The WRR counts frames where `bandwidth` speaks of bytes, so the shares
   hold for traffic of similar frame sizes.
 

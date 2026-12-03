@@ -4,8 +4,9 @@
 	"lar-needs-scan": true
     },
     "@driver=mv88e6085": {
-	"comment": "Marvell LinkStreet switch ports; the fabric encodes PCP from the priority itself, so remarking PCP changes nothing",
+	"comment": "Marvell LinkStreet switch ports; a cascade of chips carries only the priority between them",
 	"qos-trust-order": ["pcp", "dscp", "pcp-dscp", "dscp-pcp"],
+	"qos-ets-table": true,
 	"qos-pcp-encoded": true,
 	"qos-offload": ["classification", "remarking", "transmission-selection", "egress-shaper"],
 	"qos-root-qdisc": ["ets"]
