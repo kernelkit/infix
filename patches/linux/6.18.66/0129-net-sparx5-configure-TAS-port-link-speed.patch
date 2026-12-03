@@ -1,7 +1,7 @@
 From 25dbf878a7aa36b047f5d6a52910af16b32fc435 Mon Sep 17 00:00:00 2001
 From: Robert Marko <robert.marko@sartura.hr>
 Date: Tue, 7 Jul 2026 19:04:48 +0200
-Subject: [PATCH 129/157] net: sparx5: configure TAS port link speed
+Subject: [PATCH 129/161] net: sparx5: configure TAS port link speed
 Organization: Wires
 
 On the TSN and RED variants of LAN969x and SparX-5i TAS (Time-Aware Shaper)

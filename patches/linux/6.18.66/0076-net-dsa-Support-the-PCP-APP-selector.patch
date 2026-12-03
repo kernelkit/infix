@@ -1,7 +1,7 @@
 From 36b30645cc0e840aaf5b9498cee887c499c68224 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 9 Sep 2026 17:04:22 +0200
-Subject: [PATCH 076/157] net: dsa: Support the PCP APP selector
+Subject: [PATCH 076/161] net: dsa: Support the PCP APP selector
 Organization: Wires
 
 Add port_add_pcp_prio, port_del_pcp_prio and port_get_pcp_prio switch

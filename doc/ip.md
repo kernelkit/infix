@@ -22,6 +22,74 @@ Multiple address assignment methods are available:
 > The DHCP address method is only available for *LAN* interfaces
 > (Ethernet, virtual Ethernet (veth), bridge, link aggregates, etc.)
 
+### How DHCP Works
+
+With DHCP, the Dynamic Host Configuration Protocol, a device gets its
+address and other network settings from a server.  The device is the
+DHCP *client*.
+
+![A DHCP client gets an address and renews it](img/dhcp-exchange.svg)
+
+A client that starts up has no address and does not know where the
+server is, so it sends a DISCOVER as a broadcast to everyone on its
+LAN.  A server that hears it answers with an OFFER of an address.  The
+client sends a REQUEST for the offered address, again as a broadcast so
+that any other server that made an offer sees which one was taken, and
+the server confirms with an ACK.
+
+The client now has a *lease*: the address is its to use for the lease
+time.  When half of that time has passed, the client asks the server to
+renew the lease.  It knows the server by now and sends that request
+directly to it.
+
+A broadcast is not forwarded by routers.  A server on another network
+never hears the clients, unless there is a [DHCP relay
+agent](dhcp-relay.md) on the clients' LAN that passes their requests on
+to it.
+
+#### BOOTP
+
+DHCP builds on the older Bootstrap Protocol, BOOTP.  They share message
+format and UDP ports, 67 for the server and 68 for the client: a DHCP
+message is a BOOTP message that carries DHCP options.  Some of BOOTP is
+therefore still visible:
+
+- the header has a *gateway address* field, `giaddr`, which a relay
+  agent sets to its own address, see [DHCP Relay](dhcp-relay.md)
+- the header has fields for a boot file and the server to fetch it
+  from, see [Network Boot](dhcp.md#network-boot)
+- plain BOOTP clients still exist, mostly in bootloaders.  They send a
+  single request, get a single reply, and keep the address forever,
+  there is no lease.  The [DHCP server](dhcp.md) answers a BOOTP client
+  that has a [static host](dhcp.md#static-host-assignment) entry
+
+#### DHCP Options
+
+Everything except the address itself travels as *options*.  An option
+is a number, 1-254, followed by a value, and both the name and the
+number are used when talking about one: the `router` option is option 3.
+Options are sent in both directions, and one of them is added on the
+way:
+
+| **Opt** | **Name**                  | **Sent by**  | **Description**                              |
+|---------|---------------------------|--------------|----------------------------------------------|
+| 53      | message type              | Both         | DISCOVER, OFFER, REQUEST, ACK, etc.          |
+| 12      | `hostname`                | Client       | The name the client would like to have       |
+| 55      | parameter request list    | Client       | The options the client wants from the server |
+| 61      | `client-id`               | Client       | Identifies the client instead of its MAC address |
+| 1       | `netmask`                 | Server       | Netmask of the offered address               |
+| 3       | `router`                  | Server       | Default gateway                              |
+| 6       | `dns-server`              | Server       | DNS server(s)                                |
+| 51      | lease time                | Server       | How long the client may use the address      |
+| 82      | relay agent information   | Relay agent  | Where the client is connected, see [Option 82](dhcp-relay.md#option-82) |
+
+A server normally only sends the options the client asks for in its
+parameter request list.  Which ones the DHCP client asks for is listed below, and
+what the DHCP server sends is set up in [Custom DHCP
+Options](dhcp.md#custom-dhcp-options).
+
+### DHCP Client Options
+
 Supported DHCP (request) options, configurability (Cfg) and defaults,
 are listed below.  Configurable options can be disabled on a per client
 interface basis, some options, like `clientid` and option 81, are

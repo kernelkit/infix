@@ -1,7 +1,7 @@
 From 982043d669685481ec899c76fcc74a0e86291387 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Sun, 5 Apr 2026 11:33:00 +0200
-Subject: [PATCH 041/157] net/pcs: add standalone PCS registration
+Subject: [PATCH 041/161] net/pcs: add standalone PCS registration
  infrastructure
 Organization: Wires
 

@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 320" width="820" height="320" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">
+  <title>A DHCP request before and after the relay agent</title>
+  <style>
+    .fg     { fill: #1f2328; }
+    .muted  { fill: #59636e; }
+    .mono   { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+    .box    { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1.5; }
+    .inner  { fill: #ffffff; stroke: #d0d7de; stroke-width: 1.5; }
+    .port   { fill: #ffffff; stroke: #59636e; stroke-width: 1.5; }
+    .tport  { fill: #fff1e5; stroke: #bc4c00; stroke-width: 1.5; }
+    .cell   { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1; }
+    .hl     { fill: #fff1e5; stroke: #bc4c00; stroke-width: 1.5; }
+    .wire   { stroke: #59636e; stroke-width: 1.5; fill: none; }
+    .life   { stroke: #d0d7de; stroke-width: 2; fill: none; }
+    .bcast  { stroke: #0969da; stroke-width: 2; stroke-dasharray: 6 4; fill: none; }
+    .ucast  { stroke: #1a7f37; stroke-width: 2.5; fill: none; }
+    .v10    { stroke: #0969da; stroke-width: 2.5; fill: none; }
+    .v20    { stroke: #8250df; stroke-width: 2.5; fill: none; }
+    .blue   { fill: #0969da; }
+    .green  { fill: #1a7f37; }
+    .orange { fill: #bc4c00; }
+    .purple { fill: #8250df; }
+    .gray   { fill: #59636e; }
+    @media (prefers-color-scheme: dark) {
+      .fg     { fill: #e6edf3; }
+      .muted  { fill: #9198a1; }
+      .box    { fill: #151b23; stroke: #3d444d; }
+      .inner  { fill: #0d1117; stroke: #3d444d; }
+      .port   { fill: #0d1117; stroke: #9198a1; }
+      .tport  { fill: #2d1c10; stroke: #f0883e; }
+      .cell   { fill: #151b23; stroke: #3d444d; }
+      .hl     { fill: #2d1c10; stroke: #f0883e; }
+      .wire   { stroke: #9198a1; }
+      .life   { stroke: #3d444d; }
+      .bcast  { stroke: #4493f8; }
+      .ucast  { stroke: #3fb950; }
+      .v10    { stroke: #4493f8; }
+      .v20    { stroke: #a371f7; }
+      .blue   { fill: #4493f8; }
+      .green  { fill: #3fb950; }
+      .orange { fill: #f0883e; }
+      .purple { fill: #a371f7; }
+      .gray   { fill: #9198a1; }
+    }
+  </style>
+  <defs>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="green"/>
+    </marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="blue"/>
+    </marker>
+    <marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="gray"/>
+    </marker>
+  </defs>
+  <text class="fg" x="20" y="28" font-weight="600">From the client</text>
+  <rect class="cell" x="20" y="40" width="90" height="28" rx="0"/>
+  <text class="mono muted" x="30" y="59">op</text>
+  <rect class="cell" x="110" y="40" width="190" height="28" rx="0"/>
+  <text class="mono fg" x="120" y="59">BOOTREQUEST</text>
+  <rect class="cell" x="20" y="68" width="90" height="28" rx="0"/>
+  <text class="mono muted" x="30" y="87">giaddr</text>
+  <rect class="cell" x="110" y="68" width="190" height="28" rx="0"/>
+  <text class="mono fg" x="120" y="87">0.0.0.0</text>
+  <rect class="cell" x="20" y="96" width="90" height="28" rx="0"/>
+  <text class="mono muted" x="30" y="115">chaddr</text>
+  <rect class="cell" x="110" y="96" width="190" height="28" rx="0"/>
+  <text class="mono fg" x="120" y="115">02:00:00:00:00:01</text>
+  <rect class="cell" x="20" y="124" width="90" height="84" rx="0"/>
+  <text class="mono muted" x="30" y="143">options</text>
+  <rect class="cell" x="110" y="124" width="190" height="28" rx="0"/>
+  <text class="mono fg" x="120" y="143">53 DHCPDISCOVER</text>
+  <rect class="cell" x="110" y="152" width="190" height="28" rx="0"/>
+  <text class="mono fg" x="120" y="171">55 parameter list</text>
+  <rect class="cell" x="110" y="180" width="190" height="28" rx="0"/>
+  <text class="mono fg" x="120" y="199">255 end</text>
+  <line class="wire" x1="320" y1="124" x2="440" y2="124" marker-end="url(#am)"/>
+  <text class="fg" x="380" y="112" text-anchor="middle" font-weight="600">relay agent</text>
+  <text class="muted" x="380" y="146" text-anchor="middle" font-size="12">port e2</text>
+  <text class="fg" x="460" y="28" font-weight="600">To the server</text>
+  <rect class="cell" x="460" y="40" width="90" height="28" rx="0"/>
+  <text class="mono muted" x="470" y="59">op</text>
+  <rect class="cell" x="550" y="40" width="250" height="28" rx="0"/>
+  <text class="mono fg" x="560" y="59">BOOTREQUEST</text>
+  <rect class="cell" x="460" y="68" width="90" height="28" rx="0"/>
+  <text class="mono muted" x="470" y="87">giaddr</text>
+  <rect class="hl" x="550" y="68" width="250" height="28" rx="0"/>
+  <text class="mono orange" x="560" y="87">192.168.1.1</text>
+  <rect class="cell" x="460" y="96" width="90" height="28" rx="0"/>
+  <text class="mono muted" x="470" y="115">chaddr</text>
+  <rect class="cell" x="550" y="96" width="250" height="28" rx="0"/>
+  <text class="mono fg" x="560" y="115">02:00:00:00:00:01</text>
+  <rect class="cell" x="460" y="124" width="90" height="168" rx="0"/>
+  <text class="mono muted" x="470" y="143">options</text>
+  <rect class="cell" x="550" y="124" width="250" height="28" rx="0"/>
+  <text class="mono fg" x="560" y="143">53 DHCPDISCOVER</text>
+  <rect class="cell" x="550" y="152" width="250" height="28" rx="0"/>
+  <text class="mono fg" x="560" y="171">55 parameter list</text>
+  <rect class="hl" x="550" y="180" width="250" height="84" rx="0"/>
+  <text class="mono orange" x="560" y="199">82 relay agent information</text>
+  <text class="mono orange" x="574" y="227">1 circuit-id "e2"</text>
+  <text class="mono orange" x="574" y="255">2 remote-id 00:a0:85:00:01:00</text>
+  <rect class="cell" x="550" y="264" width="250" height="28" rx="0"/>
+  <text class="mono fg" x="560" y="283">255 end</text>
+</svg>

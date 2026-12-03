@@ -1,7 +1,7 @@
 From 4da51d1cf275e09f030886a957fee2c07699bc55 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 22 Sep 2026 13:51:07 +0200
-Subject: [PATCH 075/157] net: dsa: Generalise the global DCB APP mirroring
+Subject: [PATCH 075/161] net: dsa: Generalise the global DCB APP mirroring
  helper
 Organization: Wires
 

@@ -73,6 +73,18 @@ def dhcp(args: List[str]) -> None:
         cli_pretty(data, "show-dhcp-server")
 
 
+def dhcp_relay(args: List[str]) -> None:
+    data = get_json("/infix-dhcp-relay:dhcp-relay")
+    if not data:
+        print("DHCP relay not enabled.")
+        return
+
+    if RAW_OUTPUT:
+        print(json.dumps(data, indent=2))
+        return
+    cli_pretty(data, "show-dhcp-relay")
+
+
 def tftp(args: List[str]) -> None:
     data = get_json("/infix-services:tftp")
     if not data:
@@ -1092,6 +1104,7 @@ def execute_command(command: str, args: List[str]):
         'boot-order': boot_order,
         'container': container,
         'dhcp': dhcp,
+        'dhcp-relay': dhcp_relay,
         'fdb': fdb,
         'hardware': hardware,
         'interface': interface,

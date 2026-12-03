@@ -1,7 +1,7 @@
 From f6afbe3c60d9c14084fecee510a062afe82e9a89 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Fri, 6 Nov 2026 09:25:22 +0100
-Subject: [PATCH 139/157] net: sparx5: size the leak period from the 17-bit
+Subject: [PATCH 139/161] net: sparx5: size the leak period from the 17-bit
  rate field
 Organization: Wires
 

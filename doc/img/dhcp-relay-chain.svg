@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 330" width="860" height="330" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">
+  <title>A chain of switches that relay to the same DHCP server</title>
+  <style>
+    .fg     { fill: #1f2328; }
+    .muted  { fill: #59636e; }
+    .mono   { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+    .box    { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1.5; }
+    .inner  { fill: #ffffff; stroke: #d0d7de; stroke-width: 1.5; }
+    .port   { fill: #ffffff; stroke: #59636e; stroke-width: 1.5; }
+    .tport  { fill: #fff1e5; stroke: #bc4c00; stroke-width: 1.5; }
+    .cell   { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1; }
+    .hl     { fill: #fff1e5; stroke: #bc4c00; stroke-width: 1.5; }
+    .wire   { stroke: #59636e; stroke-width: 1.5; fill: none; }
+    .life   { stroke: #d0d7de; stroke-width: 2; fill: none; }
+    .bcast  { stroke: #0969da; stroke-width: 2; stroke-dasharray: 6 4; fill: none; }
+    .ucast  { stroke: #1a7f37; stroke-width: 2.5; fill: none; }
+    .v10    { stroke: #0969da; stroke-width: 2.5; fill: none; }
+    .v20    { stroke: #8250df; stroke-width: 2.5; fill: none; }
+    .blue   { fill: #0969da; }
+    .green  { fill: #1a7f37; }
+    .orange { fill: #bc4c00; }
+    .purple { fill: #8250df; }
+    .gray   { fill: #59636e; }
+    @media (prefers-color-scheme: dark) {
+      .fg     { fill: #e6edf3; }
+      .muted  { fill: #9198a1; }
+      .box    { fill: #151b23; stroke: #3d444d; }
+      .inner  { fill: #0d1117; stroke: #3d444d; }
+      .port   { fill: #0d1117; stroke: #9198a1; }
+      .tport  { fill: #2d1c10; stroke: #f0883e; }
+      .cell   { fill: #151b23; stroke: #3d444d; }
+      .hl     { fill: #2d1c10; stroke: #f0883e; }
+      .wire   { stroke: #9198a1; }
+      .life   { stroke: #3d444d; }
+      .bcast  { stroke: #4493f8; }
+      .ucast  { stroke: #3fb950; }
+      .v10    { stroke: #4493f8; }
+      .v20    { stroke: #a371f7; }
+      .blue   { fill: #4493f8; }
+      .green  { fill: #3fb950; }
+      .orange { fill: #f0883e; }
+      .purple { fill: #a371f7; }
+      .gray   { fill: #9198a1; }
+    }
+  </style>
+  <defs>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="green"/>
+    </marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="blue"/>
+    </marker>
+    <marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" class="gray"/>
+    </marker>
+  </defs>
+  <rect class="box" x="20" y="32" width="120" height="60" rx="6"/>
+  <text class="fg" x="80.0" y="59.0" text-anchor="middle" font-weight="600">DHCP server</text>
+  <text class="muted" x="80.0" y="77.0" text-anchor="middle" font-size="12">192.168.1.2</text>
+  <rect class="box" x="200" y="40" width="180" height="130" rx="8"/>
+  <text class="fg" x="290" y="100" text-anchor="middle" font-weight="600">Switch 1</text>
+  <text class="muted" x="290" y="117" text-anchor="middle" font-size="12">DHCP relay agent</text>
+  <text class="mono muted" x="290" y="136" text-anchor="middle">br0 192.168.1.11</text>
+  <line class="bcast" x1="250" y1="182" x2="250" y2="230"/>
+  <rect class="port" x="232" y="158" width="36" height="24" rx="3"/>
+  <text class="mono fg" x="250" y="174" text-anchor="middle">e1</text>
+  <rect class="box" x="215" y="230" width="70" height="34" rx="6"/>
+  <text class="fg" x="250" y="252" text-anchor="middle" font-size="12">Client</text>
+  <line class="bcast" x1="330" y1="182" x2="330" y2="230"/>
+  <rect class="port" x="312" y="158" width="36" height="24" rx="3"/>
+  <text class="mono fg" x="330" y="174" text-anchor="middle">e2</text>
+  <rect class="box" x="295" y="230" width="70" height="34" rx="6"/>
+  <text class="fg" x="330" y="252" text-anchor="middle" font-size="12">Client</text>
+  <text class="mono muted" x="290" y="285" text-anchor="middle">circuit-id e1, e2</text>
+  <text class="mono muted" x="290" y="301" text-anchor="middle">remote-id of switch 1</text>
+  <rect class="box" x="420" y="40" width="180" height="130" rx="8"/>
+  <text class="fg" x="510" y="100" text-anchor="middle" font-weight="600">Switch 2</text>
+  <text class="muted" x="510" y="117" text-anchor="middle" font-size="12">DHCP relay agent</text>
+  <text class="mono muted" x="510" y="136" text-anchor="middle">br0 192.168.1.12</text>
+  <line class="bcast" x1="470" y1="182" x2="470" y2="230"/>
+  <rect class="port" x="452" y="158" width="36" height="24" rx="3"/>
+  <text class="mono fg" x="470" y="174" text-anchor="middle">e1</text>
+  <rect class="box" x="435" y="230" width="70" height="34" rx="6"/>
+  <text class="fg" x="470" y="252" text-anchor="middle" font-size="12">Client</text>
+  <line class="bcast" x1="550" y1="182" x2="550" y2="230"/>
+  <rect class="port" x="532" y="158" width="36" height="24" rx="3"/>
+  <text class="mono fg" x="550" y="174" text-anchor="middle">e2</text>
+  <rect class="box" x="515" y="230" width="70" height="34" rx="6"/>
+  <text class="fg" x="550" y="252" text-anchor="middle" font-size="12">Client</text>
+  <text class="mono muted" x="510" y="285" text-anchor="middle">circuit-id e1, e2</text>
+  <text class="mono muted" x="510" y="301" text-anchor="middle">remote-id of switch 2</text>
+  <rect class="box" x="640" y="40" width="180" height="130" rx="8"/>
+  <text class="fg" x="730" y="100" text-anchor="middle" font-weight="600">Switch 3</text>
+  <text class="muted" x="730" y="117" text-anchor="middle" font-size="12">DHCP relay agent</text>
+  <text class="mono muted" x="730" y="136" text-anchor="middle">br0 192.168.1.13</text>
+  <line class="bcast" x1="690" y1="182" x2="690" y2="230"/>
+  <rect class="port" x="672" y="158" width="36" height="24" rx="3"/>
+  <text class="mono fg" x="690" y="174" text-anchor="middle">e1</text>
+  <rect class="box" x="655" y="230" width="70" height="34" rx="6"/>
+  <text class="fg" x="690" y="252" text-anchor="middle" font-size="12">Client</text>
+  <line class="bcast" x1="770" y1="182" x2="770" y2="230"/>
+  <rect class="port" x="752" y="158" width="36" height="24" rx="3"/>
+  <text class="mono fg" x="770" y="174" text-anchor="middle">e2</text>
+  <rect class="box" x="735" y="230" width="70" height="34" rx="6"/>
+  <text class="fg" x="770" y="252" text-anchor="middle" font-size="12">Client</text>
+  <text class="mono muted" x="730" y="285" text-anchor="middle">circuit-id e1, e2</text>
+  <text class="mono muted" x="730" y="301" text-anchor="middle">remote-id of switch 3</text>
+  <line class="wire" x1="140" y1="62" x2="200" y2="62"/>
+  <line class="wire" x1="380" y1="62" x2="420" y2="62"/>
+  <line class="wire" x1="600" y1="62" x2="640" y2="62"/>
+  <rect class="port" x="200" y="50" width="36" height="24" rx="3"/>
+  <text class="mono fg" x="218" y="66" text-anchor="middle">e7</text>
+  <rect class="tport" x="344" y="50" width="36" height="24" rx="3"/>
+  <text class="mono fg" x="362" y="66" text-anchor="middle">e8</text>
+  <rect class="tport" x="420" y="50" width="36" height="24" rx="3"/>
+  <text class="mono fg" x="438" y="66" text-anchor="middle">e7</text>
+  <rect class="tport" x="564" y="50" width="36" height="24" rx="3"/>
+  <text class="mono fg" x="582" y="66" text-anchor="middle">e8</text>
+  <rect class="tport" x="640" y="50" width="36" height="24" rx="3"/>
+  <text class="mono fg" x="658" y="66" text-anchor="middle">e7</text>
+  <text class="muted" x="218" y="25" text-anchor="middle" font-size="12">not relayed from</text>
+  <text class="orange" x="400" y="25" text-anchor="middle" font-size="12">trusted</text>
+  <text class="orange" x="620" y="25" text-anchor="middle" font-size="12">trusted</text>
+</svg>

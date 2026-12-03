@@ -1,7 +1,7 @@
 From ac03a70c96a96328fe235d70799ddb20628415a0 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 9 Sep 2026 17:12:40 +0200
-Subject: [PATCH 131/157] net: dsa: mv88e6xxx: Add DCB priority rewrite
+Subject: [PATCH 131/161] net: dsa: mv88e6xxx: Add DCB priority rewrite
 Organization: Wires
 
 On egress the 6390 family looks up the frame priority assigned at

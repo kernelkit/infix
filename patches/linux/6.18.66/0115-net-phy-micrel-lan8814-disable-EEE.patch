@@ -1,7 +1,7 @@
 From 950e38635888d01e88a290ca1cb9174e60a0e58d Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 13 Oct 2026 16:27:48 +0200
-Subject: [PATCH 115/157] net: phy: micrel: lan8814: disable EEE
+Subject: [PATCH 115/161] net: phy: micrel: lan8814: disable EEE
 Organization: Wires
 
 The LAN8814 can enter 100BASE-TX EEE low power idle spuriously after the

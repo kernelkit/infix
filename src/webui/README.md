@@ -150,6 +150,11 @@ A few things to keep in mind:
   (`TypeInfo.Range`).  Never copy a value, a default, a name or a
   description from a YANG file into Go or a template.  If the schema
   lacks a description or a default, fix the model
+- No keywords in a text field.  When the model takes a word in place
+  of a value, e.g., `auto` for an address, show a checkbox for the
+  word, with the label and help of the schema, and the text field only
+  when the box is cleared.  Tick the box in a form that adds an entry
+  when the word is what most users want
 - Status pages show operational data only.  When a value is missing
   there, collect it from the live system, or leave it on the configure
   page.  Never fill the gap from the running configuration

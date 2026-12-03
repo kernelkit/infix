@@ -1,7 +1,7 @@
 From 986604ebc0b240004ca4c4d896ca44248a5555bb Mon Sep 17 00:00:00 2001
 From: Daniel Golle <daniel@makrotopia.org>
 Date: Tue, 28 Jul 2026 05:52:21 +0100
-Subject: [PATCH 104/157] net: dsa: mt7530: error out on failed reads in
+Subject: [PATCH 104/161] net: dsa: mt7530: error out on failed reads in
  ATC/VTCR command polling
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

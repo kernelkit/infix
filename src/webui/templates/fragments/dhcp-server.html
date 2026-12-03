@@ -1,0 +1,365 @@
+{{/* The server section of the Configure > DHCP page */}}
+{{define "dhcp-server"}}
+{{$d := .Desc}}
+{{if .Error}}
+<div class="alert alert-error">{{.Error}}</div>
+{{end}}
+
+{{if .Folded}}{{template "dhcp-intro" (dict "ID" "server" "Title" "DHCP Server" "Text" "Hands out addresses to the clients on a subnet.")}}{{end}}
+<div id="server-setup" {{if .Folded}}hidden{{end}}>
+<section class="info-grid">
+
+  <section class="info-card info-grid-span-2" id="dhcp-settings">
+    <div class="card-header">DHCP Server</div>
+    <form hx-post="/configure/dhcp/server/settings" hx-swap="none">
+      <table class="info-table">
+        <tr>
+          <th>DHCP server{{template "field-info" (index $d "enabled")}}</th>
+          <td><div class="fw-check-grid"><label><input type="checkbox" name="enabled" value="on" {{if .Enabled}}checked{{end}}> Enabled</label></div></td>
+        </tr>
+      </table>
+      <div class="cfg-card-footer">
+        <button class="btn btn-primary btn-sm" type="submit">Save</button>
+        <span class="cfg-save-status"></span>
+        <span class="rt-advanced"><a class="btn btn-sm btn-outline" href="/dhcp"
+           hx-get="/dhcp" hx-target="#content" hx-swap="innerHTML" hx-push-url="true">Leases and statistics &rarr;</a></span>
+      </div>
+    </form>
+    <div class="cfg-sub cfg-sub-card">
+      <div class="cfg-sub-header">Options{{template "field-info" (index $d "global-option")}}</div>
+      {{template "dhcp-options" .Scope}}
+    </div>
+  </section>
+
+  <section class="info-card info-grid-span-2" id="dhcp-subnets">
+    <div class="card-header">Subnets</div>
+    <div class="data-table-wrap">
+      <table class="data-table cfg-table">
+        <thead>
+          <tr>
+            <th>Subnet{{template "field-info" (index $d "subnet")}}</th>
+            <th>Interface</th>
+            <th>Pool{{template "field-info" (index $d "pool")}}</th>
+            <th>Static Hosts{{template "field-info" (index $d "host")}}</th>
+            <th>Description</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Subnets}}
+          <tr>
+            <td>
+              <button class="key-row-toggle" type="button"
+                      aria-expanded="false" data-target="dhcp-subnet-{{.Index}}">
+                <span class="key-row-arrow" aria-hidden="true">▶</span>{{.Subnet}}
+              </button>{{if not .Enabled}} <span class="text-muted">(disabled)</span>{{end}}
+            </td>
+            <td>{{with .Iface}}{{.}}{{else}}<span class="cfg-warn">none</span>{{end}}</td>
+            <td>{{with .Pool}}{{.}}{{else}}{{if .Hosts}}<span class="text-muted">&mdash;</span>{{else}}<span class="cfg-warn">none</span>{{end}}{{end}}</td>
+            <td>{{len .Hosts}}</td>
+            <td>{{.Description}}</td>
+            <td style="text-align:right">
+              <button type="button" class="btn-icon btn-icon-danger"
+                      hx-delete="/configure/dhcp/server/subnets?subnet={{.Subnet | urlquery}}"
+                      hx-confirm="Delete subnet {{.Subnet}} and its static hosts?"
+                      hx-swap="none" title="Delete subnet">
+                {{template "icon-trash"}}
+              </button>
+            </td>
+          </tr>
+          <tr class="key-detail-row" id="key-detail-dhcp-subnet-{{.Index}}">
+            <td colspan="6" class="key-detail-cell">
+              <div class="key-detail-body">{{template "dhcp-subnet-foldout" .}}</div>
+            </td>
+          </tr>
+          {{else}}
+          <tr><td colspan="6" class="yt-table-empty">No subnets</td></tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    <div class="cfg-card-footer">
+      <button class="btn btn-secondary" data-show-modal="dhcp-subnet-dialog">+ Add Subnet</button>
+    </div>
+  </section>
+
+</section>
+
+</div>
+{{template "dhcp-subnet-dialog" .}}
+{{end}}
+
+
+{{/* The options of a scope and the form to add one.  What value an
+     option takes comes from the model. */}}
+{{define "dhcp-options"}}
+{{$q := .Query}}
+<div class="data-table-wrap">
+  <table class="data-table cfg-table">
+    <thead>
+      <tr>
+        <th>Option{{template "field-info" (index .Desc "option-id")}}</th>
+        <th>Value</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Options}}
+      <tr>
+        <td>{{.ID}}</td>
+        <td>{{.Value}}</td>
+        <td style="text-align:right">
+          <button type="button" class="btn-icon btn-icon-danger"
+                  hx-delete="/configure/dhcp/server/options?id={{.ID | urlquery}}{{if $q}}&{{$q}}{{end}}"
+                  hx-confirm="Delete option {{.ID}}?"
+                  hx-swap="none" title="Delete option">
+            {{template "icon-trash"}}
+          </button>
+        </td>
+      </tr>
+      {{else}}
+      <tr><td colspan="3"><span class="text-muted">No options.</span></td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{if .Kinds}}
+<div id="dhcp-opt-add-{{.Key}}" hidden class="cfg-add-panel" style="padding:0.5rem 0.75rem">
+  <form hx-post="/configure/dhcp/server/options{{if $q}}?{{$q}}{{end}}" hx-swap="none" class="user-add-inline">
+    <select class="cfg-input" name="id" id="dhcp-opt-id-{{.Key}}" aria-label="Option" style="flex:none; width:auto">
+      {{range .Kinds.IDs}}<option value="{{.}}">{{.}}</option>{{end}}
+    </select>
+    {{$key := .Key}}
+    <span class="cfg-inline" data-shown-by="dhcp-opt-id-{{.Key}}" data-shown-values="{{.Kinds.AddressList}}">
+      {{range .Kinds.Words}}
+      <label {{with .Description}}title="{{.}}"{{end}}><input type="checkbox" name="word" value="{{.Value}}" id="dhcp-opt-word-{{$key}}" checked> {{.Label}}</label>
+      {{end}}
+      <input class="cfg-input" type="text" name="value" required placeholder="address" aria-label="Address of the option"
+             {{if .Kinds.Words}}data-shown-by="dhcp-opt-word-{{$key}}" data-shown-invert hidden disabled{{end}}>
+    </span>
+    <input class="cfg-input" type="text" name="value" required placeholder="value" aria-label="Value of the option"
+           data-shown-by="dhcp-opt-id-{{.Key}}" data-shown-values="{{.Kinds.AddressList}}" data-shown-invert>
+    <select class="cfg-input" name="format" aria-label="Format of the value" style="flex:none; width:auto"
+            data-shown-by="dhcp-opt-id-{{.Key}}" data-shown-values="{{.Kinds.FreeList}}">
+      <option value="str">str</option>
+      <option value="hex">hex</option>
+    </select>
+    <button class="btn btn-primary btn-sm" type="submit">Add</button>
+    <span class="cfg-save-status"></span>
+  </form>
+</div>
+<div class="cfg-card-footer">
+  <button type="button" class="btn-add-row" data-show="dhcp-opt-add-{{.Key}}">+ Add option</button>
+</div>
+{{end}}
+{{end}}
+
+{{/* The pool fields a subnet has in both the add dialog and its fold-out.
+     In the dialog the pool follows the subnet as it is typed. */}}
+{{define "dhcp-pool-fields"}}
+{{$d := .Desc}}
+<tr>
+  <th>Address pool{{template "field-info" (index $d "pool")}}</th>
+  <td>
+    <div class="cfg-inline" data-shown-by="dhcp-static-{{.Index}}" data-shown-invert {{if .StaticOnly}}hidden{{end}}>
+      <input class="cfg-input" type="text" name="pool-start" value="{{.PoolStart}}" required placeholder="first address" aria-label="First address of the pool"
+             {{if .New}}data-pool-of="dhcp-new-subnet" data-pool-host="100"{{end}}>
+      <span class="text-muted">&ndash;</span>
+      <input class="cfg-input" type="text" name="pool-end" value="{{.PoolEnd}}" required placeholder="last address" aria-label="Last address of the pool"
+             {{if .New}}data-pool-of="dhcp-new-subnet" data-pool-host="250"{{end}}>
+    </div>
+    <div class="fw-check-grid"><label><input type="checkbox" name="static-only" value="on" id="dhcp-static-{{.Index}}" {{if .StaticOnly}}checked{{end}}> Static hosts only</label></div>
+  </td>
+</tr>
+<tr data-shown-by="dhcp-static-{{.Index}}" data-shown-invert {{if .StaticOnly}}hidden{{end}}>
+  <th>Lease time{{template "field-info" (index $d "lease-time")}}</th>
+  <td>
+    <div class="cfg-inline" data-shown-by="dhcp-lease-inf-{{.Index}}" data-shown-invert {{if .LeaseInfinite}}hidden{{end}}>
+      <input class="cfg-input cfg-input-sm" type="number" min="120" name="lease-time" value="{{.LeaseTime}}" placeholder="3600" style="width:8rem; flex:none" aria-label="Lease time in seconds">
+      <span class="text-muted">seconds</span>
+    </div>
+    <div class="fw-check-grid"><label><input type="checkbox" name="lease-infinite" value="on" id="dhcp-lease-inf-{{.Index}}" {{if .LeaseInfinite}}checked{{end}}> Infinite</label></div>
+  </td>
+</tr>
+{{end}}
+
+{{define "dhcp-subnet-foldout"}}
+{{$d := .Desc}}
+{{if and (not .PoolStart) (not .Hosts)}}
+<div class="alert alert-info">A subnet without an address pool needs a static host.</div>
+{{end}}
+{{if not .Iface}}
+<div class="alert alert-info">No interface has an address in {{.Subnet}}.</div>
+{{end}}
+<form hx-put="/configure/dhcp/server/subnets?subnet={{.Subnet | urlquery}}" hx-swap="none">
+  <table class="info-table">
+    <tr>
+      <th>Subnet{{template "field-info" (index $d "subnet-enabled")}}</th>
+      <td><div class="fw-check-grid"><label><input type="checkbox" name="enabled" value="on" {{if .Enabled}}checked{{end}}> Enabled</label></div></td>
+    </tr>
+    <tr>
+      <th>Description{{template "field-info" (index $d "description")}}</th>
+      <td><input class="cfg-input" type="text" name="description" value="{{.Description}}"></td>
+    </tr>
+    {{template "dhcp-pool-fields" .}}
+  </table>
+  <div class="cfg-card-footer" style="padding-left:0">
+    <button class="btn btn-primary btn-sm" type="submit">Save</button>
+    <span class="cfg-save-status"></span>
+    <span class="rt-advanced"><a class="btn btn-sm btn-outline" href="/configure/tree?path={{.TreeNode | urlquery}}"
+       hx-get="/configure/tree?path={{.TreeNode | urlquery}}" hx-target="#content" hx-swap="innerHTML" hx-push-url="true">Subnet in the advanced editor &rarr;</a></span>
+  </div>
+</form>
+
+<div class="cfg-sub">
+  <div class="cfg-sub-header">Static hosts{{template "field-info" (index $d "host")}}</div>
+  <div class="data-table-wrap">
+    <table class="data-table cfg-table">
+      <thead>
+        <tr>
+          <th>Address{{template "field-info" (index $d "host-address")}}</th>
+          <th>Match{{template "field-info" (index $d "match")}}</th>
+          <th>Hostname{{template "field-info" (index $d "hostname")}}</th>
+          <th>Preempt{{template "field-info" (index $d "preempt")}}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Hosts}}
+        <tr>
+          <td>
+            <button class="key-row-toggle" type="button" aria-expanded="false" data-target="dhcp-host-{{.Key}}">
+              <span class="key-row-arrow" aria-hidden="true">▶</span>{{.Address}}
+            </button>
+          </td>
+          <td>{{.Match}}</td>
+          <td>{{with .Hostname}}{{.}}{{else}}<span class="text-muted">&mdash;</span>{{end}}</td>
+          <td>{{if .Preempt}}Yes{{else}}<span class="text-muted">No</span>{{end}}</td>
+          <td style="text-align:right">
+            <button type="button" class="btn-icon btn-icon-danger"
+                    hx-delete="/configure/dhcp/server/hosts?subnet={{.Subnet | urlquery}}&host={{.Address | urlquery}}"
+                    hx-confirm="Delete static host {{.Address}}?"
+                    hx-swap="none" title="Delete static host">
+              {{template "icon-trash"}}
+            </button>
+          </td>
+        </tr>
+        <tr class="key-detail-row" id="key-detail-dhcp-host-{{.Key}}">
+          <td colspan="5" class="key-detail-cell">
+            <div class="key-detail-body">
+              <form hx-put="/configure/dhcp/server/hosts?subnet={{.Subnet | urlquery}}&host={{.Address | urlquery}}" hx-swap="none">
+                <table class="info-table">{{template "dhcp-host-fields" .}}</table>
+                <div class="cfg-card-footer" style="padding-left:0">
+                  <button class="btn btn-primary btn-sm" type="submit">Save</button>
+                  <span class="cfg-save-status"></span>
+                </div>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {{else}}
+        <tr><td colspan="5"><span class="text-muted">No static hosts.</span></td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{with .NewHost}}
+  <div id="dhcp-host-add-{{.Key}}" hidden class="cfg-add-panel" style="padding:0.5rem 0.75rem">
+    <form hx-post="/configure/dhcp/server/hosts?subnet={{.Subnet | urlquery}}" hx-swap="none">
+      <table class="info-table">
+        <tr>
+          <th>Address{{template "field-info" (index .Desc "host-address")}}</th>
+          <td><input class="cfg-input" type="text" name="address" required placeholder="address"></td>
+        </tr>
+        {{template "dhcp-host-fields" .}}
+      </table>
+      <div class="cfg-card-footer" style="padding-left:0">
+        <button class="btn btn-primary btn-sm" type="submit">Add</button>
+        <span class="cfg-save-status"></span>
+      </div>
+    </form>
+  </div>
+  <div class="cfg-card-footer">
+    <button type="button" class="btn-add-row" data-show="dhcp-host-add-{{.Key}}">+ Add host</button>
+  </div>
+  {{end}}
+</div>
+
+<div class="cfg-sub">
+  <div class="cfg-sub-header">Options{{template "field-info" (index $d "option")}}</div>
+  {{template "dhcp-options" .Scope}}
+</div>
+{{end}}
+
+{{/* What a static host is matched on and what it gets, in the add form
+     and in the fold-out of a host */}}
+{{define "dhcp-host-fields"}}
+{{$d := .Desc}}{{$kind := .Kind}}{{$sel := print "dhcp-match-" .Key}}
+<tr>
+  <th>Match{{template "field-info" (index $d "match")}}</th>
+  <td><div class="cfg-inline">
+    <select class="cfg-input" name="match" id="{{$sel}}">
+      {{range .Kinds}}<option value="{{.}}" {{if eq . $kind}}selected{{end}}>{{.}}</option>{{end}}
+    </select>
+    <input class="cfg-input" type="text" name="match-value" value="{{.Value}}" placeholder="e.g. 00:11:22:33:44:55" aria-label="Value to match"
+           data-shown-by="{{$sel}}" data-shown-values="mac-address hostname client-id" {{if eq .Kind "option82"}}hidden{{end}}>
+    <select class="cfg-input" name="match-value-fmt" aria-label="Format of the client-id"
+            data-shown-by="{{$sel}}" data-shown-values="client-id" {{if ne .Kind "client-id"}}hidden{{end}}>
+      <option value="str" {{if eq .ValueFmt "str"}}selected{{end}}>str</option>
+      <option value="hex" {{if eq .ValueFmt "hex"}}selected{{end}}>hex</option>
+    </select>
+  </div></td>
+</tr>
+<tr data-shown-by="{{$sel}}" data-shown-values="option82" {{if ne .Kind "option82"}}hidden{{end}}>
+  <th>Circuit-id{{template "field-info" (index $d "circuit-id")}}</th>
+  <td><div class="cfg-inline">
+    <input class="cfg-input" type="text" name="circuit-id" value="{{.CircuitID}}" placeholder="e.g. e2">
+    <select class="cfg-input" name="circuit-id-fmt" aria-label="Format of the circuit-id">
+      <option value="str" {{if eq .CircuitFmt "str"}}selected{{end}}>str</option>
+      <option value="hex" {{if eq .CircuitFmt "hex"}}selected{{end}}>hex</option>
+    </select>
+  </div></td>
+</tr>
+<tr data-shown-by="{{$sel}}" data-shown-values="option82" {{if ne .Kind "option82"}}hidden{{end}}>
+  <th>Remote-id{{template "field-info" (index $d "remote-id")}}</th>
+  <td><div class="cfg-inline">
+    <input class="cfg-input" type="text" name="remote-id" value="{{.RemoteID}}" placeholder="any">
+    <select class="cfg-input" name="remote-id-fmt" aria-label="Format of the remote-id">
+      <option value="str" {{if eq .RemoteFmt "str"}}selected{{end}}>str</option>
+      <option value="hex" {{if eq .RemoteFmt "hex"}}selected{{end}}>hex</option>
+    </select>
+  </div></td>
+</tr>
+<tr>
+  <th>Hostname{{template "field-info" (index $d "hostname")}}</th>
+  <td><input class="cfg-input" type="text" name="hostname" value="{{.Hostname}}" placeholder="optional"></td>
+</tr>
+<tr>
+  <th>Preempt{{template "field-info" (index $d "preempt")}}</th>
+  <td><div class="fw-check-grid"><label><input type="checkbox" name="preempt" value="on" {{if .Preempt}}checked{{end}}> Enabled</label></div></td>
+</tr>
+{{end}}
+
+{{define "dhcp-subnet-dialog"}}
+<dialog id="dhcp-subnet-dialog" class="iface-modal">
+  <form hx-post="/configure/dhcp/server/subnets" hx-swap="none" class="iface-modal-form">
+    <header class="iface-modal-header">
+      <h3>Add Subnet</h3>
+      <button type="button" class="btn-close" aria-label="Close" data-close-modal="dhcp-subnet-dialog">×</button>
+    </header>
+    <div class="iface-modal-body">
+      <table class="info-table">
+        <tr>
+          <th>Subnet{{template "field-info" (index .Desc "subnet")}}</th>
+          <td><input class="cfg-input" type="text" name="subnet" id="dhcp-new-subnet" required placeholder="e.g. 192.168.2.0/24"></td>
+        </tr>
+        {{template "dhcp-pool-fields" .NewSubnet}}
+      </table>
+    </div>
+    <footer class="iface-modal-footer">
+      <button class="btn btn-primary" type="submit">Add</button>
+      <span class="cfg-save-status"></span>
+    </footer>
+  </form>
+</dialog>
+{{end}}

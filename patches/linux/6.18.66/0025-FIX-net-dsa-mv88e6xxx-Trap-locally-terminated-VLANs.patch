@@ -1,7 +1,7 @@
 From de151eb70164860bb8b3fa1d3617ad6da74a9866 Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Tue, 26 Nov 2024 19:45:59 +0100
-Subject: [PATCH 025/157] [FIX] net: dsa: mv88e6xxx: Trap locally terminated
+Subject: [PATCH 025/161] [FIX] net: dsa: mv88e6xxx: Trap locally terminated
  VLANs
 Organization: Wires
 

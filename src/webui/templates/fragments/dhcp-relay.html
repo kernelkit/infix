@@ -1,0 +1,248 @@
+{{/* The relay agent section of the Configure > DHCP page */}}
+{{define "dhcp-relay"}}
+{{$d := .Desc}}
+{{if .Error}}
+<div class="alert alert-error">{{.Error}}</div>
+{{end}}
+
+{{if .Folded}}{{template "dhcp-intro" (dict "ID" "relay" "Title" "DHCP Relay" "Text" "Relays DHCP requests to a server on another network.")}}{{end}}
+<div id="relay-setup" {{if .Folded}}hidden{{end}}>
+<section class="info-grid">
+
+  <section class="info-card info-grid-span-2" id="relay-settings">
+    <div class="card-header">DHCP Relay</div>
+    <form hx-post="/configure/dhcp/relay/settings" hx-swap="none">
+      <table class="info-table">
+        <tr>
+          <th>Relay agent{{template "field-info" (index $d "enabled")}}</th>
+          <td><div class="fw-check-grid"><label><input type="checkbox" name="enabled" value="on" {{if .Enabled}}checked{{end}}> Enabled</label></div></td>
+        </tr>
+        <tr>
+          <th>Option 82{{template "field-info" (index $d "option82")}}</th>
+          <td><div class="fw-check-grid"><label><input type="checkbox" name="option82" value="on" id="relay-opt82" {{if .Option82}}checked{{end}}> Enabled</label></div></td>
+        </tr>
+        <tr data-shown-by="relay-opt82" {{if not .Option82}}hidden{{end}}>
+          <th>Remote-id{{template "field-info" (index $d "remote-id")}}</th>
+          <td><div class="cfg-inline">
+            <select class="cfg-input" name="remote-id" id="relay-remote-id">
+              {{range .RemoteIDTypes}}<option value="{{.Value}}" {{if eq .Value $.RemoteID}}selected{{end}}>{{.Label}}</option>{{end}}
+              <option value="str" {{if eq .RemoteID "str"}}selected{{end}}>str</option>
+              <option value="hex" {{if eq .RemoteID "hex"}}selected{{end}}>hex</option>
+            </select>
+            <input class="cfg-input" type="text" name="remote-id-value" value="{{.RemoteIDValue}}"
+                   placeholder="e.g. switch-17, or c0:ff:ee for hex"
+                   data-shown-by="relay-remote-id" data-shown-values="str hex"
+                   {{if and (ne .RemoteID "str") (ne .RemoteID "hex")}}hidden{{end}}>
+          </div></td>
+        </tr>
+        <tr data-shown-by="relay-opt82" {{if not .Option82}}hidden{{end}}>
+          <th>Policy{{template "field-info" (index $d "policy")}}</th>
+          <td><select class="cfg-input" name="policy">
+            {{range .Policies}}<option value="{{.Value}}" {{if eq .Value $.Policy}}selected{{end}}>{{.Label}}</option>{{end}}
+          </select></td>
+        </tr>
+        <tr data-shown-by="relay-opt82" {{if not .Option82}}hidden{{end}}>
+          <th>Force server identity{{template "field-info" (index $d "force-identity")}}</th>
+          <td><div class="fw-check-grid"><label><input type="checkbox" name="force-identity" value="on" {{if .ForceIdentity}}checked{{end}}> Enabled</label></div></td>
+        </tr>
+      </table>
+      <div class="cfg-card-footer">
+        <button class="btn btn-primary btn-sm" type="submit">Save</button>
+        <span class="cfg-save-status"></span>
+      </div>
+    </form>
+  </section>
+
+  <section class="info-card info-grid-span-2" id="relay-servers">
+    <div class="card-header">Relay Servers{{template "field-info" (index $d "server")}}</div>
+    {{template "relay-server-table" .ServerTable}}
+  </section>
+
+  <section class="info-card info-grid-span-2" id="relay-interfaces">
+    <div class="card-header">Relay Interfaces{{template "field-info" (index $d "interface")}}</div>
+    <div class="data-table-wrap">
+      <table class="data-table cfg-table">
+        <thead>
+          <tr>
+            <th>Interface</th>
+            <th>Type</th>
+            <th>Ports{{template "field-info" (index $d "port")}}</th>
+            <th>Option 82{{template "field-info" (index $d "if-option82")}}</th>
+            <th>Servers{{template "field-info" (index $d "if-server")}}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Interfaces}}
+          <tr>
+            <td>
+              <button class="key-row-toggle" type="button"
+                      aria-expanded="false" data-target="relay-{{.Name}}">
+                <span class="key-row-arrow" aria-hidden="true">▶</span>{{.Name}}
+              </button>
+            </td>
+            <td>{{.Kind}}</td>
+            <td>{{if not .Bridged}}<span class="text-muted">&mdash;</span>{{else if .Ports}}{{.Summary}}{{else}}<span class="text-muted">none</span>{{end}}</td>
+            <td>{{if and .Option82 $.Option82}}On{{else}}<span class="text-muted">Off</span>{{end}}</td>
+            <td>{{with .ServerList}}{{.}}{{else}}{{if .GlobalServers}}<span class="text-muted">global</span>{{else}}<span class="cfg-warn">none</span>{{end}}{{end}}</td>
+            <td style="text-align:right">
+              <button type="button" class="btn-icon btn-icon-danger"
+                      hx-delete="/configure/dhcp/relay/interfaces/{{.Name}}"
+                      hx-confirm="Delete interface {{.Name}}?"
+                      hx-swap="none"
+                      title="Delete interface">
+                {{template "icon-trash"}}
+              </button>
+            </td>
+          </tr>
+          <tr class="key-detail-row" id="key-detail-relay-{{.Name}}">
+            <td colspan="6" class="key-detail-cell">
+              <div class="key-detail-body">{{template "relay-iface-form" .}}</div>
+            </td>
+          </tr>
+          {{else}}
+          <tr><td colspan="6" class="yt-table-empty">No interfaces</td></tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    <div class="cfg-card-footer">
+      {{if .Addable}}<button class="btn btn-secondary" data-show-modal="relay-add-dialog">+ Add Interface</button>
+      {{else}}<span class="text-muted">No more interfaces with an address.</span>{{end}}
+    </div>
+  </section>
+
+</section>
+
+</div>
+{{if .Addable}}{{template "relay-add-dialog" .}}{{end}}
+{{end}}
+
+
+{{/* A server list with its add form: the global one, or that of the
+     interface .Iface */}}
+{{define "relay-server-table"}}
+{{$base := "/configure/dhcp/relay"}}{{if .Iface}}{{$base = print "/configure/dhcp/relay/interfaces/" .Iface}}{{end}}
+{{$id := print "relay-server-add-" .Iface}}
+<div class="data-table-wrap">
+  <table class="data-table cfg-table">
+    <thead>
+      <tr>
+        <th>Address{{template "field-info" (index .Desc "server-address")}}</th>
+        <th class="cfg-input-sm">Port{{template "field-info" (index .Desc "server-port")}}</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Servers}}
+      <tr>
+        <td>{{.Address}}</td>
+        <td>{{if .Port}}{{.Port}}{{else}}<span class="text-muted">67</span>{{end}}</td>
+        <td style="text-align:right">
+          <button type="button" class="btn-icon btn-icon-danger"
+                  hx-delete="{{$base}}/servers/{{.Address}}"
+                  hx-confirm="Delete DHCP server {{.Address}}?"
+                  hx-swap="none" title="Delete server">
+            {{template "icon-trash"}}
+          </button>
+        </td>
+      </tr>
+      {{else}}
+      <tr><td colspan="3"><span class="text-muted">{{if .Iface}}Using the global DHCP servers.{{else}}No DHCP servers.{{end}}</span></td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+<div id="{{$id}}" hidden class="cfg-add-panel" style="padding:0.5rem 0.75rem">
+  <form hx-post="{{$base}}/servers" hx-swap="none" class="user-add-inline">
+    <input class="cfg-input" type="text" name="address" value="{{.Suggest}}" required placeholder="e.g. 192.168.2.2">
+    <input class="cfg-input cfg-input-sm" type="number" name="port" min="1" max="65535"
+           placeholder="67" style="width:6rem">
+    <button class="btn btn-primary btn-sm" type="submit">Add</button>
+    <span class="cfg-save-status"></span>
+  </form>
+</div>
+<div class="cfg-card-footer">
+  <button type="button" class="btn-add-row" data-show="{{$id}}">+ Add server</button>
+</div>
+{{end}}
+
+{{/* The fold-out of an interface: its own settings, and for a bridge the
+     ports, of which only those that differ from the defaults are saved */}}
+{{define "relay-iface-form"}}
+{{$d := .Desc}}
+<form hx-put="/configure/dhcp/relay/interfaces/{{.Name}}" hx-swap="none">
+  {{if .Bridged}}
+  {{if .Ports}}
+  <table class="data-table cfg-table relay-ports">
+    <thead>
+      <tr>
+        <th>Port</th>
+        <th>Relay{{template "field-info" (index $d "port-enabled")}}</th>
+        <th>Trusted{{template "field-info" (index $d "port-trusted")}}</th>
+        <th>Circuit-id{{template "field-info" (index $d "circuit-id")}}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Ports}}
+      <tr>
+        <td>{{.Name}}{{if .Tagged}} <span class="text-muted">(tagged)</span>{{end}}<input type="hidden" name="port" value="{{.Name}}"></td>
+        <td><input type="checkbox" name="relay-{{.Name}}" value="on" aria-label="Relay from {{.Name}}" {{if .Enabled}}checked{{end}}></td>
+        <td><input type="checkbox" name="trusted-{{.Name}}" value="on" aria-label="{{.Name}} is trusted" {{if .Trusted}}checked{{end}}></td>
+        <td><div class="cfg-inline">
+          <input class="cfg-input" type="text" name="cid-{{.Name}}" value="{{.ID}}" placeholder="{{.Name}}" aria-label="Circuit-id of {{.Name}}">
+          <select class="cfg-input" name="cidfmt-{{.Name}}" aria-label="Format of the circuit-id of {{.Name}}">
+            <option value="str" {{if eq .IDFmt "str"}}selected{{end}}>str</option>
+            <option value="hex" {{if eq .IDFmt "hex"}}selected{{end}}>hex</option>
+          </select>
+        </div></td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  <div class="alert alert-info">No bridge ports.</div>
+  {{end}}
+  {{end}}
+  <table class="info-table">
+    <tr>
+      <th>Option 82{{template "field-info" (index $d "if-option82")}}</th>
+      <td><div class="fw-check-grid"><label><input type="checkbox" name="option82" value="on" {{if .Option82}}checked{{end}}> Enabled</label>
+        {{if not .Global82}}<span class="text-muted">(disabled globally)</span>{{end}}</div></td>
+    </tr>
+  </table>
+  <div class="cfg-card-footer" style="padding-left:0">
+    <button class="btn btn-primary btn-sm" type="submit">Save</button>
+    <span class="cfg-save-status"></span>
+  </div>
+</form>
+<div class="cfg-sub">
+  <div class="cfg-sub-header">DHCP servers{{template "field-info" (index $d "if-server")}}</div>
+  {{template "relay-server-table" .ServerTable}}
+</div>
+{{end}}
+
+{{define "relay-add-dialog"}}
+<dialog id="relay-add-dialog" class="iface-modal">
+  <form hx-post="/configure/dhcp/relay/interfaces" hx-swap="none" class="iface-modal-form">
+    <header class="iface-modal-header">
+      <h3>Add Interface</h3>
+      <button type="button" class="btn-close" aria-label="Close" data-close-modal="relay-add-dialog">×</button>
+    </header>
+    <div class="iface-modal-body">
+      <table class="info-table">
+        <tr>
+          <th>Interface{{template "field-info" (index .Desc "interface")}}</th>
+          <td><select class="cfg-input" name="name" required>
+              {{range .Addable}}<option value="{{.}}">{{.}}</option>{{end}}
+            </select></td>
+        </tr>
+      </table>
+    </div>
+    <footer class="iface-modal-footer">
+      <button class="btn btn-primary" type="submit">Add</button>
+      <span class="cfg-save-status"></span>
+    </footer>
+  </form>
+</dialog>
+{{end}}

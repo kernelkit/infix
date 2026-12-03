@@ -2024,16 +2024,44 @@ function openModal(message, onConfirm, opts) {
 })();
 
 // ─── data-show / data-hide: toggle element visibility ──────────────────────
+// A block opened by a button with data-show-keep is opened again when
+// the page is drawn anew, e.g., after a save, until the user leaves the page.
 (function() {
+  var keptOn = '', keptIds = {};
+
+  function kept(id, set) {
+    if (keptOn !== window.location.pathname) {
+      keptOn = window.location.pathname;
+      keptIds = {};
+    }
+    if (set) keptIds[id] = true;
+    return !!keptIds[id];
+  }
+
+  function open(btn) {
+    var el = document.getElementById(btn.getAttribute('data-show'));
+    if (el) setBlockEnabled(el, true);
+    var hide = document.getElementById(btn.getAttribute('data-hide') || '');
+    if (hide) setBlockEnabled(hide, false);
+    return el;
+  }
+
+  function reopen() {
+    kept('');
+    document.querySelectorAll('[data-show][data-show-keep]').forEach(function(btn) {
+      var el = document.getElementById(btn.getAttribute('data-show'));
+      if (el && el.hidden && kept(el.id)) open(btn);
+    });
+  }
+
   document.addEventListener('click', function(e) {
     var show = e.target.closest('[data-show]');
     if (show) {
-      var el = document.getElementById(show.getAttribute('data-show'));
-      if (el) {
-        setBlockEnabled(el, true);
-        var first = el.querySelector('input,select,textarea');
-        if (first) first.focus();
-      }
+      var el = open(show);
+      if (show.hasAttribute('data-show-keep')) kept(show.getAttribute('data-show'), true);
+      var first = el && el.querySelector('input,select,textarea');
+      if (first) first.focus();
+      return;
     }
     var hide = e.target.closest('[data-hide]');
     if (hide) {
@@ -2041,6 +2069,7 @@ function openModal(message, onConfirm, opts) {
       if (el) setBlockEnabled(el, false);
     }
   });
+  document.addEventListener('htmx:afterSwap', reopen);
 })();
 
 // ─── YANG tree: browser back/forward navigation for detail pane ─────────────
@@ -2526,7 +2555,9 @@ function renderCfgLog() {
   // Any write may have changed a datastore: fetch the diffs again.
   document.addEventListener('htmx:afterRequest', function(e) {
     var d = e.detail;
-    if (!d || !d.successful || !d.requestConfig || !d.pathInfo) return;
+    if (!d || !d.xhr || !d.requestConfig || !d.pathInfo) return;
+    // htmx leaves d.successful unset on a reply with HX-Location
+    if (d.xhr.status < 200 || d.xhr.status >= 400) return;
     if ((d.requestConfig.verb || '').toLowerCase() === 'get') return;
     var path = d.pathInfo.requestPath || '';
     if (path === '/logout' || path.indexOf('/session') === 0) return;
@@ -3650,4 +3681,56 @@ function renderCfgLog() {
 
   document.addEventListener('DOMContentLoaded', function() { renderAll(); });
   document.addEventListener('htmx:afterSettle', function(e) { renderAll(e.target); });
+})();
+
+// ─── Fields shown by another field ──────────────────────────────────────────
+// An element with data-shown-by="<id>" is shown while the checkbox with that
+// id is checked, or while the select has one of data-shown-values selected.
+// With data-shown-invert it is the other way around.  A checkbox that is
+// itself hidden counts as not checked.
+// A hidden field is disabled, so it is not submitted.
+(function () {
+  function update(root) {
+    root.querySelectorAll('[data-shown-by]').forEach(function (el) {
+      var by = document.getElementById(el.getAttribute('data-shown-by'));
+      if (!by) return;
+      var values = el.getAttribute('data-shown-values');
+      var show = values ? values.split(' ').indexOf(by.value) >= 0 : by.checked && !by.disabled;
+      if (el.hasAttribute('data-shown-invert')) show = !show;
+      setBlockEnabled(el, show);
+      if ('disabled' in el) el.disabled = !show || !!el.parentElement.closest('[hidden]');
+    });
+    // A selected radio button that got hidden gives way to the first one left
+    var moved = false;
+    root.querySelectorAll('input[type=radio]:checked:disabled').forEach(function (radio) {
+      if (!radio.id || !radio.form || !document.querySelector('[data-shown-by="' + radio.id + '"]')) return;
+      var first = radio.form.querySelector('input[type=radio][name="' + radio.name + '"]:not(:disabled)');
+      if (first) moved = first.checked = true;
+    });
+    if (moved) update(root);
+  }
+  document.addEventListener('change', function (e) {
+    if (e.target.id && document.querySelector('[data-shown-by="' + e.target.id + '"]')) update(document);
+  });
+  document.addEventListener('htmx:afterSettle', function () { update(document); });
+  // A block opened with data-show enables everything in it, and a
+  // dialog is reset to what the page rendered when it is opened
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('[data-show], [data-show-modal]')) update(document);
+  });
+})();
+
+// ─── Address pool suggested from the subnet ─────────────────────────────────
+// An input with data-pool-of="<id>" follows the /24 subnet typed in the
+// input with that id: its network and the host number in data-pool-host.
+// A value the user typed is left alone.
+(function () {
+  document.addEventListener('input', function (e) {
+    if (!e.target.id || !e.target.form) return;
+    var m = /^\s*(\d+\.\d+\.\d+)\.0\/24\s*$/.exec(e.target.value);
+    e.target.form.querySelectorAll('[data-pool-of="' + e.target.id + '"]').forEach(function (el) {
+      if (el.value !== (el.dataset.poolSuggested || '')) return;
+      el.value = el.dataset.poolSuggested = m ? m[1] + '.' + el.getAttribute('data-pool-host') : '';
+    });
+  });
 })();

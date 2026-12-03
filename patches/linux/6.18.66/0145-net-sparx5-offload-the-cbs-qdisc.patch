@@ -1,7 +1,7 @@
 From 1594727903f331026c1c356c27c30e6570d31898 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 3 Nov 2026 13:30:28 +0100
-Subject: [PATCH 145/157] net: sparx5: offload the cbs qdisc
+Subject: [PATCH 145/161] net: sparx5: offload the cbs qdisc
 Organization: Wires
 
 A credit-based shaper on a switch port shapes only what the CPU

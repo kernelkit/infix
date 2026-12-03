@@ -1,7 +1,7 @@
 From aecdfe4dd71972909458036a01a80aab7ae0fbac Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Wed, 27 Mar 2024 10:10:19 +0100
-Subject: [PATCH 005/157] net: phy: Do not resume PHY when attaching
+Subject: [PATCH 005/161] net: phy: Do not resume PHY when attaching
 Organization: Wires
 
 The PHY should not start negotiating with its link-partner until

@@ -1,7 +1,7 @@
 From 848b6391eeff1286da16d298d1c502610f51d01b Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 3 Nov 2026 13:40:19 +0100
-Subject: [PATCH 146/157] net: sparx5: offload the taprio qdisc
+Subject: [PATCH 146/161] net: sparx5: offload the taprio qdisc
 Organization: Wires
 
 A time-aware shaper on a switch port gates only what the CPU sends;

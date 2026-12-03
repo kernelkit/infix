@@ -1,7 +1,7 @@
 From 9d44f53790b191bfd214b351cb60c8525d9effb0 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Fri, 6 Nov 2026 09:25:25 +0100
-Subject: [PATCH 140/157] net: sparx5: give each leak group its own rate
+Subject: [PATCH 140/161] net: sparx5: give each leak group its own rate
 Organization: Wires
 
 The leak groups of a layer are set up from the rate of the group with

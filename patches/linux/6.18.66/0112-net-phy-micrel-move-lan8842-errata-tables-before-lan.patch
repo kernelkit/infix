@@ -1,7 +1,7 @@
 From 5077d1b2f7017586c5b0c612849cfcc6e3d172ec Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 13 Oct 2026 15:34:01 +0200
-Subject: [PATCH 112/157] net: phy: micrel: move lan8842 errata tables before
+Subject: [PATCH 112/161] net: phy: micrel: move lan8842 errata tables before
  lan8814
 Organization: Wires
 

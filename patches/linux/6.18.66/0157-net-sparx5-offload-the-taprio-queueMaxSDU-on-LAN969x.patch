@@ -1,7 +1,7 @@
 From 032c53b2d2a2d3b71c203b0dd0bb60995a09bfd0 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 10 Nov 2026 17:01:17 +0100
-Subject: [PATCH 157/157] net: sparx5: offload the taprio queueMaxSDU on
+Subject: [PATCH 157/161] net: sparx5: offload the taprio queueMaxSDU on
  LAN969x
 Organization: Wires
 

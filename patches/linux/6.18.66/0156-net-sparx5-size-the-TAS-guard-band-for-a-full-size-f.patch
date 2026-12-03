@@ -1,7 +1,7 @@
 From 774f808768ab4acd19f510b8f12ba78d54c90e6f Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 10 Nov 2026 16:58:29 +0100
-Subject: [PATCH 156/157] net: sparx5: size the TAS guard band for a full-size
+Subject: [PATCH 156/161] net: sparx5: size the TAS guard band for a full-size
  frame
 Organization: Wires
 

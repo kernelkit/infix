@@ -45,6 +45,19 @@ All notable changes to the project are documented in this file.
   - `show dhcp-server` now includes the server statistics, use `show
     dhcp-server brief` to only show the leases.  The `statistics` and
     `detailed` keywords are removed
+- DHCP changes:
+  - New DHCP relay agent, with support for option 82, the relay agent
+    information option.  It relays per bridge port, to a server in the
+    network or on the device itself.  The new `show dhcp-relay` command
+    lists counters and the last client of each port, see [DHCP
+    Relay][dhcp-relay], issue #438
+  - DHCP server: a static host can match on option 82, circuit-id and
+    remote-id, for an address per port, and has a `preempt` setting that
+    lets a replacement device take over the address at once, see
+    [DHCP Server][dhcp-port], issue #705
+  - DHCP server: every new /24 subnet gets an address pool, .100 to
+    .250, not only the first one.  Removing the server no longer leaves
+    its default options behind
 - The software update service is only started when needed, otherwise it
   is listed as stopped in `show services`
 - LLDP changes, see [Discovery][lldp-mgmt]:
@@ -100,6 +113,14 @@ All notable changes to the project are documented in this file.
     the pages of the selected tab.  Switching tab from a page that
     exists in both, e.g., PTP, opens the same page in the other tab.
     The hostname has moved to the right of the top bar
+  - New DHCP page under Configuration.  For the DHCP server it has the
+    subnets with their pool, options and static hosts.  For the DHCP
+    relay agent it has the interfaces to relay from, the ports of a
+    bridge to leave out or trust, and option 82.  A setup wizard asks
+    what the device should do, e.g., give the device on each port a
+    fixed address, and sets up the server, the relay agent, or both.
+    The DHCP status page shows the counters of the relay agent and the
+    last client of each port
 
 ### Fixes
 
@@ -112,6 +133,8 @@ All notable changes to the project are documented in this file.
 - A disabled Ethernet interface in the startup configuration made the
   Raspberry Pi and other boards of the same kind boot into Fail Secure
   mode
+- A bridge with, e.g., LLDP in `ieee-group-forward` did not forward it
+  between switch ports on LAN969x
 - Fixes contributed by Dave Seddon:
   - A container `command` with `$(...)` or `$VAR` in it was expanded on
     the host
@@ -211,6 +234,8 @@ All notable changes to the project are documented in this file.
 [nacm]: https://www.kernelkit.org/infix/latest/nacm/#example-factory-configuration
 [cli-numbers]: https://www.kernelkit.org/infix/latest/cli/configure/#large-numbers
 [lldp-mgmt]: https://www.kernelkit.org/infix/latest/discovery/#lldp-management-addresses
+[dhcp-relay]: https://www.kernelkit.org/infix/latest/dhcp-relay/
+[dhcp-port]: https://www.kernelkit.org/infix/latest/dhcp/#address-per-port
 
 [v26.10.0][] - 2026-10-30
 -------------------------

@@ -1,7 +1,7 @@
 From 869038d881b1d9d93d20a62ccb5b63d4566ef10b Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 13 Oct 2026 16:42:51 +0200
-Subject: [PATCH 119/157] net: phy: micrel: lan8814: reset DSP on stuck forced
+Subject: [PATCH 119/161] net: phy: micrel: lan8814: reset DSP on stuck forced
  100BASE-TX
 Organization: Wires
 

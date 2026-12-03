@@ -1,7 +1,7 @@
 From 7b91638b9f79b4e030f111726d57b673e2d734ea Mon Sep 17 00:00:00 2001
 From: Hendrik Hamerlinck <hendrik.hamerlinck@hammernet.be>
 Date: Wed, 17 Sep 2025 08:59:07 +0200
-Subject: [PATCH 084/157] riscv: dts: spacemit: add UART pinctrl combinations
+Subject: [PATCH 084/161] riscv: dts: spacemit: add UART pinctrl combinations
 Organization: Wires
 
 Add UART pinctrl configurations based on the SoC datasheet and the

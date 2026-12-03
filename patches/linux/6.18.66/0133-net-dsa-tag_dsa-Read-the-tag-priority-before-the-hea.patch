@@ -1,7 +1,7 @@
 From 2078697dc683b717f1f5367d8923c88f38e31a3c Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Fri, 11 Sep 2026 15:54:16 +0200
-Subject: [PATCH 133/157] net: dsa: tag_dsa: Read the tag priority before the
+Subject: [PATCH 133/161] net: dsa: tag_dsa: Read the tag priority before the
  header is stripped
 Organization: Wires
 

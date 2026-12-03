@@ -1,7 +1,7 @@
 From 6127a3ad9300e30f5445fb4fb276bff9635b78be Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 19 Aug 2026 11:38:37 +0200
-Subject: [PATCH 062/157] arm64: dts: microchip: lan969x: add SDMMC nodes
+Subject: [PATCH 062/161] arm64: dts: microchip: lan969x: add SDMMC nodes
 Organization: Wires
 
 The SoC has two SDMMC controllers, neither of which is described, so

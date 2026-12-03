@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+
+<!-- Title: relay chain Pages: 1 -->
+<svg width="459pt" height="515pt"
+ viewBox="0.00 0.00 459.00 515.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 511)">
+<title>relay chain</title>
+<polygon fill="white" stroke="transparent" points="-4,4 -4,-511 455,-511 455,4 -4,4"/>
+<!-- host -->
+<g id="node1" class="node">
+<title>host</title>
+<polygon fill="none" stroke="black" points="0,-207.5 0,-299.5 108,-299.5 108,-207.5 0,-207.5"/>
+<text text-anchor="middle" x="25" y="-249.8" font-family="DejaVu Sans Mono, Book" font-size="14.00">host</text>
+<polyline fill="none" stroke="black" points="50,-207.5 50,-299.5 "/>
+<text text-anchor="middle" x="79" y="-284.3" font-family="DejaVu Sans Mono, Book" font-size="14.00">mgmt1</text>
+<polyline fill="none" stroke="black" points="50,-276.5 108,-276.5 "/>
+<text text-anchor="middle" x="79" y="-261.3" font-family="DejaVu Sans Mono, Book" font-size="14.00">mgmt2</text>
+<polyline fill="none" stroke="black" points="50,-253.5 108,-253.5 "/>
+<text text-anchor="middle" x="79" y="-238.3" font-family="DejaVu Sans Mono, Book" font-size="14.00">mgmt3</text>
+<polyline fill="none" stroke="black" points="50,-230.5 108,-230.5 "/>
+<text text-anchor="middle" x="79" y="-215.3" font-family="DejaVu Sans Mono, Book" font-size="14.00">mgmt4</text>
+</g>
+<!-- server -->
+<g id="node2" class="node">
+<title>server</title>
+<polygon fill="none" stroke="black" points="269,-460.5 269,-506.5 451,-506.5 451,-460.5 269,-460.5"/>
+<text text-anchor="middle" x="294" y="-491.3" font-family="DejaVu Sans Mono, Book" font-size="14.00">mgmt</text>
+<polyline fill="none" stroke="black" points="269,-483.5 319,-483.5 "/>
+<text text-anchor="middle" x="294" y="-468.3" font-family="DejaVu Sans Mono, Book" font-size="14.00">link</text>
+<polyline fill="none" stroke="black" points="319,-460.5 319,-506.5 "/>
+<text text-anchor="middle" x="385" y="-487.3" font-family="DejaVu Sans Mono, Book" font-size="14.00">server</text>
+<text text-anchor="middle" x="385" y="-472.3" font-family="DejaVu Sans Mono, Book" font-size="14.00">192.168.1.1/24</text>
+</g>
+<!-- host&#45;&#45;server -->
+<g id="edge1" class="edge">
+<title>host:mgmt1&#45;&#45;server:mgmt</title>
+<path fill="none" stroke="lightgrey" stroke-width="2" d="M108,-288.5C108,-288.5 269,-495.5 269,-495.5"/>
+</g>
+<!-- sw2 -->
+<g id="node3" class="node">
+<title>sw2</title>
+<polygon fill="none" stroke="black" points="268.5,-301 268.5,-370 359.5,-370 359.5,-301 268.5,-301"/>
+<text text-anchor="middle" x="293.5" y="-354.8" font-family="DejaVu Sans Mono, Book" font-size="14.00">up</text>
+<polyline fill="none" stroke="black" points="268.5,-347 318.5,-347 "/>
+<text text-anchor="middle" x="293.5" y="-331.8" font-family="DejaVu Sans Mono, Book" font-size="14.00">mgmt</text>
+<polyline fill="none" stroke="black" points="268.5,-324 318.5,-324 "/>
+<text text-anchor="middle" x="293.5" y="-308.8" font-family="DejaVu Sans Mono, Book" font-size="14.00">down</text>
+<polyline fill="none" stroke="black" points="318.5,-301 318.5,-370 "/>
+<text text-anchor="middle" x="339" y="-331.8" font-family="DejaVu Sans Mono, Book" font-size="14.00">sw2</text>
+</g>
+<!-- host&#45;&#45;sw2 -->
+<g id="edge2" class="edge">
+<title>host:mgmt2&#45;&#45;sw2:mgmt</title>
+<path fill="none" stroke="lightgrey" stroke-width="2" d="M108,-265.5C108,-265.5 268,-335.5 268,-335.5"/>
+</g>
+<!-- sw1 -->
+<g id="node4" class="node">
+<title>sw1</title>
+<polygon fill="none" stroke="black" points="268.5,-137 268.5,-206 359.5,-206 359.5,-137 268.5,-137"/>
+<text text-anchor="middle" x="293.5" y="-190.8" font-family="DejaVu Sans Mono, Book" font-size="14.00">up</text>
+<polyline fill="none" stroke="black" points="268.5,-183 318.5,-183 "/>
+<text text-anchor="middle" x="293.5" y="-167.8" font-family="DejaVu Sans Mono, Book" font-size="14.00">mgmt</text>
+<polyline fill="none" stroke="black" points="268.5,-160 318.5,-160 "/>
+<text text-anchor="middle" x="293.5" y="-144.8" font-family="DejaVu Sans Mono, Book" font-size="14.00">down</text>
+<polyline fill="none" stroke="black" points="318.5,-137 318.5,-206 "/>
+<text text-anchor="middle" x="339" y="-167.8" font-family="DejaVu Sans Mono, Book" font-size="14.00">sw1</text>
+</g>
+<!-- host&#45;&#45;sw1 -->
+<g id="edge3" class="edge">
+<title>host:mgmt3&#45;&#45;sw1:mgmt</title>
+<path fill="none" stroke="lightgrey" stroke-width="2" d="M108,-241.5C108,-241.5 268,-171.5 268,-171.5"/>
+</g>
+<!-- client -->
+<g id="node5" class="node">
+<title>client</title>
+<polygon fill="none" stroke="black" points="266,-0.5 266,-46.5 382,-46.5 382,-0.5 266,-0.5"/>
+<text text-anchor="middle" x="291" y="-31.3" font-family="DejaVu Sans Mono, Book" font-size="14.00">link</text>
+<polyline fill="none" stroke="black" points="266,-23.5 316,-23.5 "/>
+<text text-anchor="middle" x="291" y="-8.3" font-family="DejaVu Sans Mono, Book" font-size="14.00">mgmt</text>
+<polyline fill="none" stroke="black" points="316,-0.5 316,-46.5 "/>
+<text text-anchor="middle" x="349" y="-19.8" font-family="DejaVu Sans Mono, Book" font-size="14.00">client</text>
+</g>
+<!-- host&#45;&#45;client -->
+<g id="edge4" class="edge">
+<title>host:mgmt4&#45;&#45;client:mgmt</title>
+<path fill="none" stroke="lightgrey" stroke-width="2" d="M108,-218.5C108,-218.5 266,-11.5 266,-11.5"/>
+</g>
+<!-- server&#45;&#45;sw2 -->
+<g id="edge5" class="edge">
+<title>server:link&#45;&#45;sw2:up</title>
+<path fill="none" stroke="black" stroke-width="2" d="M294,-460.5C294,-460.5 293,-370.5 293,-370.5"/>
+</g>
+<!-- sw2&#45;&#45;sw1 -->
+<g id="edge6" class="edge">
+<title>sw2:down&#45;&#45;sw1:up</title>
+<path fill="none" stroke="black" stroke-width="2" d="M293,-300.5C293,-300.5 293,-206.5 293,-206.5"/>
+</g>
+<!-- sw1&#45;&#45;client -->
+<g id="edge7" class="edge">
+<title>sw1:down&#45;&#45;client:link</title>
+<path fill="none" stroke="black" stroke-width="2" d="M293,-136.5C293,-136.5 291,-46.5 291,-46.5"/>
+</g>
+</g>
+</svg>
