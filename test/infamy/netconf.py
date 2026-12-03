@@ -154,6 +154,17 @@ class Location:
     port: int = 830
 
 
+def _empty_leaves(data):
+    """Rewrite the JSON encoding of an empty leaf, [None], for libyang"""
+    if isinstance(data, dict):
+        return {k: _empty_leaves(v) for k, v in data.items()}
+    if data == [None]:
+        return ""
+    if isinstance(data, list):
+        return [_empty_leaves(v) for v in data]
+    return data
+
+
 class Device(Transport):
     def __init__(self,
                  name: str,
@@ -500,7 +511,7 @@ class Device(Transport):
             raise Exception(f"YANG model '{modname}' not found on device. "
                            f"Model may not be installed or enabled. "
                            f"Available models can be checked with get_schema_list()") from None
-        lyd = mod.parse_data_dict(call, rpc=True)
+        lyd = mod.parse_data_dict(_empty_leaves(call), rpc=True)
         return self.call(lyd.print_mem("xml", with_siblings=True, pretty=False))
 
     def rpc_output(self, module, rpc, input_data=None):

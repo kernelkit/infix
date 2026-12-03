@@ -6,6 +6,13 @@ ifdef::topdoc[:imagesdir: {topdoc}../../test/case/system/upgrade]
 
 Verify system upgrade functionality.
 
+The bundle reaches the device in one of two ways.  Follow the steps
+marked with one of them and skip the steps marked with the other:
+
+ - URL: the device fetches the bundle from an HTTP server on the host
+ - Upload: the bundle is sent to the device piece by piece with the
+   upload-bundle RPC, no server is needed
+
 ==== Topology
 
 image::topology.svg[System Upgrade topology, align=center, scaledwidth=75%]
@@ -13,7 +20,14 @@ image::topology.svg[System Upgrade topology, align=center, scaledwidth=75%]
 ==== Sequence
 
 . Set up topology and attach to target DUT
-. Start installation of selected package
+. URL: set IPv4 address 192.168.0.1/24 on host:data
+. URL: set IPv4 address 192.168.0.2/24 on target:data
+. URL: serve the bundle on http://192.168.0.1:8008/package from host:data
+. URL: install the bundle from http://192.168.0.1:8008/package
+. Upload: verify a piece sent to offset 4096 is rejected before an upload has started
+. Upload: send the bundle from offset 0 in pieces of 512 KiB
+. Upload: verify a piece sent to offset 4096 is rejected after the upload
+. Upload: install the uploaded bundle
 . Wait for upgrade to start
 . Wait for upgrade to finish
 . Verify boot order has changed and reboot
