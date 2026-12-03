@@ -9,6 +9,8 @@ All notable changes to the project are documented in this file.
 ### Fixes
 
 - Fix Wi-Fi station roaming on Raspberry Pi
+- Fix #1611: background traffic prioritized above best effort on devices
+  with more than one switch chip
 
 [v26.11.0][] - 2026-11-30
 -------------------------
