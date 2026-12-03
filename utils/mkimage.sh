@@ -24,6 +24,8 @@ Options:
   -f              Force re-download of bootloader even if cached
   -h              This help text
   -l              List available boards
+  -n              List the image targets of the board and the name of the
+                  bootloader each one uses, then exit
   -o              Override auto-detection of genimage.sh, use host installed version
   -r root-dir     Path to rootfs build directory or rootfs.squashfs file (default: O= or output/)
   -t target       Image target type: sdcard or emmc (default: sdcard)
@@ -169,73 +171,58 @@ find_build_dir()
     return 1
 }
 
-# Map board name to bootloader identifier
+# Map board name to the name of its bootloader, see Makefile.boot
 # Returns bootloader name used in artifact naming
 get_bootloader_name()
 {
     board="$1"
     target="$2"
+
+    # Boards without a bootloader of their own borrow one
     case "$board" in
-        raspberrypi-rpi2)
-            echo "rpi2_boot"
-            ;;
-        raspberrypi-rpi64)
-            echo "rpi64_boot"
-            ;;
-	acer-connect-vero-w6m)
-            echo "bpi_r3_emmc_boot"
-            ;; 
-        bananapi-bpi-f3)
-            echo "bpi_f3_boot"
-            ;;
-        bananapi-bpi-m1)
-            echo "bpi_m1_boot"
-            ;;
-        bananapi-bpi-r2-pro)
-            echo "bpi_r2_pro_boot"
-            ;;
-        bananapi-bpi-r3)
-            if [ "$target" = "emmc" ]; then
-                echo "bpi_r3_emmc_boot"
-            else
-                echo "bpi_r3_sd_boot"
+        acer-connect-vero-w6m)
+            if [ "$target" != "emmc" ]; then
+                err "No $target bootloader for board: $board"
+                return 1
             fi
-            ;;
-        bananapi-bpi-r4)
-            if [ "$target" = "emmc" ]; then
-                echo "bpi_r4_emmc_boot"
-            else
-                echo "bpi_r4_sd_boot"
-            fi
-            ;;
-        bananapi-bpi-r64)
-            if [ "$target" = "emmc" ]; then
-                echo "bpi_r64_emmc_boot"
-            else
-                echo "bpi_r64_sd_boot"
-            fi
-            ;;
-        friendlyarm-nanopi-r2s)
-            echo "nanopi_r2s_boot"
-            ;;
-        microchip-sama7g54-ek)
-            if [ "$target" = "emmc" ]; then
-                echo "sama7g54_ek_emmc_boot"
-            else
-                echo "sama7g54_ek_sd_boot"
-            fi
-            ;;
-        novarq-tactical-1000)
-            echo "tactical_boot"
-            ;;
-        starfive-visionfive2)
-            echo "visionfive2_boot"
-            ;;
-        *)
-            err "Unknown bootloader for board: $board"
-            return 1
+            board="bananapi-bpi-r3"
             ;;
     esac
+
+    case "$target" in
+        sdcard)
+            variant="sd"
+            ;;
+        *)
+            variant="$target"
+            ;;
+    esac
+
+    for dir in "$BR2_EXTERNAL_INFIX_PATH"/board/*/"$board"/boot; do
+        if [ -f "$dir/${variant}_defconfig" ]; then
+            echo "${board}-${variant}-boot"
+            return 0
+        elif [ -f "$dir/defconfig" ]; then
+            echo "${board}-boot"
+            return 0
+        fi
+    done
+
+    err "Unknown bootloader for board: $board"
+    return 1
+}
+
+# Print "<target> <bootloader>" for each image target of a board.  A
+# board with a single bootloader lists it for the default target only.
+list_bootloaders()
+{
+    prev=
+    for target in sdcard emmc; do
+        name=$(get_bootloader_name "$1" "$target" 2>/dev/null) || continue
+        [ "$name" != "$prev" ] || continue
+        echo "$target $name"
+        prev="$name"
+    done
 }
 
 # Download and extract bootloader from latest-boot release
@@ -257,11 +244,8 @@ download_bootloader()
     dl_dir="${BR2_EXTERNAL_INFIX_PATH}/dl/bootloader"
     mkdir -p "$dl_dir"
 
-    # Convert underscores to dashes for filename pattern matching
-    bootloader_pattern=$(echo "$bootloader" | tr '_' '-')
-
     # Find or download bootloader tarball
-    tarball=$(ls "$dl_dir"/${bootloader_pattern}*.tar.gz 2>/dev/null | head -n1)
+    tarball=$(ls "$dl_dir"/${bootloader}*.tar.gz 2>/dev/null | head -n1)
 
     if [ -z "$tarball" ] || [ -n "$FORCE_DOWNLOAD" ]; then
         if [ -n "$FORCE_DOWNLOAD" ] && [ -n "$tarball" ]; then
@@ -273,12 +257,12 @@ download_bootloader()
 
         if ! gh release download latest-boot \
              --repo kernelkit/infix \
-             --pattern "*${bootloader_pattern}*.tar.gz" \
+             --pattern "*${bootloader}*.tar.gz" \
              --dir "$dl_dir"; then
             die "Failed downloading bootloader from latest-boot release. Check gh authentication and network connectivity."
         fi
 
-        tarball=$(ls "$dl_dir"/${bootloader_pattern}*.tar.gz 2>/dev/null | head -n1)
+        tarball=$(ls "$dl_dir"/${bootloader}*.tar.gz 2>/dev/null | head -n1)
         [ -n "$tarball" ] || die "Downloaded tarball not found in $dl_dir"
     else
         log "Using cached bootloader: $(basename "$tarball")"
@@ -401,7 +385,7 @@ filter_bootonly_genimage()
     '
 }
 
-while getopts "hldfoBb:r:t:" opt; do
+while getopts "hldfnoBb:r:t:" opt; do
     case $opt in
         b)
 	    BOOT_DIR="$OPTARG"
@@ -426,6 +410,9 @@ while getopts "hldfoBb:r:t:" opt; do
 	    list_boards
 	    exit 0
 	    ;;
+	n)
+	    LIST_BOOTLOADERS=1
+	    ;;
 	o)
 	    OVERRIDE=1
 	    ;;
@@ -447,6 +434,11 @@ shift $((OPTIND - 1))
 if ! validate_board "$1"; then
     usage
     exit 1
+fi
+
+if [ -n "$LIST_BOOTLOADERS" ]; then
+    list_bootloaders "$BOARD"
+    exit 0
 fi
 
 # Validate and set default target

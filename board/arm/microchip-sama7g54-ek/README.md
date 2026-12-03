@@ -23,7 +23,7 @@ both Infix and the bootloader from source.
 
 1. Build the bootloader
 
-        make O=x-boot-sama7g54 sama7g54_ek_sd_boot_defconfig
+        make O=x-boot-sama7g54 microchip-sama7g54-ek-sd-boot_defconfig
         make O=x-boot-sama7g54
 
 2. Build Infix
@@ -39,7 +39,7 @@ both Infix and the bootloader from source.
 
 1. Build the bootloader
 
-        make O=x-boot-sama7g54-emmc sama7g54_ek_emmc_boot_defconfig
+        make O=x-boot-sama7g54-emmc microchip-sama7g54-ek-emmc-boot_defconfig
         make O=x-boot-sama7g54-emmc
 
 2. Build Infix (same as above, skip if already built)

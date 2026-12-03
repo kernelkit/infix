@@ -56,7 +56,7 @@ Prepare these files on a host reachable from the Vero:
 1. **Infix Vero image:**
    - [infix-vero-w-emmc.img][1] (Complete system image)
 2. **eMMC bootloader** (extracted from):
-   - [bpi-r3-emmc-boot-2025.01-latest.tar.gz][2]
+   - [bananapi-bpi-r3-emmc-boot-2025.01-latest.tar.gz][2]
    - Extract `u-boot.bin` from the tarball to your TFTP server
 
 ## Installing Infix
@@ -208,4 +208,4 @@ Reboot after step 1 so the new base address takes effect.
 
 [vero-openwrt]: https://openwrt.org/toh/acer/predator_vero_w6m
 [1]: https://github.com/kernelkit/infix/releases/download/latest-boot/infix-vero-w-emmc.img
-[2]: https://github.com/kernelkit/infix/releases/download/latest-boot/bpi-r3-emmc-boot-2025.01-latest.tar.gz
+[2]: https://github.com/kernelkit/infix/releases/download/latest-boot/bananapi-bpi-r3-emmc-boot-2025.01-latest.tar.gz
