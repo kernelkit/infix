@@ -45,10 +45,26 @@ update_read_prerelease() {
     [ "$val" = true ] && printf 'true' || printf 'false'
 }
 
+# Rank a release above its own pre-releases for sort -V, which on its own
+# puts v26.11.0 before v26.11.0-rc5.  A version without an -alpha, -beta or
+# -rc suffix gets "-z" after its base: v26.11.0 -> v26.11.0-z, and a dev
+# build after it, v26.11.0-5-gabc -> v26.11.0-z-5-gabc.  Plain sort -V, no
+# GNU '~' tricks, so it works with BusyBox too.
+version_key() {
+    case "$1" in
+    *-rc*|*-alpha*|*-beta*) printf '%s' "$1" ;;
+    *-*) printf '%s-z-%s' "${1%%-*}" "${1#*-}" ;;
+    *)   printf '%s-z' "$1" ;;
+    esac
+}
+
 # Is $1 strictly newer than $2?
 newer() {
     [ "$1" = "$2" ] && return 1
-    [ "$(printf '%s\n%s' "$1" "$2" | sort -V | tail -1)" = "$1" ]
+    a=$(version_key "$1")
+    b=$(version_key "$2")
+    [ "$a" = "$b" ] && return 1
+    [ "$(printf '%s\n%s' "$a" "$b" | sort -V | tail -1)" = "$a" ]
 }
 
 # Gather running and latest version info.
