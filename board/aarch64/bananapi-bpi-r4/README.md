@@ -234,7 +234,7 @@ eMMC storage.
 Place these files on a FAT32-formatted USB drive:
 
 1. **Infix eMMC image:** [infix-bpi-r4-emmc.img][3]
-2. **eMMC bootloader** (from): [bpi-r4-emmc-boot-2026.01-latest.tar.gz][4]
+2. **eMMC bootloader** (from): [bananapi-bpi-r4-emmc-boot-2026.01-latest.tar.gz][4]
    - Extract `bl2.img` from the tarball to your USB drive
 3. **Intermediate NAND bootloader** from Frank-W's U-Boot (for BPI-R4, SPI NAND):
    - [bpi-r4_spim-nand_bl2.img][13] — BL2 first-stage loader
@@ -450,8 +450,8 @@ matching device tree:
 
 ```bash
 # Build bootloaders for SD and eMMC
-make O=x-bpi-r4-sd-boot bpi_r4_sd_boot_defconfig && make O=x-bpi-r4-sd-boot
-make O=x-bpi-r4-emmc-boot bpi_r4_emmc_boot_defconfig && make O=x-bpi-r4-emmc-boot
+make O=x-bpi-r4-sd-boot bananapi-bpi-r4-sd-boot_defconfig && make O=x-bpi-r4-sd-boot
+make O=x-bpi-r4-emmc-boot bananapi-bpi-r4-emmc-boot_defconfig && make O=x-bpi-r4-emmc-boot
 
 # Build main system
 make O=x-aarch64 aarch64_defconfig && make O=x-aarch64
@@ -470,7 +470,7 @@ the latest release.
 [1]: https://www.kernelkit.org/infix/latest/
 [2]: https://github.com/kernelkit/infix/releases/download/latest-boot/infix-bpi-r4-sdcard.img
 [3]: https://github.com/kernelkit/infix/releases/download/latest-boot/infix-bpi-r4-emmc.img
-[4]: https://github.com/kernelkit/infix/releases/download/latest-boot/bpi-r4-emmc-boot-2026.01-latest.tar.gz
+[4]: https://github.com/kernelkit/infix/releases/download/latest-boot/bananapi-bpi-r4-emmc-boot-2026.01-latest.tar.gz
 [7]: https://docs.banana-pi.org/en/BPI-R4/BananaPi_BPI-R4
 [8]: https://forum.banana-pi.org/
 [9]: https://wiki.fw-web.de/doku.php?id=en:bpi-r4:start

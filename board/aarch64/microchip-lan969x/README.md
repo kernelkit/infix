@@ -8,7 +8,7 @@ Files shared by the boards built on the LAN969x switch family:
 | [Novarq Tactical 1000](../novarq-tactical-1000) | `BR2_PACKAGE_NOVARQ_TACTICAL_1000` |
 
 `uboot/` holds the U-Boot config fragment and environment used by the
-`*_boot_defconfig` of each board.  Kernel device tree and configuration
+bootloader defconfig, `boot/defconfig`, of each board.  Kernel device tree and configuration
 fixups stay with each board, see its `dts/` directory and `.mk` file.
 
 A new Laguna board should select `BR2_PACKAGE_SYMREG` in its `Config.in`

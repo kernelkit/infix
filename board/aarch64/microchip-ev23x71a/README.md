@@ -109,7 +109,7 @@ Infix keeps its own U-Boot from Microchip's tree, which carries the LAN969x
 support, together with Microchip's Trusted Firmware:
 
 ```bash
-make laguna_boot_defconfig
+make microchip-ev23x71a-boot_defconfig
 make
 ```
 
@@ -148,7 +148,7 @@ The bootloader and the Linux image are separate builds, combined into one
 eMMC image with `mkimage.sh`:
 
 ```bash
-make laguna_boot_defconfig O=x-boot-laguna && make O=x-boot-laguna
+make microchip-ev23x71a-boot_defconfig O=x-boot-laguna && make O=x-boot-laguna
 make aarch64_defconfig && make
 utils/mkimage.sh -b x-boot-laguna -r output -t emmc microchip-ev23x71a
 ```

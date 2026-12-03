@@ -25,7 +25,7 @@ the bootloader from source.
 
 1. Build the bootloader
 
-        make O=x-boot-bpi-m1 bpi_m1_boot_defconfig
+        make O=x-boot-bpi-m1 bananapi-bpi-m1-boot_defconfig
         make O=x-boot-bpi-m1
 
 2. Build Infix

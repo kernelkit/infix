@@ -104,7 +104,7 @@ Download and place these files on a FAT32-formatted USB drive:
 1. **Infix eMMC image:**
    - [infix-bpi-r3-emmc.img][3] (Complete system image)
 2. **eMMC bootloader** (extracted from):
-   - [bpi-r3-emmc-boot-2025.01-latest.tar.gz][4]
+   - [bananapi-bpi-r3-emmc-boot-2025.01-latest.tar.gz][4]
    - Extract `bl2.img` from the tarball to your USB drive
 3. **Intermediate NAND bootloader** (BPI-R3 only, from Frank-W's U-Boot):
    - [bpi-r3_spim-nand_bl2.img][5] (BL2 loader)
@@ -307,8 +307,8 @@ SD card and eMMC images locally:
 
 ```bash
 # Build bootloaders for both SD and eMMC
-make x-bpi-r3-sd-boot
-make x-bpi-r3-emmc-boot
+make bananapi-bpi-r3-sd-boot
+make bananapi-bpi-r3-emmc-boot
 
 # Build main system
 make aarch64
@@ -324,7 +324,7 @@ make aarch64
 [1]: https://www.kernelkit.org/infix/latest/
 [2]: https://github.com/kernelkit/infix/releases/download/latest-boot/infix-bpi-r3-sdcard.img
 [3]: https://github.com/kernelkit/infix/releases/download/latest-boot/infix-bpi-r3-emmc.img
-[4]: https://github.com/kernelkit/infix/releases/download/latest-boot/bpi-r3-emmc-boot-2025.01-latest.tar.gz
+[4]: https://github.com/kernelkit/infix/releases/download/latest-boot/bananapi-bpi-r3-emmc-boot-2025.01-latest.tar.gz
 [5]: https://github.com/frank-w/u-boot/releases/download/CI-BUILD-2025-10-bpi-2025.10-2025-10-13_1032/bpi-r3_spim-nand_bl2.img
 [6]: https://github.com/frank-w/u-boot/releases/download/CI-BUILD-2025-10-bpi-2025.10-2025-10-13_1032/bpi-r3_spim-nand_fip.bin
 [7]: https://wiki.banana-pi.org/Banana_Pi_BPI-R3

@@ -67,7 +67,7 @@ Full table and persistent defaults in Novarq's [boot modes][6] document.
 Currently board-specific:
 
 ```bash
-make tactical_boot_defconfig O=x-boot-tactical && make O=x-boot-tactical
+make novarq-tactical-1000-boot_defconfig O=x-boot-tactical && make O=x-boot-tactical
 ```
 
 Install to `fip` and leave the vendor FIP in `fip.bak`.  BL1 falls back to
@@ -93,7 +93,7 @@ The bootloader and the Linux image are separate builds, combined into one
 eMMC image with `mkimage.sh`:
 
 ```bash
-make tactical_boot_defconfig O=x-boot-tactical && make O=x-boot-tactical
+make novarq-tactical-1000-boot_defconfig O=x-boot-tactical && make O=x-boot-tactical
 make aarch64_defconfig && make
 utils/mkimage.sh -b x-boot-tactical -r output -t emmc novarq-tactical-1000
 ```

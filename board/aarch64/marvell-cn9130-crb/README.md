@@ -9,7 +9,7 @@ Build the bootloader from the supplied `defconfig`. It might be useful
 to build in a separate output directory if you want to build Infix
 from the same working tree later:
 
-    make O=$(pwd)/x-cn9130-boot cn9130_crb_boot_defconfig
+    make O=$(pwd)/x-cn9130-boot marvell-cn9130-crb-boot_defconfig
     cd x-cn9130-boot
 	make
 

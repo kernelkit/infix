@@ -7,35 +7,41 @@ on:
         description: 'Branch to build from'
         default: 'main'
         type: string
+      publish:
+        description: 'Upload the result to the latest-boot release'
+        default: false
+        type: boolean
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build ${{ matrix.defconfig }}
+  list:
+    name: List Bootloaders
     runs-on: ubuntu-latest
+    outputs:
+      bootloaders: ${{ steps.list.outputs.bootloaders }}
+    steps:
+      - name: Checkout infix repo
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.branch || github.ref }}
+
+      - name: List bootloaders
+        id: list
+        run: |
+          bootloaders=$(make -s list-bootloaders | jq -Rnc '[inputs]')
+          echo "bootloaders=${bootloaders}" >> $GITHUB_OUTPUT
+          echo "Bootloaders: ${bootloaders}"
+
+  build:
+    name: Build ${{ matrix.bootloader }}
+    needs: list
+    runs-on: [ self-hosted, latest ]
     strategy:
       fail-fast: false
       matrix:
-        defconfig:
-          - aarch64_qemu_boot
-          - bpi_m1_boot
-          - bpi_r2_pro_boot
-          - bpi_r3_sd_boot
-          - bpi_r3_emmc_boot
-          - bpi_r4_sd_boot
-          - bpi_r4_emmc_boot
-          - bpi_r64_sd_boot
-          - bpi_r64_emmc_boot
-          - cn9130_crb_boot
-          - fireant_boot
-          - nanopi_r2s_boot
-          - rpi2_boot
-          - rpi64_boot
-          - sama7g54_ek_emmc_boot
-          - sama7g54_ek_sd_boot
-          - tactical_boot
+        bootloader: ${{ fromJSON(needs.list.outputs.bootloaders) }}
     env:
       MAKEFLAGS: -j5
     steps:
@@ -54,41 +60,39 @@ jobs:
           fetch-depth: 0
           submodules: recursive
 
+      - uses: kernelkit/actions/cache-restore@v1
+        with:
+          target: ${{ matrix.bootloader }}
+          dl-prefix: dl-boot
+          ccache-prefix: ccache-boot
+
+      - name: Configure ${{ matrix.bootloader }}
+        run: |
+          make ${{ matrix.bootloader }}_defconfig apply-mirror
+
       - name: Set Build Variables
         id: vars
         run: |
-          defconfig=${{ matrix.defconfig }}
-          version=$(awk -F'"' '/BR2_TARGET_UBOOT_CUSTOM_VERSION_VALUE=/ {print $2}' configs/${defconfig}_defconfig)
+          bootloader=${{ matrix.bootloader }}
+          version=$(awk -F'"' '/BR2_TARGET_UBOOT_CUSTOM_VERSION_VALUE=/ {print $2}' output/.config)
           version=${version:-git}
-          filename=$(echo "${defconfig}" | tr '_' '-')
 
           # TODO: Replace hardcoded rev with actual revision stepping
           rev="latest"
 
-          archive="${filename}-${version}-${rev}.tar.gz"
-          dirname="${filename}-${version}-${rev}"
+          archive="${bootloader}-${version}-${rev}.tar.gz"
+          dirname="${bootloader}-${version}-${rev}"
 
-          echo "defconfig=${defconfig}" >> $GITHUB_OUTPUT
           echo "version=${version}"     >> $GITHUB_OUTPUT
           echo "rev=${rev}"             >> $GITHUB_OUTPUT
           echo "archive=${archive}"     >> $GITHUB_OUTPUT
           echo "dirname=${dirname}"     >> $GITHUB_OUTPUT
 
-          echo "Building ${defconfig}_defconfig, version ${version}-${rev}, artifact ${archive} ..."
+          echo "Building ${bootloader}, version ${version}-${rev}, artifact ${archive} ..."
 
-      - uses: kernelkit/actions/cache-restore@v1
-        with:
-          target: ${{ matrix.defconfig }}
-          dl-prefix: dl-boot
-          ccache-prefix: ccache-boot
-
-      - name: Configure ${{ matrix.defconfig }}_defconfig
+      - name: Build ${{ matrix.bootloader }}
         run: |
-          make ${{ matrix.defconfig }}_defconfig apply-mirror
-
-      - name: Build ${{ matrix.defconfig }}_defconfig
-        run: |
-          echo "Building ${{ matrix.defconfig }}_defconfig ..."
+          echo "Building ${{ matrix.bootloader }} ..."
           make -j$((`getconf _NPROCESSORS_ONLN` / 2 + 2))
 
       - name: Resulting size of build
@@ -96,7 +100,7 @@ jobs:
           printf "Size of output/images/: "
           ls -l output/images/
 
-      - name: Prepare ${{ matrix.defconfig }} Artifact
+      - name: Prepare ${{ matrix.bootloader }} Artifact
         run: |
           cd output/
           mv images ${{ steps.vars.outputs.dirname }}
@@ -105,10 +109,11 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           path: output/${{ steps.vars.outputs.archive }}
-          name: artifact-${{ matrix.defconfig }}
+          name: artifact-${{ matrix.bootloader }}
 
   publish:
     name: Upload Bootloader Artifacts
+    if: ${{ inputs.publish }}
     runs-on: ubuntu-latest
     needs: build
     permissions:
