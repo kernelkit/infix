@@ -2801,9 +2801,10 @@ that must stay on one version for years.</p>
 <code>v26.08.0-rc1</code>.  They exist to flush out issues before the final tag
 and are not intended for production.</p>
 <p>A series starts on <code>main</code> and is tagged <code>vYY.MM.0</code>.  Every patch release
-in that series is made on the branch <code>vYY.MM.x</code>, e.g., <code>v26.08.x</code>.  The
-branch is never rebased and never gains features -- it only moves
-forward, one patch release at a time.</p>
+in that series is made on the branch <code>vYY.MM.x</code>, e.g., <code>v26.08.x</code>, which
+is created when <code>vYY.MM.0</code> is released.  The branch is never rebased and
+never gains features -- it only moves forward, one patch release at a
+time.</p>
 <h2 id="the-foundation-kernel-buildroot-lts">The Foundation: Kernel &amp; Buildroot LTS<a class="headerlink" href="#the-foundation-kernel-buildroot-lts" title="Permanent link">¶</a></h2>
 <p>Every release builds on a Linux kernel LTS series and a Buildroot LTS
 series, e.g., Linux 6.18.y and Buildroot 2025.02.x.  Both upstream

@@ -3699,7 +3699,7 @@ impact and should be done as soon as a patch release of the LTS Linux
 kernel is available.</p>
 <h4 id="repo-locally-cloned-already_1">Repo locally cloned already<a class="headerlink" href="#repo-locally-cloned-already_1" title="Permanent link">¶</a></h4>
 <ul>
-<li>./utils/kernel-upgrade.sh /path/to/linux/tree</li>
+<li>./utils/kernel-upgrade.sh /path/to/linux/tree [base-branch]</li>
 <li>Update Changelog</li>
 <li>push and create a pull request</li>
 </ul>
@@ -3708,6 +3708,10 @@ kernel is available.</p>
 <p>Remember to set the pull request label to <code>ci:main</code> to ensure full CI
 coverage.</p>
 </div>
+<p>The kernel series is read from the defconfigs on the base branch, which
+defaults to <code>main</code>.  A nightly workflow runs the same script for <code>main</code>
+and for the two newest <code>vYY.MM.x</code> release branches, and opens a pull
+request against each when kernel.org has a newer patch level.</p>
 <h2 id="testing">Testing<a class="headerlink" href="#testing" title="Permanent link">¶</a></h2>
 <p>Manual testing can be done using Qemu by calling <kbd>make run</kbd>,
 see also <a href="../virtual/">Infix in Virtual Environments</a>, or on a physical
