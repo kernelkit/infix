@@ -13,7 +13,7 @@ func TestLoadAndGet(t *testing.T) {
 	product := filepath.Join(dir, "product.json")
 	os.WriteFile(system, []byte(`{
 		"@driver=sparx5-switch": {"qos-offload": ["classification"], "sched-supported-list-max": 10000},
-		"@driver=mv88e6085": {"qos-pcp-encoded": true}
+		"@driver=mv88e6085": {"qos-ets-table": true}
 	}`), 0o644)
 	os.WriteFile(product, []byte(`{
 		"@driver=sparx5-switch": {"qos-offload": ["classification", "time-aware-shaper"], "sched-supported-list-max": 3000},
@@ -35,7 +35,7 @@ func TestLoadAndGet(t *testing.T) {
 	if got := q.For("e3", "mv88e6085").Strings("qos-offload"); got != nil {
 		t.Fatalf("unset list quirk should be nil, got %v", got)
 	}
-	if got := q.For("e3", "").Get("qos-pcp-encoded"); got != nil {
+	if got := q.For("e3", "").Get("qos-ets-table"); got != nil {
 		t.Fatalf("no driver should match no driver entry, got %s", got)
 	}
 }
