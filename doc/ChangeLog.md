@@ -39,6 +39,11 @@ All notable changes to the project are documented in this file.
   - Banana Pi BPI-R2 Pro: the CPU now runs at up to 2 GHz
   - NanoPi R2S Plus: support for eMMC, locking of both USB ports, and
     the optional RTL8822CS Wi-Fi module
+  - The factory configuration of the Banana Pi, NanoPi R2S, Raspberry Pi
+    and Acer Connect Vero W boards now builds on the system defaults,
+    and only adds their interfaces, hardware and router services.  Their
+    NETCONF server and keystore settings are now the same as on all
+    other systems
 - CLI changes:
   - Numeric settings now accept SI and IEC unit suffixes, e.g., `set rate
     200M`, for more information, see [CLI Configure Context][cli-numbers]
