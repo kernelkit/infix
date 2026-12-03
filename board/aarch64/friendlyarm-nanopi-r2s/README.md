@@ -80,7 +80,7 @@ How to Build
 ------------
 
 ```
-$ make O=x-boot nanopi_r2s_boot_defconfig
+$ make O=x-boot friendlyarm-nanopi-r2s-boot_defconfig
 $ make O=x-boot
 $ make aarch64_defconfig
 $ make

@@ -11,7 +11,7 @@ How to Build
 ------------
 
 ```
-$ make O=x-boot visionfive2_boot_defconfig
+$ make O=x-boot starfive-visionfive2-boot_defconfig
 $ make O=x-boot
 $ make riscv64_defconfig
 $ make

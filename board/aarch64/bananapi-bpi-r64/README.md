@@ -179,10 +179,10 @@ On MT7622, MSDC0 (mmc0) is the 8-bit eMMC controller and MSDC1 (mmc1) is the
 
 ```sh
 # Bootloader only (SD)
-make O=x-boot-bpir64-sd bpi_r64_sd_boot_defconfig && make O=x-boot-bpir64-sd
+make O=x-boot-bpir64-sd bananapi-bpi-r64-sd-boot_defconfig && make O=x-boot-bpir64-sd
 
 # Bootloader only (eMMC)
-make O=x-boot-bpir64-emmc bpi_r64_emmc_boot_defconfig && make O=x-boot-bpir64-emmc
+make O=x-boot-bpir64-emmc bananapi-bpi-r64-emmc-boot_defconfig && make O=x-boot-bpir64-emmc
 
 # Compose SD image (pass the Infix rootfs output directory)
 utils/mkimage.sh -b x-boot-bpir64-sd -r x-aarch64/images bananapi-bpi-r64

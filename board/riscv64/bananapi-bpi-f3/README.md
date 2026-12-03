@@ -15,7 +15,7 @@ How to Build
 ------------
 
 ```
-$ make O=x-boot bpi_f3_boot_defconfig
+$ make O=x-boot bananapi-bpi-f3-boot_defconfig
 $ make O=x-boot
 $ make riscv64_defconfig
 $ make
