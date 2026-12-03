@@ -3,24 +3,27 @@
 # Automated kernel upgrade test script for stable kernels
 # Run from the infix directory and specify the path to the linux kernel tree
 #
-# Usage: ./utils/kernel-upgrade.sh <path-to-linux-dir>
+# Usage: ./utils/kernel-upgrade.sh <path-to-linux-dir> [base-branch] [branch-name]
+#
+# The kernel series, e.g. 6.18, is read from the defconfigs on the base
+# branch, which is main or a release branch like v26.08.x.
 #
 
 set -e -o pipefail
 
 # Parse arguments
-if [ $# -lt 2 ] || [ $# -gt 3 ]; then
-    echo "Usage: $0 <path-to-linux-dir> <MAJOR> [branch-name]"
+if [ $# -lt 1 ] || [ $# -gt 3 ]; then
+    echo "Usage: $0 <path-to-linux-dir> [base-branch] [branch-name]"
     exit 1
 fi
 
 LINUX_DIR="$1"
-MAJOR="$2"
+BASE_BRANCH="${2:-main}"
 INFIX_BRANCH="${3:-kernel-upgrade}"
 
 # Configuration
-INFIX_DIR="$(dirname "$(dirname "$(readlink -f "$0")")")"
-LINUX_BRANCH="kkit-linux-$MAJOR.y"
+SCRIPT_DIR="$(dirname "$(readlink -f "$0")")"
+INFIX_DIR="$(git rev-parse --show-toplevel)"
 UPSTREAM_REMOTE="upstream"
 UPSTREAM_URL="https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git"
 KKIT_REMOTE="origin"
@@ -31,8 +34,6 @@ if [ "${CI:-false}" = "true" ]; then
 else
     KKIT_URL="git@github.com:kernelkit/linux.git"
 fi
-
-KERNEL_VERSION_PATTERN="$MAJOR"
 
 # Colors for output
 RED='\033[0;31m'
@@ -81,8 +82,8 @@ check_directories() {
         exit 1
     fi
 
-    if [ ! -f "$INFIX_DIR/utils/kernel-refresh.sh" ]; then
-        log_error "Kernel refresh script not found at $INFIX_DIR/utils/kernel-refresh.sh"
+    if [ ! -f "$SCRIPT_DIR/kernel-refresh.sh" ]; then
+        log_error "Kernel refresh script not found at $SCRIPT_DIR/kernel-refresh.sh"
         exit 1
     fi
 }
@@ -140,10 +141,10 @@ rebase_kernel() {
     log_info "Rebasing on new kernel release..."
 
     # Find the latest tag from upstream matching requested major
-    LATEST_TAG=$(git -C "$LINUX_DIR" tag -l "v${KERNEL_VERSION_PATTERN}.*" | sort -V | tail -n1)
+    LATEST_TAG=$(git -C "$LINUX_DIR" tag -l "v${SERIES}.*" | sort -V | tail -n1)
 
     if [ -z "$LATEST_TAG" ]; then
-        log_error "No tags found matching v${KERNEL_VERSION_PATTERN}.*"
+        log_error "No tags found matching v${SERIES}.*"
         exit 1
     fi
 
@@ -159,18 +160,18 @@ rebase_kernel() {
     fi
 }
 
-# Update infix and run kernel refresh
-update_infix() {
+# Create the infix branch and find out which kernel series it tracks
+prepare_infix() {
     log_info "Processing infix tree..."
 
     # Fetch latest changes
     log_info "Fetching latest changes..."
     git fetch origin
 
-    # Update main branch
-    log_info "Updating main branch..."
-    git checkout main
-    git pull origin main
+    # Update base branch
+    log_info "Updating $BASE_BRANCH branch..."
+    git checkout "$BASE_BRANCH"
+    git pull origin "$BASE_BRANCH"
 
     # Check if branch exists and remove it
     if git show-ref --verify --quiet "refs/heads/$INFIX_BRANCH"; then
@@ -178,8 +179,8 @@ update_infix() {
         git branch -D "$INFIX_BRANCH"
     fi
 
-    # Create fresh branch from main
-    log_info "Creating fresh $INFIX_BRANCH from main..."
+    # Create fresh branch from base
+    log_info "Creating fresh $INFIX_BRANCH from $BASE_BRANCH..."
     git checkout -b "$INFIX_BRANCH"
 
     # Get old kernel version from defconfig
@@ -192,6 +193,13 @@ update_infix() {
 
     log_info "Old kernel version: $OLD_VERSION"
 
+    SERIES="${OLD_VERSION%.*}"
+    LINUX_BRANCH="kkit-linux-$SERIES.y"
+    log_info "Kernel series: $SERIES"
+}
+
+# Run kernel refresh and commit the result
+update_infix() {
     # Get new kernel version from linux tree
     NEW_VERSION=$(cd "$LINUX_DIR" && git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
 
@@ -213,9 +221,9 @@ update_infix() {
     PATCH_DIR="$INFIX_DIR/patches/linux/$NEW_VERSION"
     DEFCONFIG_DIR="$INFIX_DIR/configs"
 
-    log_info "bash utils/kernel-refresh.sh -k \"$KERNEL_PATH\" -o \"$OLD_VERSION\" -t \"v$NEW_VERSION\" -p \"$PATCH_DIR\" -d \"$DEFCONFIG_DIR\""
+    log_info "bash $SCRIPT_DIR/kernel-refresh.sh -k \"$KERNEL_PATH\" -o \"$OLD_VERSION\" -t \"v$NEW_VERSION\" -p \"$PATCH_DIR\" -d \"$DEFCONFIG_DIR\""
     log_info "Running kernel refresh script..."
-    if bash utils/kernel-refresh.sh -k "$KERNEL_PATH" -o "$OLD_VERSION" -t "v$NEW_VERSION" -p "$PATCH_DIR" -d "$DEFCONFIG_DIR"; then
+    if bash "$SCRIPT_DIR/kernel-refresh.sh" -k "$KERNEL_PATH" -o "$OLD_VERSION" -t "v$NEW_VERSION" -p "$PATCH_DIR" -d "$DEFCONFIG_DIR"; then
         log_info "Kernel refresh completed successfully"
     else
         log_error "Kernel refresh failed"
@@ -236,6 +244,42 @@ update_infix() {
     fi
 }
 
+# Open an UNRELEASED section for the release following the latest one,
+# the next patch release on a release branch, else the next month
+add_unreleased_section() {
+    local LAST NEXT YY MM PATCH
+
+    LAST=$(echo "$1" | sed -n 's/^\[\(v[0-9]\+\.[0-9]\+\.[0-9]\+\)\].*/\1/p')
+    if [ -z "$LAST" ]; then
+        log_error "Could not parse the latest release from ChangeLog.md: $1"
+        exit 1
+    fi
+
+    IFS=. read -r YY MM PATCH <<< "${LAST#v}"
+    if [[ "$BASE_BRANCH" =~ ^v[0-9]+\.[0-9]+\.x$ ]]; then
+        NEXT=$(printf 'v%s.%s.%d' "$YY" "$MM" $((PATCH + 1)))
+    elif [ "$MM" = "12" ]; then
+        NEXT=$(printf 'v%d.01.0' $((YY + 1)))
+    else
+        NEXT=$(printf 'v%s.%02d.0' "$YY" $((10#$MM + 1)))
+    fi
+
+    log_info "No UNRELEASED section in ChangeLog.md, adding one for $NEXT"
+    awk -v next_ver="$NEXT" '
+        /^\[v[0-9]/ && !done {
+            print "[" next_ver "][UNRELEASED]"
+            print "-------------------------"
+            print ""
+            print "### Changes"
+            print ""
+            print ""
+            done=1
+        }
+        {print}
+    ' doc/ChangeLog.md > doc/ChangeLog.md.tmp && mv doc/ChangeLog.md.tmp doc/ChangeLog.md
+    sed -i "s|^\(\[UNRELEASED\]: .*/compare/\).*\.\.\.HEAD|\1$LAST...HEAD|" doc/ChangeLog.md
+}
+
 # Update ChangeLog.md with new kernel version
 update_changelog() {
     local NEW_VERSION="$1"
@@ -249,8 +293,7 @@ update_changelog() {
     # Check if the latest release is UNRELEASED (first release header in file)
     FIRST_RELEASE=$(grep -m1 "^\[v" doc/ChangeLog.md)
     if ! echo "$FIRST_RELEASE" | grep -q "\[UNRELEASED\]"; then
-        log_warn "No UNRELEASED section found in ChangeLog.md, skipping changelog update"
-        return 0
+        add_unreleased_section "$FIRST_RELEASE"
     fi
 
     # Extract just the UNRELEASED section (from start until next version header)
@@ -337,6 +380,7 @@ main() {
 
     check_clean_working_tree
     check_directories
+    prepare_infix
     setup_linux_remotes
     update_linux_kernel
     rebase_kernel

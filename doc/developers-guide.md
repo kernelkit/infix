@@ -588,7 +588,7 @@ kernel is available.
 
 #### Repo locally cloned already
 
-- ./utils/kernel-upgrade.sh /path/to/linux/tree
+- ./utils/kernel-upgrade.sh /path/to/linux/tree [base-branch]
 - Update Changelog
 - push and create a pull request
 
@@ -596,6 +596,10 @@ kernel is available.
 > Remember to set the pull request label to `ci:main` to ensure full CI
 > coverage.
 
+The kernel series is read from the defconfigs on the base branch, which
+defaults to `main`.  A nightly workflow runs the same script for `main`
+and for the two newest `vYY.MM.x` release branches, and opens a pull
+request against each when kernel.org has a newer patch level.
 
 
 Testing

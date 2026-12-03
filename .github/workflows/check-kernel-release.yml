@@ -1,4 +1,4 @@
-name: Check Kernel 6.18 Release
+name: Check Kernel Release
 
 on:
   schedule:
@@ -8,19 +8,51 @@ on:
 permissions:
   contents: read
 
+env:
+  # Number of vYY.MM.x release branches to keep updated, newest first
+  MAINTAINED_RELEASES: 2
+
 jobs:
-  check-kernel:
+  targets:
     if: github.repository == 'kernelkit/infix'
     runs-on: ubuntu-latest
+    outputs:
+      branches: ${{ steps.find.outputs.branches }}
+
+    steps:
+      - name: Find main and the latest release branches
+        id: find
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -e -o pipefail
+          RELEASES=$(git ls-remote --heads "$REPO_URL" 'v*.x' \
+                       | sed -n 's|.*refs/heads/\(v[0-9]\+\.[0-9]\+\.x\)$|\1|p' \
+                       | sort -rV | head -n "$MAINTAINED_RELEASES")
+
+          BRANCHES=$(printf '%s\n' main $RELEASES | jq -R . | jq -sc .)
+          echo "branches=$BRANCHES" >> $GITHUB_OUTPUT
+          echo "Branches to check: $BRANCHES"
+
+  check-kernel:
+    needs: targets
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      # Branches on the same kernel series share one kkit-linux branch
+      max-parallel: 1
+      matrix:
+        branch: ${{ fromJSON(needs.targets.outputs.branches) }}
 
     steps:
       - name: Check out infix repository
         uses: actions/checkout@v7
         with:
+          ref: ${{ matrix.branch }}
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Fetch kernel.org and check for 6.18 release
+      - name: Fetch kernel.org and check for a new release
         id: check
         run: |
           set -e -o pipefail
@@ -29,33 +61,42 @@ jobs:
             exit 1
           fi
 
-          # Fetch the kernel.org frontpage and extract 6.18 version
-          CURRENT_VERSION=$(curl -s https://www.kernel.org/ | grep -oP '6\.18\.\d+' | head -n1)
-
-          if [ -z "$CURRENT_VERSION" ]; then
-            echo "Failed to fetch kernel version"
-            exit 1
-          fi
-
-          echo "current_version=$CURRENT_VERSION" >> $GITHUB_OUTPUT
-          echo "Current 6.18 kernel version: $CURRENT_VERSION"
-
           # Get the version from infix defconfig
           INFIX_VERSION=$(grep 'BR2_LINUX_KERNEL_CUSTOM_VERSION_VALUE=' configs/aarch64_defconfig | cut -d'"' -f2)
 
+          if [ -z "$INFIX_VERSION" ]; then
+            echo "Failed to read kernel version from configs/aarch64_defconfig"
+            exit 1
+          fi
+
+          SERIES="${INFIX_VERSION%.*}"
           echo "infix_version=$INFIX_VERSION" >> $GITHUB_OUTPUT
-          echo "Infix kernel version: $INFIX_VERSION"
+          echo "Infix kernel version on $BRANCH: $INFIX_VERSION"
+
+          # Latest release in the same series, according to kernel.org
+          RELEASES=$(curl -sf https://www.kernel.org/releases.json)
+          CURRENT_VERSION=$(echo "$RELEASES" | jq -r --arg s "$SERIES." \
+                              '.releases[].version | select(startswith($s))' | sort -V | tail -n1)
+
+          if [ -z "$CURRENT_VERSION" ]; then
+            echo "new_release=false" >> $GITHUB_OUTPUT
+            echo "::warning::kernel.org no longer lists $SERIES, used by $BRANCH"
+            exit 0
+          fi
+
+          echo "current_version=$CURRENT_VERSION" >> $GITHUB_OUTPUT
+          echo "Current $SERIES kernel version: $CURRENT_VERSION"
 
           if [ "$CURRENT_VERSION" != "$INFIX_VERSION" ]; then
             # Check if there's already an open PR for this version
-            PR_EXISTS=$(gh pr list --state open --search "Upgrade to kernel $CURRENT_VERSION in:title" --json number --jq 'length')
+            PR_EXISTS=$(gh pr list --state open --base "$BRANCH" --search "Upgrade to kernel $CURRENT_VERSION in:title" --json number --jq 'length')
 
             if [ "$PR_EXISTS" -gt 0 ]; then
               echo "new_release=false" >> $GITHUB_OUTPUT
-              echo "PR already exists for kernel $CURRENT_VERSION, skipping"
+              echo "PR already exists for kernel $CURRENT_VERSION on $BRANCH, skipping"
             else
               echo "new_release=true" >> $GITHUB_OUTPUT
-              echo "🎉 New 6.18 kernel released: $CURRENT_VERSION (infix version: $INFIX_VERSION)"
+              echo "🎉 New $SERIES kernel released: $CURRENT_VERSION (infix version: $INFIX_VERSION)"
             fi
           else
             echo "new_release=false" >> $GITHUB_OUTPUT
@@ -63,6 +104,7 @@ jobs:
           fi
         env:
           GH_TOKEN: ${{ secrets.KERNEL_UPDATE_TOKEN }}
+          BRANCH: ${{ matrix.branch }}
 
       - name: Generate branch name
         if: steps.check.outputs.new_release == 'true'
@@ -105,9 +147,15 @@ jobs:
         env:
           GIT_TERMINAL_PROMPT: 0
           BRANCH_NAME: ${{ steps.branch.outputs.name }}
+          BASE_BRANCH: ${{ matrix.branch }}
         run: |
           set -e -o pipefail
-          ./utils/kernel-upgrade.sh linux 6.18 "$BRANCH_NAME"
+          # Release branches carry older copies of the scripts
+          mkdir "$RUNNER_TEMP/utils"
+          for f in kernel-upgrade.sh kernel-refresh.sh; do
+            git show "$GITHUB_SHA:utils/$f" > "$RUNNER_TEMP/utils/$f"
+          done
+          bash "$RUNNER_TEMP/utils/kernel-upgrade.sh" linux "$BASE_BRANCH" "$BRANCH_NAME"
 
       - name: Create pull request
         if: steps.check.outputs.new_release == 'true'
@@ -126,9 +174,9 @@ jobs:
               const { data: pr } = await github.rest.pulls.create({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                title: `Upgrade to kernel ${{ steps.check.outputs.current_version }}`,
+                title: `Upgrade to kernel ${{ steps.check.outputs.current_version }}${{ matrix.branch != 'main' && format(' on {0}', matrix.branch) || '' }}`,
                 head: '${{ steps.branch.outputs.name }}',
-                base: 'main',
+                base: '${{ matrix.branch }}',
                 body: `Automated kernel upgrade to version ${{ steps.check.outputs.current_version }}.\n\n**Previous version:** ${{ steps.check.outputs.infix_version }}\n**New version:** ${{ steps.check.outputs.current_version }}\n**Source:** https://www.kernel.org/\n\nThis PR was automatically created by the kernel release monitoring workflow.`
               });
 

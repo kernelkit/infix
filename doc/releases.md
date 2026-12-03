@@ -18,9 +18,10 @@ Release candidates leading up to a release are tagged `-rcN`, e.g.,
 and are not intended for production.
 
 A series starts on `main` and is tagged `vYY.MM.0`.  Every patch release
-in that series is made on the branch `vYY.MM.x`, e.g., `v26.08.x`.  The
-branch is never rebased and never gains features -- it only moves
-forward, one patch release at a time.
+in that series is made on the branch `vYY.MM.x`, e.g., `v26.08.x`, which
+is created when `vYY.MM.0` is released.  The branch is never rebased and
+never gains features -- it only moves forward, one patch release at a
+time.
 
 ## The Foundation: Kernel & Buildroot LTS
 
