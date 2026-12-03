@@ -212,7 +212,9 @@ type schedOpts struct {
 // egress is the traffic class layout a port runs, from its scheduler
 // qdisc and the shapers below it, and what it remarks.  The bands of an
 // ets qdisc count down from the top class, strict ones first; mqprio
-// and taprio number the classes as the model does.
+// and taprio number the classes as the model does.  A port that takes
+// its priority to traffic class table as the ETS object has it there,
+// and a qdisc map that says nothing.
 func egress(p port, qdiscs []qdisc) map[string]any {
 	out := map[string]any{}
 
@@ -228,7 +230,9 @@ func egress(p port, qdiscs []qdisc) map[string]any {
 			table := map[string]any{}
 			for prio := 0; prio < 8; prio++ {
 				tc := prioMap[prio]
-				if sched.Kind == "ets" {
+				if p.ETSTable && len(p.DCB.PrioTC) == 8 {
+					tc = int(p.DCB.PrioTC[prio])
+				} else if sched.Kind == "ets" {
 					tc = num - 1 - tc
 				}
 				table["priority"+strconv.Itoa(prio)] = tc
@@ -246,9 +250,6 @@ func egress(p port, qdiscs []qdisc) map[string]any {
 		case dcbSelectorDSCP:
 			remark["dscp"] = "from-priority"
 		}
-	}
-	if p.PCPEncoded {
-		remark["pcp"] = "from-priority"
 	}
 	if p.Remarks {
 		remark["dscp"] = "from-priority"

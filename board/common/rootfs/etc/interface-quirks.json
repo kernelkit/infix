@@ -19,6 +19,7 @@
     "@driver=pasw-saline": {
 	"comment": "Packet Architects FlexSwitch ports on Saline; strict priority only, shapers and gates per queue",
 	"qos-trust-order": ["pcp", "dscp-pcp"],
+	"qos-class-at-ingress": true,
 	"qos-offload": ["classification", "transmission-selection", "credit-based-shaper", "time-aware-shaper"],
 	"qos-root-qdisc": ["mqprio", "taprio"]
     }

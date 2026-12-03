@@ -24,6 +24,12 @@ module infix-qos {
      profile; the profile list instantiates them once per name.  IEEE
      802.1Q names and types are used where 802.1Q defines the concept.";
 
+  revision 2026-12-05 {
+    description "Describe what a switch that picks the queue at ingress
+                 reports for the traffic class table.";
+    reference "internal";
+  }
+
   revision 2026-10-28 {
     description "Initial revision: the pipeline groupings and the
                  qos-profile list under /system.";
@@ -351,7 +357,13 @@ module infix-qos {
         description "Priority to traffic-class binding.
 
            Node names follow the IEEE 802.1Q-2022 traffic class
-           table.";
+           table.
+
+           Some switches pick the queue where a frame comes in, so a
+           forwarded frame is queued by the table of the port it
+           arrived on.  In the operational datastore the ingress
+           pcp-map and dscp-map of such a port then hold the traffic
+           class, and this table reads one to one.";
         reference "12.6.3, 8.6.6 of IEEE Std 802.1Q-2022";
 
         choice mode {

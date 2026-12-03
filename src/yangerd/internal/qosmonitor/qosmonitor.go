@@ -352,7 +352,7 @@ func (m *Monitor) read(l link) port {
 		m.log.Debug("qosmonitor: tc", "ifname", l.Name, "err", err)
 	}
 	if p.Trust != nil {
-		json.Unmarshal(q.Get("qos-pcp-encoded"), &p.PCPEncoded)
+		json.Unmarshal(q.Get("qos-ets-table"), &p.ETSTable)
 		if p.DCB, err = m.dcb.Tables(l.Name); err != nil {
 			m.log.Debug("qosmonitor: dcb", "ifname", l.Name, "err", err)
 		}
