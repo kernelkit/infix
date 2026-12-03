@@ -31,7 +31,7 @@ Infix and the bootloader from source.
 
 2. Build the bootloader (in separate tree)
 
-        make O=x-boot rpi2_boot_defconfig
+        make O=x-boot raspberrypi-rpi2-boot_defconfig
         make O=x-boot
 
 3. Build Infix (in another tree)

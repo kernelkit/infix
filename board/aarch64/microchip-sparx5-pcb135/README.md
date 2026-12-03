@@ -54,7 +54,7 @@ DBGACK |o o| GND
 
 With the cable in place, build U-Boot with the correct configuration:
 
-    make fireant_boot_defconfig && make
+    make microchip-sparx5-pcb135-boot_defconfig && make
 
 To flash it to the board, connect the cable to `J4` and run:
 

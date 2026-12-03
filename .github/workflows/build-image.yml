@@ -61,88 +61,30 @@ jobs:
 
       - name: Set bootloaders and targets based on board
         run: |
-          arch=
-          targets=
-          bootloader_sdcard=
-          bootloader_emmc=
+          board="${{ inputs.board }}"
 
-          case "${{ inputs.board }}" in
-            raspberrypi-rpi2)
-              arch=arm
-              targets="sdcard"
-              bootloader_sdcard=rpi2-boot
-              ;;
-            raspberrypi-rpi64)
-              arch=aarch64
-              targets="sdcard"
-              bootloader_sdcard=rpi64-boot
-              ;;
-            bananapi-bpi-m1)
-              arch=arm
-              targets="sdcard"
-              bootloader_sdcard=bpi-m1-boot
-              ;;
-            bananapi-bpi-r2-pro)
-              arch=aarch64
-              targets="sdcard"
-              bootloader_sdcard=bpi-r2-pro-boot
-              ;;
-            bananapi-bpi-r3)
-              arch=aarch64
-              targets="sdcard emmc"
-              bootloader_sdcard=bpi-r3-sd-boot
-              bootloader_emmc=bpi-r3-emmc-boot
-              ;;
-            bananapi-bpi-r4)
-              arch=aarch64
-              targets="sdcard emmc"
-              bootloader_sdcard=bpi-r4-sd-boot
-              bootloader_emmc=bpi-r4-emmc-boot
-              ;;
-            bananapi-bpi-r64)
-              arch=aarch64
-              targets="sdcard emmc"
-              bootloader_sdcard=bpi-r64-sd-boot
-              bootloader_emmc=bpi-r64-emmc-boot
-              ;;
-            acer-connect-vero-w6m)
-              arch=aarch64
-              targets="emmc"
-              bootloader_emmc=bpi-r3-emmc-boot
-              ;;
-            friendlyarm-nanopi-r2s)
-              arch=aarch64
-              targets="sdcard"
-              bootloader_sdcard=nanopi-r2s-boot
-              ;;
-            microchip-sama7g54-ek)
-              arch=arm
-              targets="sdcard emmc"
-              bootloader_sdcard=sama7g54-ek-sd-boot
-              bootloader_emmc=sama7g54-ek-emmc-boot
-              ;;
-            *)
-              echo "Error: Unknown board ${{ inputs.board }}"
-              exit 1
-              ;;
-          esac
+          bootloaders=$(./utils/mkimage.sh -n "$board")
+          if [ -z "$bootloaders" ]; then
+            echo "Error: No bootloader found for board $board"
+            exit 1
+          fi
+
+          targets=$(echo "$bootloaders" | cut -d' ' -f1 | xargs)
+
+          dir=$(ls -d board/*/"$board")
+          arch=$(basename "$(dirname "$dir")")
 
           echo "ARCH=$arch" >> $GITHUB_ENV
           echo "TARGETS=$targets" >> $GITHUB_ENV
-          [ -n "$bootloader_sdcard" ] && echo "BOOTLOADER_SDCARD=$bootloader_sdcard" >> $GITHUB_ENV
-          [ -n "$bootloader_emmc" ] && echo "BOOTLOADER_EMMC=$bootloader_emmc" >> $GITHUB_ENV
 
-          echo "Arch: $arch for board: ${{ inputs.board }}"
-          echo "Targets: $targets"
-          [ -n "$bootloader_sdcard" ] && echo "SD bootloader: $bootloader_sdcard"
-          [ -n "$bootloader_emmc" ] && echo "eMMC bootloader: $bootloader_emmc"
+          echo "Arch: $arch for board: $board"
+          echo "Bootloaders:"
+          echo "$bootloaders"
 
       - name: Download bootloader artifacts
         run: |
-          for target in $TARGETS; do
-            upper=$(printf '%s' "$target" | tr '[:lower:]' '[:upper:]')
-            bootloader_var="BOOTLOADER_${upper}"
-            bootloader="${!bootloader_var}"
+          bootloaders=$(./utils/mkimage.sh -n "${{ inputs.board }}")
+          while read -r target bootloader; do
             temp_dir="temp_bootloader_${target}"
             out_dir="output_${target}/images"
 
@@ -154,7 +96,7 @@ jobs:
 
             echo "${target} bootloader files:"
             ls -la "$out_dir/"
-          done
+          done <<< "$bootloaders"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -265,13 +207,7 @@ jobs:
           **Infix Source:** Latest workflow run on main
 
           ## Bootloaders
-          $(for target in $TARGETS; do
-              case "$target" in
-                sdcard) bootloader="$BOOTLOADER_SDCARD" ;;
-                emmc) bootloader="$BOOTLOADER_EMMC" ;;
-              esac
-              printf -- '- %s: %s\n' "$target" "$bootloader"
-            done)
+          $(./utils/mkimage.sh -n "${{ inputs.board }}" | sed 's/ /: /; s/^/- /')
 
           ## Created Images
           $(find output/images/ -name "*.img" -o -name "*.img.bmap" | xargs ls -lh 2>/dev/null | awk '{print "- " $9 " (" $5 ")"}' || echo "- No images found")

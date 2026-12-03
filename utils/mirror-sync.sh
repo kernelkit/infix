@@ -20,8 +20,9 @@ usage()
 	Usage: $0 [-o DIR] [DEST]
 
 	Run 'make <defconfig> source' for every defconfig in configs/,
-	downloading all required source artifacts to the shared dl/
-	directory.  All tarball hashes are verified by Buildroot.
+	and for every bootloader, see 'make list-bootloaders', downloading
+	all required source artifacts to the shared dl/ directory.  All
+	tarball hashes are verified by Buildroot.
 
 	If DEST is given, dl/ is then published there with rsync.  Git
 	caches (dl/*/git) are skipped and nothing is ever deleted from
@@ -59,8 +60,16 @@ if [ -z "$outdir" ]; then
 fi
 
 rc=0
-for cfg in configs/*_defconfig; do
-	cfg=$(basename "$cfg")
+cfgs=$(for cfg in configs/*_defconfig; do basename "$cfg"; done)
+if ! boot=$(make -s list-bootloaders); then
+	echo "$0: failed listing bootloaders, skipping them." >&2
+	rc=1
+fi
+for name in $boot; do
+	cfgs="$cfgs ${name}_defconfig"
+done
+
+for cfg in $cfgs; do
 	O="$outdir/${cfg%_defconfig}"
 
 	echo "=== $cfg"

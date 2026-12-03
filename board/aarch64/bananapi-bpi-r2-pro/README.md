@@ -90,7 +90,7 @@ The DDR init (TPL) is a closed binary from [rkbin][], built into
 
 ```sh
 # Bootloader
-make O=x-boot-bpir2pro bpi_r2_pro_boot_defconfig && make O=x-boot-bpir2pro
+make O=x-boot-bpir2pro bananapi-bpi-r2-pro-boot_defconfig && make O=x-boot-bpir2pro
 
 # Compose the image (pass the Infix rootfs output directory)
 utils/mkimage.sh -b x-boot-bpir2pro -r x-aarch64/images bananapi-bpi-r2-pro

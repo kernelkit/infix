@@ -201,10 +201,13 @@ A netbooted device is a complete system, so it can install itself.
 Build the bootloader and the Infix image separately, then combine them:
 
 ```
-make <board>_boot_defconfig O=x-boot && make O=x-boot
+make <board>-boot_defconfig O=x-boot && make O=x-boot
 make <arch>_defconfig && make
 utils/mkimage.sh -b x-boot -r output -t emmc <board>
 ```
+
+A board with more than one bootloader names them by boot media, e.g.
+`<board>-emmc-boot`, use `make list-bootloaders` to see them all.
 
 The netbooted system starts from the factory configuration, which does
 not necessarily bring up a management interface, so give it an address

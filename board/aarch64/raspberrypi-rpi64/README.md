@@ -270,7 +270,7 @@ Raspberry Pi image:
 
 ```bash
 # Build the bootloader (only needed once or when bootloader changes)
-make O=x-boot rpi64_boot_defconfig
+make O=x-boot raspberrypi-rpi64-boot_defconfig
 make O=x-boot
 
 # Build main system
