@@ -1,4 +1,4 @@
-From a46771cf59bc3b0157a18137214a641c0185540c Mon Sep 17 00:00:00 2001
+From 18ef445c9b4bce6d2e7b68f3a97e91d7bff241aa Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 10 Nov 2026 06:16:49 +0100
 Subject: [PATCH 154/157] net: sparx5: run PTP on bridged ports

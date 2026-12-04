@@ -1,4 +1,4 @@
-From 9e16361a2e8678979071fc39fefd21c4b64dff28 Mon Sep 17 00:00:00 2001
+From dbd758d980a4dec4c3d75ef8b289017162f5bc67 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Fri, 16 Oct 2026 10:14:44 +0200
 Subject: [PATCH 128/157] net: sparx5: add LAG offload

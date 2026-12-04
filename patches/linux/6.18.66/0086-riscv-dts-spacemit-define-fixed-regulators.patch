@@ -1,4 +1,4 @@
-From cfc887738465032b49eb479a36daebb8cb36a44f Mon Sep 17 00:00:00 2001
+From 0c2d581cf736c855b822edcf59d29f342e1cbea4 Mon Sep 17 00:00:00 2001
 From: Alex Elder <elder@riscstar.com>
 Date: Mon, 25 Aug 2025 12:20:55 -0500
 Subject: [PATCH 086/157] riscv: dts: spacemit: define fixed regulators

@@ -1,4 +1,4 @@
-From f513c4eb823dd5874958a4a9c2cd3bc5b69e4812 Mon Sep 17 00:00:00 2001
+From 256f1236eb1760279a2ad6dcb20ed9af41ecb77f Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 21 Oct 2026 11:00:08 +0200
 Subject: [PATCH 126/157] net: sparx5: copy link-local IP multicast to the CPU

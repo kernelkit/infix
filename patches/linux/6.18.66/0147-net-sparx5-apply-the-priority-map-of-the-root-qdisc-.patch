@@ -1,4 +1,4 @@
-From 12323f3b2986a6ce0a5284dd4181b60e229efba5 Mon Sep 17 00:00:00 2001
+From ffd97d707d0ba820afa7c1dc479968fdc4a60290 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 5 Nov 2026 11:20:16 +0100
 Subject: [PATCH 147/157] net: sparx5: apply the priority map of the root qdisc

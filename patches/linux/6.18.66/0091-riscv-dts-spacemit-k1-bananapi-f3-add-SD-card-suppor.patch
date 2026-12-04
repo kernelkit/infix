@@ -1,4 +1,4 @@
-From 54ad37b1eab07f399982d68e5dfc8ed4b2780e60 Mon Sep 17 00:00:00 2001
+From f62f81ed7e88fd619f429e9bab7863f48f4edf34 Mon Sep 17 00:00:00 2001
 From: Iker Pedrosa <ikerpedrosam@gmail.com>
 Date: Fri, 15 May 2026 12:49:01 +0200
 Subject: [PATCH 091/157] riscv: dts: spacemit: k1-bananapi-f3: add SD card

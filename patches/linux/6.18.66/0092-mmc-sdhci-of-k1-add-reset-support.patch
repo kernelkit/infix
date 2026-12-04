@@ -1,4 +1,4 @@
-From 49e9d704879edafc3c0ca394e9a47a5d7a530f4c Mon Sep 17 00:00:00 2001
+From 70b72f0d3557210307e5d76cd56b335e7c05a790 Mon Sep 17 00:00:00 2001
 From: Yixun Lan <dlan@gentoo.org>
 Date: Tue, 23 Dec 2025 10:24:50 +0800
 Subject: [PATCH 092/157] mmc: sdhci-of-k1: add reset support

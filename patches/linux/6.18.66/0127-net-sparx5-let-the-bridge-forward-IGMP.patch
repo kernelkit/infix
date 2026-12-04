@@ -1,4 +1,4 @@
-From c28d8ae90168f53b4bb3a8a6fe145541041e87eb Mon Sep 17 00:00:00 2001
+From 26ae8140868ea52c2b90aa60bf119b467213ac99 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Sun, 18 Oct 2026 14:14:05 +0200
 Subject: [PATCH 127/157] net: sparx5: let the bridge forward IGMP

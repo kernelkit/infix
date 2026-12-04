@@ -1,4 +1,4 @@
-From 1af296c51b48473c39740e9fd51b31d60a4a5ed7 Mon Sep 17 00:00:00 2001
+From e0197ac90f247b3b8354244d99cc6977798b314e Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 17 Sep 2026 17:09:45 +0200
 Subject: [PATCH 135/157] net: dsa: mv88e6xxx: Offload the ets qdisc

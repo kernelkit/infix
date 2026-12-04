@@ -1,4 +1,4 @@
-From f3b385e686ca9df6b95e2abe0170e90422cd2268 Mon Sep 17 00:00:00 2001
+From 5f9abce2ef054530ec7151c055475a2c90eb8ed8 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 3 Nov 2026 13:30:24 +0100
 Subject: [PATCH 144/157] net: sparx5: leave a scheduler element alone that was

@@ -1,4 +1,4 @@
-From f196d25f2aaea7f982989fec0296be6f52bbad29 Mon Sep 17 00:00:00 2001
+From 99b286980ed0f6753a17f702320b4efdbcb6fe2b Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 22 Sep 2026 13:53:23 +0200
 Subject: [PATCH 078/157] net: dsa: Support the IEEE ETS managed object

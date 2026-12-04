@@ -1,4 +1,4 @@
-From 51d9ad65cfbb8fcadce57d411186dd2a310e348b Mon Sep 17 00:00:00 2001
+From 1c78756ba2c01d74bdcbb214d6dd80d00dce58d7 Mon Sep 17 00:00:00 2001
 From: Robert Marko <robert.marko@sartura.hr>
 Date: Fri, 9 Jan 2026 13:27:00 +0100
 Subject: [PATCH 069/157] dt-bindings: arm: AT91: document Novarq Tactical 1000

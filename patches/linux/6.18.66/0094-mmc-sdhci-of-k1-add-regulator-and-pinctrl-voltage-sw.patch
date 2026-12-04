@@ -1,4 +1,4 @@
-From 6a3fc842641d2eb805b1905098ee38bf25610f25 Mon Sep 17 00:00:00 2001
+From d21321896d083916c330ccd2b4fd8ac99e721c73 Mon Sep 17 00:00:00 2001
 From: Iker Pedrosa <ikerpedrosam@gmail.com>
 Date: Mon, 11 May 2026 10:53:58 +0200
 Subject: [PATCH 094/157] mmc: sdhci-of-k1: add regulator and pinctrl voltage

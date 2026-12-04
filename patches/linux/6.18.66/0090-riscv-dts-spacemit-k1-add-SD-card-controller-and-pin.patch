@@ -1,4 +1,4 @@
-From 461c3f01f9f88be8a41cc2cf9fcc4f7288fb920d Mon Sep 17 00:00:00 2001
+From d2767b607e7759775ec91ac56054c2d29aec0e21 Mon Sep 17 00:00:00 2001
 From: Iker Pedrosa <ikerpedrosam@gmail.com>
 Date: Fri, 15 May 2026 12:48:59 +0200
 Subject: [PATCH 090/157] riscv: dts: spacemit: k1: add SD card controller and

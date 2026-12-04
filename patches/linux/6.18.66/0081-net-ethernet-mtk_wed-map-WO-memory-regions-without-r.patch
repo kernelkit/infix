@@ -1,4 +1,4 @@
-From 4d8014d22f91fc57ed39eaea4b1ca4cb348a8157 Mon Sep 17 00:00:00 2001
+From 2a35fa34c00e57ddc2574015114f3a528023de6d Mon Sep 17 00:00:00 2001
 From: Mattias Walström <lazzer@gmail.com>
 Date: Mon, 5 Oct 2026 14:37:56 +0200
 Subject: [PATCH 081/157] net: ethernet: mtk_wed: map WO memory regions without

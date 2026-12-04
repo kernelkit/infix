@@ -1,4 +1,4 @@
-From 0a6e0f88abe961d7bef0763bb01f6c2c2dfe59b5 Mon Sep 17 00:00:00 2001
+From 9455c57ceb0729e2d16a2fe3b93b53f287f37058 Mon Sep 17 00:00:00 2001
 From: Guodong Xu <guodong@riscstar.com>
 Date: Fri, 6 Feb 2026 10:32:04 +0800
 Subject: [PATCH 089/157] riscv: dts: spacemit: Update PMIC supply properties

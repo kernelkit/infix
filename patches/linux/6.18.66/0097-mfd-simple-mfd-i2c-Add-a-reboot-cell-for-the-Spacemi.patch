@@ -1,4 +1,4 @@
-From dc08dd714ddfa12b2b28204bb50414dcbc9ea144 Mon Sep 17 00:00:00 2001
+From 51f06df32f80ee993c34f2edb52ba287239e668a Mon Sep 17 00:00:00 2001
 From: Aurelien Jarno <aurelien@aurel32.net>
 Date: Mon, 3 Nov 2025 00:02:00 +0100
 Subject: [PATCH 097/157] mfd: simple-mfd-i2c: Add a reboot cell for the

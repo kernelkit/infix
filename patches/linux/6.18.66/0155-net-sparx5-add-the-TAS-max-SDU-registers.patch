@@ -1,4 +1,4 @@
-From bad88529295b7000ebcb58c1344870943b44949a Mon Sep 17 00:00:00 2001
+From 42e8b0bb105e8ce7293e11a80c984e3cdfd02858 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 10 Nov 2026 16:57:34 +0100
 Subject: [PATCH 155/157] net: sparx5: add the TAS max SDU registers
