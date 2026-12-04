@@ -1,5 +1,6 @@
 echo "${slot}: Preparing..."
 setenv prepared
+setenv efidisk
 
 if test "${slot}" = "primary"; then
     run ixprepblk
@@ -18,6 +19,10 @@ if test "${prepared}" = "ok"; then
     if test ${imok} -eq 0 || test "${dev_mode}" = "yes"; then
 	if test ${imok} -ne 0; then
 	    echo "DEVELOPER MODE ACTIVE, BOOTING UNTRUSTED IMAGE"
+
+	    if test "${efidisk}" = "yes"; then
+		run ixbootefird
+	    fi
 	fi
 
 	echo "${slot}: Booting..."
