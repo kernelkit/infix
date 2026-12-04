@@ -1,10 +1,14 @@
-# Weekly release build to catch flaky tests and verify clean builds.
+# Nightly release build to catch flaky tests and verify clean builds.
 # Runs without caches (ccache) to ensure reproducibility. See issue #1003.
-name: Weekly Build
+#
+# The build is also sent to bitVakt as the project's nightly build: the
+# SBOM and the paths of the build's object files, nothing else.  bitVakt
+# then shows which CVEs exposed in a release are already fixed on main.
+name: Nightly Build
 
 on:
   schedule:
-    - cron: '5 0 * * 6'  # Saturday at 00:05 UTC, same as Coverity
+    - cron: '5 0 * * *'  # Every night at 00:05 UTC
   workflow_dispatch:
 
 permissions:
@@ -17,9 +21,12 @@ jobs:
     with:
       version: "latest"
       use_cache: false
+      bitvakt: true
+    secrets:
+      BITVAKT_KEY: ${{ secrets.BITVAKT_KEY }}
 
   publish:
-    name: Publish Weekly Build
+    name: Publish Nightly Build
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -33,13 +40,13 @@ jobs:
       - uses: ncipollo/release-action@v1
         with:
           tag: latest
-          name: "Latest Weekly Build"
+          name: "Latest Nightly Build"
           prerelease: true
           makeLatest: false
           allowUpdates: true
           removeArtifacts: true
           body: |
-            Automated weekly build from `${{ github.sha }}`.
+            Automated nightly build from `${{ github.sha }}`.
 
             This build runs without caches to catch potential flaky tests and build issues.
             Not intended for production use - use official releases instead.
@@ -51,7 +58,7 @@ jobs:
       - name: Summary
         run: |
           cat <<EOF >> $GITHUB_STEP_SUMMARY
-          # Weekly Build Published! :package:
+          # Nightly Build Published! :package:
 
           Latest artifacts uploaded to:
            <https://github.com/kernelkit/infix/releases/tag/latest>
