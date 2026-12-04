@@ -8,6 +8,7 @@
 	"qos-trust-order": ["pcp", "dscp", "pcp-dscp", "dscp-pcp"],
 	"qos-ets-table": true,
 	"qos-pcp-encoded": true,
+	"qos-queue-counters": "out_queue_",
 	"qos-offload": ["classification", "remarking", "transmission-selection", "egress-shaper"],
 	"qos-root-qdisc": ["ets"]
     },

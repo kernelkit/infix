@@ -6,6 +6,11 @@ All notable changes to the project are documented in this file.
 [v26.12.0][UNRELEASED]
 -------------------------
 
+### Changes
+
+- New `get-statistics` action on the `qos` container of a port, reads the
+  frames each traffic class has sent.  `show interface NAME` lists them
+
 ### Fixes
 
 - Fix Wi-Fi station roaming on Raspberry Pi

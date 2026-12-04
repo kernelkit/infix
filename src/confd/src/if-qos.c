@@ -1,8 +1,10 @@
 /* SPDX-License-Identifier: BSD-3-Clause */
 
+#include <ctype.h>
 #include <inttypes.h>
 #include <stdbool.h>
 #include <dirent.h>
+#include <jansson.h>
 #include <net/if.h>
 
 #include <srx/common.h>
@@ -1537,4 +1539,203 @@ int netdag_gen_qos(sr_session_ctx_t *session, struct dagger *net, struct lyd_nod
 	qos_gates_free(&eg.gates);
 
 	return 0;
+}
+
+/* One traffic class of the get-statistics output, a counter left out when negative */
+static void qos_stats_class(struct lyd_node *output, int tc, json_int_t frames,
+			    json_int_t octets, json_int_t discards)
+{
+	static const char *leaf[] = { "out-frames", "out-octets", "out-discards" };
+	json_int_t val[] = { frames, octets, discards };
+	struct lyd_node *node;
+	char buf[32];
+	size_t i;
+
+	snprintf(buf, sizeof(buf), "%d", tc);
+	if (lyd_new_list(output, NULL, "traffic-class", LYD_NEW_VAL_OUTPUT, &node, buf))
+		return;
+
+	for (i = 0; i < NELEMS(leaf); i++) {
+		if (val[i] < 0)
+			continue;
+
+		snprintf(buf, sizeof(buf), "%" JSON_INTEGER_FORMAT, val[i]);
+		lyd_new_term(node, NULL, leaf[i], buf, LYD_NEW_VAL_OUTPUT, NULL);
+	}
+}
+
+/*
+ * Add up the frame counters a driver lists in ethtool -S as @prefix
+ * followed by a digit, into @count by that digit.
+ */
+static bool qos_stats_ethtool(const char *ifname, const char *prefix, json_int_t *count)
+{
+	size_t len = strlen(prefix);
+	bool found = false;
+	char line[128];
+	FILE *pp;
+
+	pp = popenf("re", "ethtool -S %s 2>/dev/null", ifname);
+	if (!pp)
+		return false;
+
+	while (fgets(line, sizeof(line), pp)) {
+		char *name = line + strspn(line, " \t");
+		int n;
+
+		if (strncmp(name, prefix, len) || !isdigit(name[len]) || name[len + 1] != ':')
+			continue;
+
+		n = name[len] - '0';
+		if (n >= MAX_TC)
+			continue;
+
+		count[n] += strtoll(&name[len + 2], NULL, 10);
+		found = true;
+	}
+	pclose(pp);
+
+	return found;
+}
+
+/* The traffic class of each priority the port runs, from its ETS object, into @map */
+static void qos_stats_table(const char *ifname, uint8_t *map)
+{
+	char word[16];
+	int prio, tc;
+	FILE *pp;
+
+	pp = popenf("re", "dcb ets show dev %s prio-tc 2>/dev/null", ifname);
+	if (!pp)
+		return;
+
+	while (fscanf(pp, "%15s", word) == 1)
+		if (sscanf(word, "%d:%d", &prio, &tc) == 2 &&
+		    prio >= 0 && prio < NUM_PRIO && tc >= 0 && tc < MAX_TC)
+			map[prio] = tc;
+	pclose(pp);
+}
+
+/*
+ * The switch's own frame counters, per traffic class.  A switch that
+ * counts per queue lists them so.  One that counts per priority has what
+ * a class sent as the sum over the priorities the port's table puts in
+ * it now.
+ */
+static void qos_stats_fabric(struct lyd_node *output, const char *ifname, json_t *per_queue,
+			     json_t *per_prio)
+{
+	json_int_t count[MAX_TC] = { 0 }, sent[MAX_TC] = { 0 };
+	uint8_t map[NUM_PRIO] = { 0, 1, 2, 3, 4, 5, 6, 7 };
+	bool found = false;
+	json_t *prefix;
+	size_t i;
+	int n;
+
+	if (json_is_string(per_queue)) {
+		found = qos_stats_ethtool(ifname, json_string_value(per_queue), count);
+	} else {
+		json_array_foreach(per_prio, i, prefix)
+			if (json_is_string(prefix))
+				found |= qos_stats_ethtool(ifname, json_string_value(prefix), count);
+		qos_stats_table(ifname, map);
+	}
+	if (!found)
+		return;
+
+	for (n = 0; n < NUM_PRIO; n++)
+		sent[map[n]] += count[n];
+	for (n = 0; n < MAX_TC; n++)
+		qos_stats_class(output, n, sent[n], -1, -1);
+}
+
+static bool qos_is_ets_class(json_t *cls)
+{
+	const char *kind = json_string_value(json_object_get(cls, "class"));
+
+	return kind && !strcmp(kind, "ets");
+}
+
+/*
+ * The counters of the kernel's ets qdisc, for a port the kernel serves.
+ * Band 0 is dequeued first, so class N-1 is the class with minor 1.
+ */
+static void qos_stats_kernel(struct lyd_node *output, const char *ifname)
+{
+	json_t *root, *cls;
+	int bands = 0;
+	size_t i;
+	FILE *pp;
+
+	pp = popenf("re", "tc -s -j class show dev %s 2>/dev/null", ifname);
+	if (!pp)
+		return;
+	root = json_loadf(pp, 0, NULL);
+	pclose(pp);
+
+	json_array_foreach(root, i, cls)
+		if (qos_is_ets_class(cls))
+			bands++;
+
+	json_array_foreach(root, i, cls) {
+		const char *handle = json_string_value(json_object_get(cls, "handle"));
+		json_t *st = json_object_get(cls, "stats") ?: cls;
+		const char *minor = handle ? strchr(handle, ':') : NULL;
+		int tc;
+
+		if (!qos_is_ets_class(cls) || !minor)
+			continue;
+
+		tc = bands - (int)strtol(minor + 1, NULL, 16);
+		if (tc < 0 || tc >= MAX_TC)
+			continue;
+
+		qos_stats_class(output, tc, json_integer_value(json_object_get(st, "packets")),
+				json_integer_value(json_object_get(st, "bytes")),
+				json_integer_value(json_object_get(st, "drops")));
+	}
+	json_decref(root);
+}
+
+/*
+ * The get-statistics action.  The kernel's counters say nothing about a
+ * switch port, where they count only frames from the CPU and by the band
+ * of the qdisc, so such a port answers from its fabric or not at all.
+ */
+static int qos_get_statistics(sr_session_ctx_t *session, uint32_t sub_id, const char *op_path,
+			      const struct lyd_node *input, sr_event_t event, uint32_t request_id,
+			      struct lyd_node *output, void *priv)
+{
+	json_t *per_queue, *per_prio;
+	struct lyd_node *iface;
+	const char *ifname;
+
+	if (event != SR_EV_RPC)
+		return SR_ERR_OK;
+
+	iface = lyd_parent(lyd_parent(input));
+	ifname = iface ? lydx_get_cattr(iface, "name") : NULL;
+	if (!ifname || !valid_ifname(ifname) || !if_nametoindex(ifname))
+		return rpc_failed(session, "No such interface");
+
+	per_queue = iface_quirk(ifname, "qos-queue-counters");
+	per_prio = iface_quirk(ifname, "qos-priority-counters");
+	if (per_queue || per_prio)
+		qos_stats_fabric(output, ifname, per_queue, per_prio);
+	else if (!iface_quirk(ifname, "qos-offload"))
+		qos_stats_kernel(output, ifname);
+
+	return SR_ERR_OK;
+}
+
+int qos_rpc_init(struct confd *confd)
+{
+	int rc;
+
+	REGISTER_RPC_TREE(confd->session, IF_XPATH "/infix-interfaces:qos/get-statistics",
+			  qos_get_statistics, NULL, &confd->sub);
+	return SR_ERR_OK;
+fail:
+	ERROR("Init qos rpc failed: %s", sr_strerror(rc));
+	return rc;
 }
