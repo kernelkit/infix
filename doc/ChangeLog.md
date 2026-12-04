@@ -3,6 +3,14 @@ Change Log
 
 All notable changes to the project are documented in this file.
 
+[v26.12.0][UNRELEASED]
+-------------------------
+
+### Fixes
+
+- Fix #1855: member ports of a LAG in LACP mode were missing from
+  `show interface` and the operational data
+
 [v26.11.0][] - 2026-11-30
 -------------------------
 
@@ -2841,7 +2849,7 @@ Supported YANG models in addition to those used by sysrepo and netopeer:
  - N/A
 
 [buildroot]:  https://buildroot.org/
-[UNRELEASED]: https://github.com/kernelkit/infix/compare/v26.10.0...HEAD
+[UNRELEASED]: https://github.com/kernelkit/infix/compare/v26.11.0...HEAD
 [v26.11.0]:   https://github.com/kernelkit/infix/compare/v26.10.0...v26.11.0
 [v26.10.0]:   https://github.com/kernelkit/infix/compare/v26.09.0...v26.10.0
 [v26.09.0]:   https://github.com/kernelkit/infix/compare/v26.08.0...v26.09.0

@@ -429,8 +429,8 @@ func TestTransformLagPortLowerLayer(t *testing.T) {
 				"state":                          "ACTIVE",
 				"link_failure_count":             5,
 				"ad_aggregator_id":               42,
-				"ad_actor_oper_port_state_str":   "collecting_distributing",
-				"ad_partner_oper_port_state_str": "collecting_distributing",
+				"ad_actor_oper_port_state_str":   []any{"active", "aggregating", "in_sync", "collecting", "distributing"},
+				"ad_partner_oper_port_state_str": []any{"active", "aggregating", "in_sync"},
 			},
 		},
 	}}
@@ -444,6 +444,9 @@ func TestTransformLagPortLowerLayer(t *testing.T) {
 	lacp := lower["lacp"].(map[string]any)
 	if lacp["aggregator-id"] != float64(42) {
 		t.Fatalf("lag-port lacp aggregator-id = %v", lacp["aggregator-id"])
+	}
+	if states, ok := lacp["actor-state"].([]any); !ok || len(states) != 5 {
+		t.Fatalf("lag-port lacp actor-state = %#v", lacp["actor-state"])
 	}
 }
 
