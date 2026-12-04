@@ -18,6 +18,11 @@ The configuration:
  - DSCP preset ietf: RFC 4594 groups, e.g. EF (46) to priority 5
  - remark pcp and dscp from priority: priority 5 to PCP 5 and DSCP 40
 
+A switch that picks the queue where a frame comes in holds the traffic
+class of each priority in its tables, so there PCP 0 reads as class 1
+with the default traffic class table, and the remark tables map the
+class back to the priority.
+
 On a switch port whose driver supports it, the settings go to the
 switch hardware: the kernel's DCB tables must match and the
 operational datastore must report classification and remarking as
@@ -33,18 +38,8 @@ with default priority 0, and no remarking.
 import json
 import re
 import infamy
+import infamy.qos as qos
 from infamy.util import until
-
-
-def dscp_num(name):
-    """dcb prints DSCP by name when it knows one: CS1, AF21, EF ..."""
-    if name.startswith("CS"):
-        return int(name[2:]) * 8
-    if name.startswith("AF"):
-        return int(name[2]) * 8 + int(name[3]) * 2
-    if name == "EF":
-        return 46
-    return int(name)
 
 
 def dcb_tokens(ssh, cmd, port):
@@ -58,9 +53,9 @@ def dcb_tokens(ssh, cmd, port):
             continue
         tokens = rest.split()
         if name == "dscp-prio":
-            tokens = [f"{dscp_num(k)}:{v}" for k, v in (t.split(":") for t in tokens)]
+            tokens = [f"{qos.dscp_name_to_num(k)}:{v}" for k, v in (t.split(":") for t in tokens)]
         elif name == "prio-dscp":
-            tokens = [f"{k}:{dscp_num(v)}" for k, v in (t.split(":") for t in tokens)]
+            tokens = [f"{k}:{qos.dscp_name_to_num(v)}" for k, v in (t.split(":") for t in tokens)]
         tables[name] = tokens
     return tables
 
@@ -97,6 +92,11 @@ with infamy.Test() as test:
         dcb = bool(cap.trust_orders)
         print(f"{port}: DCB {'supported' if dcb else 'not supported'}")
 
+        table = list(range(8))
+        if dcb and cap.class_at_ingress:
+            table = qos.TABLE_8_5[cap.traffic_classes]
+            print(f"{port}: DCB tables hold the traffic class, {table}")
+
     with test.step("Configure trust dscp-pcp, default priority 2, presets, and remarking"):
         target.put_config_dicts({"ietf-interfaces": {
             "interfaces": {
@@ -125,23 +125,32 @@ with infamy.Test() as test:
         with test.step("Verify dcb app default priority and PCP and DSCP maps"):
             app = dcb_tokens(tgtssh, "app", port)
             print(app)
-            assert app.get("default-prio") == ["2"], f"default-prio {app.get('default-prio')}"
+            assert app.get("default-prio") == [str(table[2])], \
+                f"default-prio {app.get('default-prio')}"
             pcp = set(app.get("pcp-prio", []))
-            for want in ("0nd:0", "1nd:1", "0de:0", "1de:1", "7nd:7", "7de:7"):
+            for code, prio in (("0nd", 0), ("1nd", 1), ("0de", 0), ("1de", 1),
+                               ("7nd", 7), ("7de", 7)):
+                want = f"{code}:{table[prio]}"
                 assert want in pcp, f"missing {want} in pcp-prio {sorted(pcp)}"
             dscp = set(app.get("dscp-prio", []))
-            for want in ("0:0", "8:1", "26:3", "46:5", "48:6", "56:7"):
+            for code, prio in ((0, 0), (8, 1), (26, 3), (46, 5), (48, 6), (56, 7)):
+                want = f"{code}:{table[prio]}"
                 assert want in dscp, f"missing {want} in dscp-prio {sorted(dscp)}"
 
         with test.step("Verify dcb rewr priority to PCP and DSCP maps"):
             rewr = dcb_tokens(tgtssh, "rewr", port)
             print(rewr)
             pcp = set(rewr.get("prio-pcp", []))
-            for want in ("0:0nd", "5:5nd", "7:7nd"):
-                assert want in pcp, f"missing {want} in prio-pcp {sorted(pcp)}"
             dscp = set(rewr.get("prio-dscp", []))
-            for want in ("0:0", "1:8", "5:40", "7:56"):
-                assert want in dscp, f"missing {want} in prio-dscp {sorted(dscp)}"
+            if len(set(table)) == 8:
+                for prio in (0, 5, 7):
+                    want = f"{table[prio]}:{prio}nd"
+                    assert want in pcp, f"missing {want} in prio-pcp {sorted(pcp)}"
+                for prio, code in ((0, 0), (1, 8), (5, 40), (7, 56)):
+                    want = f"{table[prio]}:{code}"
+                    assert want in dscp, f"missing {want} in prio-dscp {sorted(dscp)}"
+            else:
+                assert not pcp and not dscp, f"rewrite with priorities sharing a class: {rewr}"
 
         with test.step("Verify classification and remarking are reported as offloaded"):
             until(lambda: {"classification", "remarking"} <= set(cap.offload))
@@ -185,7 +194,7 @@ with infamy.Test() as test:
         target.put_config_dicts({}, delete=[f"/ietf-interfaces:interfaces/interface[name='{port}']"
                             "/infix-interfaces:qos"])
         if dcb:
-            until(lambda: dcb_tokens(tgtssh, "app", port).get("default-prio") == ["0"])
+            until(lambda: dcb_tokens(tgtssh, "app", port).get("default-prio") == [str(table[0])])
             assert dcb_tokens(tgtssh, "apptrust", port).get("order") == ["pcp"]
             assert not dcb_tokens(tgtssh, "rewr", port).get("prio-dscp")
         else:

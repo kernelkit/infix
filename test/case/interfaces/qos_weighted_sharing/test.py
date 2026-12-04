@@ -118,9 +118,8 @@ with infamy.Test() as test:
             }})
             quanta = [share * qos.ETS_QUANTUM_UNIT
                       for share in [high, low] + [FILLER] * LOW]
-            until(lambda: qos.scheduler_matches(qos.scheduler(tgtssh, td1), num_tc,
-                                                qos.TABLE_8_5[num_tc],
-                                                strict=num_tc - 2 - LOW, quanta=quanta))
+            until(lambda: qos.runs_table(port, num_tc, qos.TABLE_8_5[num_tc],
+                                         strict=num_tc - 2 - LOW, quanta=quanta))
             qos.wait_offload(port)
             ns0.must_reach("192.168.20.2")
 
