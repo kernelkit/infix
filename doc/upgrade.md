@@ -194,6 +194,57 @@ now the preferred boot source.
 To upgrade the remaining partition (`primary`), run the `upgrade URL`
 command again, and (optionally) reboot.
 
+### Uploading a Bundle
+
+When the device cannot reach a file server, a management station can
+send the bundle over NETCONF or RESTCONF instead.  Send it in pieces of
+at most 512 KiB with the `upload-bundle` RPC, then install it with the
+`uploaded` source of `install-bundle`.
+
+Each piece has an `offset`, its position in the bundle, and the `data`,
+base64 encoded.  Start at offset 0 and send the pieces in order.  The
+reply has the number of bytes `received` so far, which is the offset of
+the next piece.  A piece at offset 0 always starts a new upload and
+discards the previous one.  A piece at the wrong offset is rejected with
+an error that names the offset the device expects, so an interrupted
+upload can continue from there.
+
+Over RESTCONF each piece is one request and counts toward the
+[RESTCONF rate limit](management.md#restconf-rate-limit).  A client that
+gets status 429 should wait a moment and send the same piece again.
+
+This script uploads and installs a bundle with `curl`:
+
+```bash
+#!/bin/sh
+url=https://example.local/restconf/operations
+post() {
+    curl -kfsS -u admin:admin -H "Content-Type: application/yang-data+json" \
+         -d @- "$url/infix-system:$1"
+}
+
+split -b 512K -a 5 infix-x86_64.pkg piece.
+offset=0
+for piece in piece.*; do
+    {
+        printf '{"infix-system:input":{"offset":"%s","data":"' "$offset"
+        base64 -w0 "$piece"
+        printf '"}}'
+    } | post upload-bundle >/dev/null || exit 1
+    offset=$((offset + $(stat -c %s "$piece")))
+done
+
+echo '{"infix-system:input":{"uploaded":[null]}}' | post install-bundle
+```
+
+Follow the installation in the operational data under
+`/system-state/software/installer`, as for an upgrade from a URL.
+
+> [!NOTE]
+> The device keeps the upload in memory until it is installed, so it
+> needs free memory for the whole bundle.  A bundle can be at most 1 GiB.
+> The device discards an upload that is left unfinished for five minutes.
+
 ## Unattended Software Updates
 
 The system can check for new releases and install them on its own, on a
