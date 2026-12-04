@@ -1,0 +1,47 @@
+From 5d8fc9ab90edfe763c4ed091ab69a288d2e97e28 Mon Sep 17 00:00:00 2001
+From: Joachim Wiberg <troglobit@gmail.com>
+Date: Tue, 1 Dec 2026 13:52:46 +0100
+Subject: [PATCH 161/161] net: sparx5: let the bridge forward reserved
+ link-local multicast
+
+A bridge of LAN969x ports with group_fwd_mask set, e.g. for LLDP,
+forwards the frames to a veth port but not to its other switch ports.
+
+The ports redirect 01-80-C2-00-00-0X to the CPU, so the switch does not
+forward them.  The driver still marks every frame from a bridged port
+with offload_fwd_mark, so the bridge skips the ports of the switch.
+
+Leave them unmarked, like IGMP and DHCP requests.
+
+Signed-off-by: Joachim Wiberg <troglobit@gmail.com>
+---
+ drivers/net/ethernet/microchip/sparx5/sparx5_packet.c | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/net/ethernet/microchip/sparx5/sparx5_packet.c b/drivers/net/ethernet/microchip/sparx5/sparx5_packet.c
+index 1a05285c08d4..32dc38a11706 100644
+--- a/drivers/net/ethernet/microchip/sparx5/sparx5_packet.c
++++ b/drivers/net/ethernet/microchip/sparx5/sparx5_packet.c
+@@ -131,8 +131,8 @@ void sparx5_dhcp_trap_init(struct sparx5 *sparx5)
+ }
+ 
+ /* Everything we see on an interface that is in the HW bridge has already
+- * been forwarded, except what the port sends to the CPU only: IGMP it
+- * redirects, and DHCP requests it traps.
++ * been forwarded, except what the port sends to the CPU only: reserved
++ * link-local multicast and IGMP it redirects, and DHCP requests it traps.
+  */
+ void sparx5_rx_fwd_mark(struct sparx5_port *port, struct sk_buff *skb)
+ {
+@@ -149,6 +149,11 @@ void sparx5_rx_fwd_mark(struct sparx5_port *port, struct sk_buff *skb)
+ 
+ 	skb->offload_fwd_mark = 1;
+ 
++	if (is_link_local_ether_addr(eth_hdr(skb)->h_dest)) {
++		skb->offload_fwd_mark = 0;
++		return;
++	}
++
+ 	if (eth_type_vlan(proto)) {
+ 		const struct vlan_hdr *vh;
+ 		struct vlan_hdr _vh;
