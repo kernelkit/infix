@@ -34,6 +34,7 @@ TABLE_34_1 = {
     8: [1, 0, 6, 7, 2, 3, 4, 5],
 }
 
+SET_GATES = "ieee802-dot1q-sched:set-gate-states"
 STRICT = "infix-qos:strict-priority"
 ETS = "infix-qos:enhanced-transmission-selection"
 CBS = "infix-qos:credit-based-shaper"
@@ -96,6 +97,30 @@ def root_qdisc(ssh, port):
         if qdisc.get("root"):
             return qdisc
     return None
+
+
+def root_kind(ssh, port):
+    """Kind of the port's root qdisc, None while it has none"""
+    return (root_qdisc(ssh, port) or {}).get("kind")
+
+
+def gate_table(entries, cycle, base=0, enabled=True):
+    """A port's gate-parameter-table, the gate control list of IEEE 802.1Qbv
+
+    entries are (gate states, interval) pairs in list order, the gate
+    states a bit mask with one bit per traffic class.  The intervals,
+    the cycle and the base time are in nanoseconds.
+    """
+    return {
+        "gate-enabled": enabled,
+        "admin-cycle-time": {"numerator": 1, "denominator": 1_000_000_000 // cycle},
+        "admin-base-time": {"seconds": base // 1_000_000_000,
+                            "nanoseconds": base % 1_000_000_000},
+        "admin-control-list": {"gate-control-entry": [
+            {"index": i, "operation-name": SET_GATES,
+             "gate-states-value": mask, "time-interval-value": interval}
+            for i, (mask, interval) in enumerate(entries)]},
+    }
 
 
 def scheduler(ssh, port):
@@ -252,7 +277,7 @@ def slow_port(port, until):
                 }]
             }
         }})
-        until(lambda: (root_qdisc(port.ssh, port.name) or {}).get("kind") == "tbf")
+        until(lambda: root_kind(port.ssh, port.name) == "tbf")
         return 10_000_000
 
     return 0
