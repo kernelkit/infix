@@ -20,6 +20,11 @@ The configuration:
  - DSCP preset ietf: RFC 4594 groups, e.g. EF (46) to priority 5
  - remark pcp and dscp from priority: priority 5 to PCP 5 and DSCP 40
 
+A switch that picks the queue where a frame comes in holds the traffic
+class of each priority in its tables, so there PCP 0 reads as class 1
+with the default traffic class table, and the remark tables map the
+class back to the priority.
+
 On a switch port whose driver supports it, the settings go to the
 switch hardware: the kernel's DCB tables must match and the
 operational datastore must report classification and remarking as

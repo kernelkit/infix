@@ -9,10 +9,20 @@ which queue each priority uses.  This test checks that frames end up
 in the queue the table names, for the `ieee` preset, the `ieee-sr`
 preset and a custom table.
 
-A hundred datagrams are sent at each priority, routed through the DUT
-to the listener, and the egress port's per-class counters are read
-before and after.  The class the table names must grow by at least a
-hundred, and no other class by anywhere near it.
+Datagrams are sent at each priority, routed through the DUT to the
+listener.  Which queue they took is read in one of two ways:
+
+ - where the port counts the frames each queue sends, a hundred are sent
+   at each priority and its counters per traffic class are read before
+   and after with the get-statistics action.  The class the table names
+   must grow by at least a hundred, and no other class by anywhere near
+   it
+ - a switch that counts per priority cannot show the queue that way.
+   There a gate control list opens the gate of one traffic class at a
+   time, twenty datagrams are sent at each priority, and only those of
+   the priorities the table puts in that class may reach the listener.
+   The listener is a static neighbour of the egress port for this, since
+   the DUT's own ARP would otherwise wait behind a closed gate
 
 Frames enter tagged, on a VLAN interface that takes the priority
 straight from the PCP, so the table on the egress port is all that is
@@ -30,7 +40,10 @@ image::topology.svg[QoS Queue Assignment topology, align=center, scaledwidth=75%
 . Set up topology and attach to target DUT
 . Configure a routed path, tagged ingress with priority from PCP, egress under test
 . Set up the talker on VLAN 10 and the listener, resolve neighbours
+. Add the listener as a static neighbour of the egress port
 . Apply the {name} traffic class table on the egress port
+. Open the gate of one class at a time, verify only its priorities get through
+. Turn the gates off
 . Send {COUNT} frames at each priority, verify the class each reached
 
 
