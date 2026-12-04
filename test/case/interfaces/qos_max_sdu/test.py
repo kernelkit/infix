@@ -18,7 +18,6 @@ from infamy.util import until
 
 MAX_SDU = 1000
 SMALL, LARGE = 900, 1100                     # ICMP payloads, 28 bytes below the IP size
-SET_GATES = "ieee802-dot1q-sched:set-gate-states"
 
 
 def bridge(td0, td1):
@@ -32,16 +31,10 @@ def bridge(td0, td1):
 def schedule(td1, num_tc):
     return {"ietf-interfaces": {"interfaces": {"interface": [{
         "name": td1,
-        "ieee802-dot1dc-sched-if:gate-parameter-table": {
-            "gate-enabled": True,
-            "admin-cycle-time": {"numerator": 1, "denominator": 1000},
-            "admin-base-time": {"seconds": 0, "nanoseconds": 0},
-            "admin-control-list": {"gate-control-entry": [
-                {"index": 0, "operation-name": SET_GATES,
-                 "gate-states-value": (1 << num_tc) - 1, "time-interval-value": 1_000_000}]},
-            "queue-max-sdu-table": [{"traffic-class": tc, "queue-max-sdu": MAX_SDU}
-                                    for tc in range(num_tc)],
-        },
+        "ieee802-dot1dc-sched-if:gate-parameter-table":
+            qos.gate_table([((1 << num_tc) - 1, 1_000_000)], cycle=1_000_000) | {
+                "queue-max-sdu-table": [{"traffic-class": tc, "queue-max-sdu": MAX_SDU}
+                                        for tc in range(num_tc)]},
     }]}}}
 
 
@@ -82,7 +75,7 @@ with infamy.Test() as test:
 
         with test.step("Open all gates toward the listener, max SDU 1000 on every class"):
             target.put_config_dicts(schedule(td1, port.traffic_classes))
-            until(lambda: (qos.root_qdisc(tgtssh, td1) or {}).get("kind") == "taprio")
+            until(lambda: qos.root_kind(tgtssh, td1) == "taprio")
 
         with test.step("Verify a 928-byte packet still reaches the listener"):
             assert pings(ns0, SMALL), "a 928-byte packet, below the max SDU, was lost"

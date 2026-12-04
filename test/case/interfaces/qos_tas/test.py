@@ -26,19 +26,8 @@ import infamy
 import infamy.qos as qos
 from infamy.util import until
 
-SET_GATES = "ieee802-dot1q-sched:set-gate-states"
-
-
-def gates(port, entries, enabled=True):
-    return {
-        "gate-enabled": enabled,
-        "admin-cycle-time": {"numerator": 1, "denominator": 10000},
-        "admin-base-time": {"seconds": 0, "nanoseconds": 200},
-        "admin-control-list": {"gate-control-entry": [
-            {"index": i, "operation-name": SET_GATES,
-             "gate-states-value": mask, "time-interval-value": interval}
-            for i, (mask, interval) in enumerate(entries)]},
-    }
+def gates(entries):
+    return qos.gate_table(entries, cycle=100_000, base=200)
 
 
 def config(port, table, qos=None):
@@ -78,29 +67,29 @@ with infamy.Test() as test:
         txqs = cap.tx_queues
 
     with test.step("Reject a gate control list together with a port egress shaper"):
-        must_reject(target, config(port, gates(port, entries),
+        must_reject(target, config(port, gates(entries),
                                    {"egress-shaper": {"rate": 10_000_000}}),
                     "gates with egress-shaper", "egress-shaper and gate-enabled exclude each other")
 
     with test.step("Reject a gate control list together with a weighted class"):
-        must_reject(target, config(port, gates(port, entries),
+        must_reject(target, config(port, gates(entries),
                                    {"egress": {"traffic-class": [{"id": 0, "algorithm": qos.ETS, "bandwidth": 100}]}}),
                     "gates with a weighted class", "cannot be gated")
 
     with test.step("Reject an empty gate control list"):
-        must_reject(target, config(port, gates(port, [])),
+        must_reject(target, config(port, gates([])),
                     "gates with an empty list", "empty admin-control-list")
 
     if txqs < num_tc:
         with test.step("Reject the schedule on a port with fewer transmit queues than classes"):
-            must_reject(target, config(port, gates(port, entries)),
+            must_reject(target, config(port, gates(entries)),
                         f"gates on a port with {txqs} transmit queues",
                         "needs a transmit queue per traffic class")
         test.succeed()
 
     with test.step("Enable the gate control list on the port"):
-        target.put_config_dicts(config(port, gates(port, entries)))
-        until(lambda: (qos.root_qdisc(tgtssh, port) or {}).get("kind") == "taprio")
+        target.put_config_dicts(config(port, gates(entries)))
+        until(lambda: qos.root_kind(tgtssh, port) == "taprio")
         qos.wait_offload(cap, "time-aware-shaper")
 
     with test.step("Verify the port reports the list, cycle and base time it runs"):

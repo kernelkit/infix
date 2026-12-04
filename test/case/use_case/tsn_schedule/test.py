@@ -55,7 +55,6 @@ RESERVE = 50_000_000                         # bps, idle slope of the video clas
 SIZE = 1000                                  # UDP payload
 OVERHEAD = 46 + qos.WIRE_OVERHEAD             # UDP, IP, Ethernet and FCS, then the wire
 TOLERANCE = 0.1
-SET_GATES = "ieee802-dot1q-sched:set-gate-states"
 
 
 def windows(speed):
@@ -104,15 +103,7 @@ def schedule(td1, wins):
         "ieee802-dot1dc-cbsa-if:cbsa": {
             "cbsa-parameter-table": [{"traffic-class": VIDEO, "admin-idle-slope": RESERVE}]
         },
-        "ieee802-dot1dc-sched-if:gate-parameter-table": {
-            "gate-enabled": True,
-            "admin-cycle-time": {"numerator": 1, "denominator": 1_000_000_000 // CYCLE},
-            "admin-base-time": {"seconds": 0, "nanoseconds": 0},
-            "admin-control-list": {"gate-control-entry": [
-                {"index": i, "operation-name": SET_GATES,
-                 "gate-states-value": mask, "time-interval-value": interval}
-                for i, (mask, interval) in enumerate(wins)]},
-        },
+        "ieee802-dot1dc-sched-if:gate-parameter-table": qos.gate_table(wins, cycle=CYCLE),
     }]}}}
 
 
