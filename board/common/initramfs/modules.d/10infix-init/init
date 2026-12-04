@@ -18,7 +18,7 @@ debug_shell()
 {
     [ "$(getkparam rd.shell)" = "$1" ] || return 0
 
-    echo "Starting debug shell at $1"
+    echo "Starting debug shell at $1" >&2
     exec sh -i
 }
 
@@ -26,7 +26,7 @@ die()
 {
     step="${*:-$step}"
 
-    echo -e "\r\e[0K[\e[31mFAIL\e[0m] $step"
+    echo -e "\r\e[0K[\e[31mFAIL\e[0m] $step" >&2
     echo "<0>ix-initramfs: ERROR: $step" >/dev/kmsg
     debug_shell error
     exit 1
@@ -36,7 +36,7 @@ warn()
 {
     step="${*:-$step}"
 
-    echo -e "\r\e[0K[\e[33mWARN\e[0m] $step"
+    echo -e "\r\e[0K[\e[33mWARN\e[0m] $step" >&2
     echo "<5>ix-initramfs: WARNING: $step" >/dev/kmsg
     debug_shell warning
 }
@@ -45,14 +45,14 @@ ok()
 {
     step="${*:-$step}"
 
-    echo -e "\r\e[0K[\e[32m OK \e[0m] $step"
+    echo -e "\r\e[0K[\e[32m OK \e[0m] $step" >&2
     echo "<5>ix-initramfs: $step" >/dev/kmsg
 }
 
 begin()
 {
     step="$*"
-    echo -ne "[\e[33m ⋯  \e[0m] $step"
+    echo -ne "[\e[33m ⋯  \e[0m] $step" >&2
 }
 
 debug()
