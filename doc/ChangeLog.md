@@ -15,6 +15,8 @@ All notable changes to the project are documented in this file.
 - A loopback interface other than `lo` is now refused when configured
 - Upgrade from a bundle uploaded to the device over HTTPS, with a token
   from the new `infix-system:request-upload` RPC, see [Upgrading][upgrade-upload]
+- New `get-statistics` action on the `qos` container of a port, reads the
+  frames each traffic class has sent.  `show interface NAME` lists them
 
 ### Fixes
 

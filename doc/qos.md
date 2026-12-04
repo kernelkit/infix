@@ -541,6 +541,13 @@ available offload  : egress-shaper, credit-based-shaper, time-aware-shaper
     0  1           strict-priority
 </code></pre>
 
+On a port that keeps counters per traffic class the table has a `SENT`
+column as well, the frames each class has sent, and a `DROPPED` column
+where the port counts those.  They are read from the port when the
+command runs.  The `get-statistics` action under the port's `qos`
+returns the same counters over [RESTCONF](scripting-restconf.md) and
+NETCONF.
+
 Everything shown is read back from the port, from the switch hardware
 where it does the work and from the kernel elsewhere.  It is what the
 port runs, which for a port on a profile is the profile's settings.

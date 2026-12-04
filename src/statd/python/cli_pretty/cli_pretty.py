@@ -2107,6 +2107,8 @@ class Qos:
         self.egress = (self.qos or {}).get("egress", {})
         self.shaper = (self.qos or {}).get("egress-shaper", {})
         self.offload = self.caps.get("offload", [])
+        stats = (self.qos or {}).get("statistics", {}).get("traffic-class", [])
+        self.stats = {int(c["id"]): c for c in stats}
 
         cbsa = iface.get("ieee802-dot1dc-cbsa-if:cbsa", {})
         self.cbs = {int(c["traffic-class"]): c for c in cbsa.get("cbsa-parameter-table", [])}
@@ -2159,13 +2161,20 @@ class Qos:
         ids = set(classes) | set(self.cbs)
         if ids:
             print()
-            table = SimpleTable([Column('CLASS', 'right'), Column('PRIORITIES'), Column('ALGORITHM'),
-                                 Column('SHARE', 'right'), Column('RESERVED', 'right')])
+            columns = [Column('CLASS', 'right'), Column('PRIORITIES'), Column('ALGORITHM'),
+                       Column('SHARE', 'right'), Column('RESERVED', 'right')]
+            counters = []
+            for title, leaf in (('SENT', 'out-frames'), ('DROPPED', 'out-discards')):
+                if any(leaf in c for c in self.stats.values()):
+                    counters.append(leaf)
+                    columns.append(Column(title, 'right'))
+            table = SimpleTable(columns)
             for tc in sorted(ids, reverse=True):
                 tclass = classes.get(tc, {})
                 algo = remove_yang_prefix(tclass.get("algorithm", ""))
                 share = f"{tclass['bandwidth']}%" if "bandwidth" in tclass else ""
-                table.row(tc, self.priorities(tc), algo, share, self.slope(tc))
+                table.row(tc, self.priorities(tc), algo, share, self.slope(tc),
+                          *[self.stats.get(tc, {}).get(leaf, "") for leaf in counters])
             table.print()
 
         if self.schedule:
