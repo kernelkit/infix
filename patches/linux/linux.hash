@@ -1,2 +1,2 @@
-# Calculated with utils/kernel-refresh.sh
-sha256   3c2f44ef6acc021a7ad444d9a2e6ec1ef488ff09368793d0004a6080f69d621e  linux-6.18.60.tar.xz
+# Calculated with /home/runner/work/_temp/utils/kernel-refresh.sh
+sha256   ec20b4abccab56c0656ae93aa869d650b3436edb6a88cf557b66fb44911811a9  linux-6.18.66.tar.xz
