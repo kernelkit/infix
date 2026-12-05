@@ -645,6 +645,11 @@ func (h *ConfigureInterfacesHandler) CreateInterface(w http.ResponseWriter, r *h
 		"enabled": true,
 	}
 
+	if typeSlug(ifType) == "loopback" {
+		renderSaveError(w, fmt.Errorf("a loopback interface cannot be added, use a dummy interface instead"))
+		return
+	}
+
 	switch typeSlug(ifType) {
 	case "bridge":
 		bridge := map[string]any{}
@@ -2654,10 +2659,8 @@ func typeOrder(slug string) int {
 		return 2
 	case "vlan":
 		return 3
-	case "loopback":
-		return 4
 	default:
-		return 5
+		return 4
 	}
 }
 
@@ -2757,6 +2760,9 @@ func buildIfaceTypeList(mgr *schema.Manager) []ifaceTypeOption {
 	names := mgr.IdentitiesOf("infix-interface-type")
 	opts := make([]ifaceTypeOption, 0, len(names))
 	for _, name := range names {
+		if name == "loopback" {
+			continue // the kernel has exactly one, it cannot be created
+		}
 		opts = append(opts, ifaceTypeOption{
 			Slug:  name,
 			Value: ifTypePrefix + name,
@@ -2785,7 +2791,6 @@ func buildWizardNames(taken map[string]bool) map[string]string {
 		"lag":       nextFreeName("lag", taken),
 		"vlan":      nextFreeName("vlan", taken),
 		"dummy":     nextFreeName("dummy", taken),
-		"loopback":  nextFreeName("lo", taken),
 		"veth":      vethA,
 		"veth-peer": vethB,
 		"wireguard": nextFreeName("wg", taken),

@@ -1486,17 +1486,6 @@
         </table>
       </fieldset>
 
-      {{/* Loopback */}}
-      <fieldset class="iface-fields" id="iface-fields-loopback" hidden disabled>
-        <table class="info-table">
-          <tr>
-            <th>Name{{template "field-info" (index $d "name")}}</th>
-            <td><input class="cfg-input" type="text" name="name"
-                       value="{{index .WizardNames "loopback"}}" required></td>
-          </tr>
-        </table>
-      </fieldset>
-
       {{/* GRE — point-to-point tunnel. tunnel-common requires local and
            remote IPs of the same family. */}}
       <fieldset class="iface-fields" id="iface-fields-gre" hidden disabled>
