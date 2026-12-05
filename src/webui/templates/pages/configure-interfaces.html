@@ -1777,11 +1777,13 @@
                              {{if and .IPv4 .IPv4.Forwarding}}checked{{end}}>
                       Forwarding{{template "field-info" (index $.Desc "ipv4-forwarding")}}
                     </label>
+                    {{if ne .TypeSlug "wireguard"}}
                     <label style="display:flex;align-items:center;gap:0.35rem;cursor:pointer;font-weight:normal">
                       <input type="checkbox" name="dhcp" value="true" data-fold-target="{{$ipv4Fold}}"
                              {{if .DHCPv4Enabled}}checked{{end}}>
                       DHCP client{{template "field-info" (index $.Desc "ipv4-dhcp")}}
                     </label>
+                    {{end}}
                     <label style="display:flex;align-items:center;gap:0.35rem;cursor:pointer;font-weight:normal">
                       <input type="checkbox" name="autoconf" value="true"
                              {{if and .IPv4 .IPv4.Autoconf}}checked{{end}}>
@@ -1909,11 +1911,13 @@
                              {{if and .IPv6 .IPv6.Forwarding}}checked{{end}}>
                       Forwarding{{template "field-info" (index $.Desc "ipv6-forwarding")}}
                     </label>
+                    {{if ne .TypeSlug "wireguard"}}
                     <label style="display:flex;align-items:center;gap:0.35rem;cursor:pointer;font-weight:normal">
                       <input type="checkbox" name="dhcp" value="true" data-fold-target="{{$ipv6Fold}}"
                              {{if .DHCPv6Enabled}}checked{{end}}>
                       DHCPv6 client{{template "field-info" (index $.Desc "ipv6-dhcp")}}
                     </label>
+                    {{end}}
                     <label style="display:flex;align-items:center;gap:0.35rem;cursor:pointer;font-weight:normal">
                       <input type="checkbox" name="slaac" value="true"
                              {{if and .IPv6 .IPv6.SLAACv6}}checked{{end}}>
