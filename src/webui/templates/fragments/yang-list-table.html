@@ -18,13 +18,17 @@
       <tbody>
         {{range .Rows}}
         {{$row := .}}
+        {{if .InstancePath}}
         <tr class="yt-list-row"
             data-yang-path="{{.InstancePath}}"
             hx-get="{{$nodeBase}}/node?path={{.InstancePath | urlquery}}"
             hx-target="#yang-detail"
             hx-swap="innerHTML">
+        {{else}}
+        <tr>
+        {{end}}
           {{range $.Columns}}<td>{{index $row.Values .Name}}</td>{{end}}
-          {{if not $ro}}
+          {{if and (not $ro) .InstancePath}}
           <td class="cfg-action-col">
             <button type="button"
                     class="btn-icon btn-icon-danger yt-sp"

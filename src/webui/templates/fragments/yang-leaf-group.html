@@ -181,11 +181,15 @@
         <tbody>
           {{range $list.Rows}}
           {{$row := .}}
+          {{if $row.InstancePath}}
           <tr class="yt-list-row{{if $list.Complex}} yt-list-row-nav{{end}}"
               data-yang-path="{{$row.InstancePath}}"
               hx-get="{{$nodeBase}}/node?path={{$row.InstancePath | urlquery}}{{if $list.ParentPath}}&parent={{$list.ParentPath | urlquery}}{{end}}"
               hx-target="#yang-detail"
               hx-swap="innerHTML">
+          {{else}}
+          <tr>
+          {{end}}
             {{if $list.Complex}}
             <td class="yt-nav-col">
               {{template "icon-yt-row-arrow"}}
@@ -194,6 +198,7 @@
             {{range $list.Columns}}<td>{{index $row.Values .Name}}</td>{{end}}
             {{if not $list.ReadOnly}}
             <td class="cfg-action-col">
+              {{if $row.InstancePath}}
               <button type="button" class="btn-icon btn-icon-danger yt-sp"
                       title="Delete {{$row.InstanceName}}"
                       hx-delete="/configure/tree/list-row?path={{$row.InstancePath | urlquery}}&parent={{$list.ParentPath | urlquery}}"
@@ -202,6 +207,7 @@
                       hx-confirm="Delete {{$row.InstanceName}}?">
                 {{template "icon-trash"}}
               </button>
+              {{end}}
             </td>
             {{end}}
           </tr>

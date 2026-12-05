@@ -355,6 +355,36 @@ func (h *TreeHandler) checkPresenceExists(r *http.Request, path string) bool {
 // we can GET the parent path and then use navigateToNode with the full list
 // path to reach the list array directly.
 func (h *TreeHandler) fetchListInstances(r *http.Request, path string, listNode *schema.Node) []*schema.Node {
+	items := h.fetchListItems(r, path)
+	var nodes []*schema.Node
+	for _, item := range items {
+		// Build RESTCONF key predicate: "=val" or "=val1,val2".
+		pred := buildKeyPredicate(item, listNode.Keys)
+		instancePath := path + pred
+		// Display name is the key value(s) without the leading "=".
+		displayName, err := url.PathUnescape(pred[1:])
+		if err != nil {
+			displayName = pred[1:]
+		}
+
+		nodes = append(nodes, &schema.Node{
+			Path:   instancePath,
+			Name:   displayName,
+			Kind:   "list-instance",
+			Config: listNode.Config,
+			Keys:   listNode.Keys,
+		})
+	}
+	// Natural sort: eth2 before eth10.
+	sort.Slice(nodes, func(i, j int) bool {
+		return naturalLess(nodes[i].Name, nodes[j].Name)
+	})
+	return nodes
+}
+
+// fetchListItems returns the entries of the list at path, each an object
+// of its members.
+func (h *TreeHandler) fetchListItems(r *http.Request, path string) []map[string]json.RawMessage {
 	segs := strings.Split(strings.TrimPrefix(path, "/"), "/")
 	parentPath := "/" + strings.Join(segs[:len(segs)-1], "/")
 	if len(segs) < 2 {
@@ -380,31 +410,7 @@ func (h *TreeHandler) fetchListInstances(r *http.Request, path string, listNode 
 		log.Printf("yang-tree: list items unmarshal %s: %v", path, err)
 		return nil
 	}
-
-	var nodes []*schema.Node
-	for _, item := range items {
-		// Build RESTCONF key predicate: "=val" or "=val1,val2".
-		pred := buildKeyPredicate(item, listNode.Keys)
-		instancePath := path + pred
-		// Display name is the key value(s) without the leading "=".
-		displayName, err := url.PathUnescape(pred[1:])
-		if err != nil {
-			displayName = pred[1:]
-		}
-
-		nodes = append(nodes, &schema.Node{
-			Path:   instancePath,
-			Name:   displayName,
-			Kind:   "list-instance",
-			Config: listNode.Config,
-			Keys:   listNode.Keys,
-		})
-	}
-	// Natural sort: eth2 before eth10.
-	sort.Slice(nodes, func(i, j int) bool {
-		return naturalLess(nodes[i].Name, nodes[j].Name)
-	})
-	return nodes
+	return items
 }
 
 // buildKeyPredicate constructs a RESTCONF list-key predicate from a JSON
@@ -726,7 +732,23 @@ func (h *TreeHandler) buildListTable(r *http.Request, mgr *schema.Manager, path 
 		return nil
 	}
 
-	instances := h.fetchListInstances(r, path, listNode)
+	// A keyless list (config false only) has no path to each entry, so
+	// its rows come from the list as read and do not open.
+	type entry struct {
+		path, name string
+		vals       map[string]string
+	}
+	var entries []entry
+	if len(listNode.Keys) == 0 {
+		for _, item := range h.fetchListItems(r, path) {
+			raw, _ := json.Marshal(item)
+			entries = append(entries, entry{vals: flattenNodeValues(raw)})
+		}
+	} else {
+		for _, inst := range h.fetchListInstances(r, path, listNode) {
+			entries = append(entries, entry{inst.Path, inst.Name, h.fetchNodeValues(r, inst.Path)})
+		}
+	}
 	td := &listTableData{
 		Path:        path,
 		Name:        listNode.Name,
@@ -736,8 +758,8 @@ func (h *TreeHandler) buildListTable(r *http.Request, mgr *schema.Manager, path 
 		Complex:     !simple,
 		ReadOnly:    h.ReadOnly,
 	}
-	for _, inst := range instances {
-		rawVals := h.fetchNodeValues(r, inst.Path)
+	for _, inst := range entries {
+		rawVals := inst.vals
 		display := make(map[string]string, len(rawVals))
 		for _, col := range columns {
 			v := rawVals[col.Name]
@@ -763,8 +785,8 @@ func (h *TreeHandler) buildListTable(r *http.Request, mgr *schema.Manager, path 
 			display[col.Name] = v
 		}
 		td.Rows = append(td.Rows, listTableRow{
-			InstancePath: inst.Path,
-			InstanceName: inst.Name,
+			InstancePath: inst.path,
+			InstanceName: inst.name,
 			Values:       display,
 		})
 	}
