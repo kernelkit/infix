@@ -1,4 +1,4 @@
-From 44c6d613be9e44cb33acaf11fecc58ed9f410752 Mon Sep 17 00:00:00 2001
+From 400ae648fa89f1a1b6053ff775dc5a2307e559fc Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 13 Oct 2026 15:34:03 +0200
 Subject: [PATCH 113/157] net: phy: micrel: lan8814 errata

@@ -1,4 +1,4 @@
-From 9197e1723e5a66293c48f601a73f8be194941bcc Mon Sep 17 00:00:00 2001
+From d4d7f154efa9faa2ce7401742ee8bd63f507dcd4 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Fri, 9 Oct 2026 10:12:29 +0200
 Subject: [PATCH 110/157] net: sparx5: share the CPU MAC entry of standalone

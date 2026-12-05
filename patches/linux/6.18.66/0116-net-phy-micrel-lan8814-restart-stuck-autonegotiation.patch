@@ -1,4 +1,4 @@
-From 131aef0c07c097fda34f11db9c8f4949d4f9293b Mon Sep 17 00:00:00 2001
+From 5867776cab68b3c4d3ac172d144514d0c053f436 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 13 Oct 2026 16:27:50 +0200
 Subject: [PATCH 116/157] net: phy: micrel: lan8814: restart stuck

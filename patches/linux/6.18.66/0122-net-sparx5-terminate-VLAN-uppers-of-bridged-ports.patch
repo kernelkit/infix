@@ -1,4 +1,4 @@
-From 7e272cfb4e4a865a7a1cb9bc834b1d5a5f1f8673 Mon Sep 17 00:00:00 2001
+From ffb8ab2f1bce481ef369316cf887ef2fb6966bb5 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 14 Oct 2026 15:18:34 +0200
 Subject: [PATCH 122/157] net: sparx5: terminate VLAN uppers of bridged ports

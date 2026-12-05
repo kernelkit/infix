@@ -1,4 +1,4 @@
-From d165a02c59ccd7959284859d492f1622d25fdd19 Mon Sep 17 00:00:00 2001
+From e6c2a00f09ea4cbeaffe9c87192b832325fc8ac4 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 9 Sep 2026 17:10:33 +0200
 Subject: [PATCH 130/157] net: dsa: mv88e6xxx: Add DCB priority classification

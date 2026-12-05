@@ -1,4 +1,4 @@
-From 0e17dc032b79c537db8941f5571f81081b7dd841 Mon Sep 17 00:00:00 2001
+From 6942c384a3c2d00cf787a685506a54c005ffa881 Mon Sep 17 00:00:00 2001
 From: Iker Pedrosa <ikerpedrosam@gmail.com>
 Date: Mon, 11 May 2026 10:53:59 +0200
 Subject: [PATCH 095/157] mmc: sdhci-of-k1: add comprehensive SDR tuning

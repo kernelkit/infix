@@ -1,4 +1,4 @@
-From 230f214bd248798e755eb44725bac9f9380ad879 Mon Sep 17 00:00:00 2001
+From 43dedb06a97c8eded086bd08f5d75a68ec3e0ad9 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 5 Nov 2026 22:16:31 +0100
 Subject: [PATCH 152/157] net: sparx5: let each port keep its own DSCP tables

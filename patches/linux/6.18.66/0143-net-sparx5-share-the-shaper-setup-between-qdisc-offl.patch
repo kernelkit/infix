@@ -1,4 +1,4 @@
-From 30c51b3f022fd15d86ce50a8973d0d82e56932e1 Mon Sep 17 00:00:00 2001
+From f20bd51c04056436c83bee0a7cdfeb1797b06b41 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 3 Nov 2026 13:30:20 +0100
 Subject: [PATCH 143/157] net: sparx5: share the shaper setup between qdisc

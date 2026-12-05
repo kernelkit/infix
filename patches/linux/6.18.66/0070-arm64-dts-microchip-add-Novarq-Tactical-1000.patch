@@ -1,4 +1,4 @@
-From 127d0f6431aac2ef022d5bfe27ea50ede88a3de3 Mon Sep 17 00:00:00 2001
+From 70fd2bd220fa66fd24d411a83877735ab4fcb549 Mon Sep 17 00:00:00 2001
 From: Robert Marko <robert.marko@sartura.hr>
 Date: Tue, 30 Sep 2025 13:37:49 +0200
 Subject: [PATCH 070/157] arm64: dts: microchip: add Novarq Tactical 1000

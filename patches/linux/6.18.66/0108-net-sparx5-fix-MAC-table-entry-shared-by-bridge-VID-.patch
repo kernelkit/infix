@@ -1,4 +1,4 @@
-From 950837f47213708dd13a6a2a336f6ada53fb0138 Mon Sep 17 00:00:00 2001
+From b5673684e7ff86529c927606edb1612f6cb4845a Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 8 Oct 2026 13:55:02 +0200
 Subject: [PATCH 108/157] net: sparx5: fix MAC table entry shared by bridge VID

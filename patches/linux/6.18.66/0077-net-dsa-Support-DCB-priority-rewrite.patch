@@ -1,4 +1,4 @@
-From 18b61dd3e21b66a6192933cf9ef7cd9622773356 Mon Sep 17 00:00:00 2001
+From 1da6d6611415a6f8524d1f33b160818e0eb1dc76 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 9 Sep 2026 17:10:32 +0200
 Subject: [PATCH 077/157] net: dsa: Support DCB priority rewrite

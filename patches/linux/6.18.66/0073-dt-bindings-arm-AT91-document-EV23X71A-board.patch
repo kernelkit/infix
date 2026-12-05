@@ -1,4 +1,4 @@
-From f49ef1b771dba33d2931c34a7bfceb056f4a77a5 Mon Sep 17 00:00:00 2001
+From f51fc44b798e4eb604e55eb497cede8982bc3dfe Mon Sep 17 00:00:00 2001
 From: Robert Marko <robert.marko@sartura.hr>
 Date: Mon, 2 Mar 2026 12:20:13 +0100
 Subject: [PATCH 073/157] dt-bindings: arm: AT91: document EV23X71A board

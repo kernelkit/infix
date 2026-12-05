@@ -1,4 +1,4 @@
-From 50f0ceb12e625079e7a5dc0dbfe68d385c9a8710 Mon Sep 17 00:00:00 2001
+From c51c386049a785163317dde14d99907819b2e67e Mon Sep 17 00:00:00 2001
 From: Troy Mitchell <troy.mitchell@linux.spacemit.com>
 Date: Thu, 8 Jan 2026 14:42:40 +0800
 Subject: [PATCH 088/157] riscv: dts: spacemit: pinctrl: update register and IO

@@ -1,4 +1,4 @@
-From 950e38635888d01e88a290ca1cb9174e60a0e58d Mon Sep 17 00:00:00 2001
+From c025e0b80bd9460733b39d24517001e649a2a13e Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 13 Oct 2026 16:27:48 +0200
 Subject: [PATCH 115/157] net: phy: micrel: lan8814: disable EEE
