@@ -303,7 +303,7 @@ func (h *ConfigureFirewallHandler) SaveSettings(w http.ResponseWriter, r *http.R
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "Settings saved")
+	renderSaved(w, "Settings staged")
 }
 
 // AddZone creates a new zone in the firewall candidate.
@@ -395,7 +395,7 @@ func (h *ConfigureFirewallHandler) SaveZone(w http.ResponseWriter, r *http.Reque
 		renderSaveError(w, err)
 		return
 	}
-	renderSavedRedirect(w, "Zone saved", "/configure/firewall")
+	renderSavedRedirect(w, "Zone staged", "/configure/firewall")
 }
 
 // ResetZoneLeafList clears a leaf-list (interface or service) on a zone.
@@ -580,7 +580,7 @@ func (h *ConfigureFirewallHandler) SavePolicy(w http.ResponseWriter, r *http.Req
 		renderSaveError(w, err)
 		return
 	}
-	renderSavedRedirect(w, "Policy saved", "/configure/firewall")
+	renderSavedRedirect(w, "Policy staged", "/configure/firewall")
 }
 
 // ─── Services CRUD ───────────────────────────────────────────────────────────
@@ -699,7 +699,7 @@ func (h *ConfigureFirewallHandler) SaveService(w http.ResponseWriter, r *http.Re
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "Service saved")
+	renderSaved(w, "Service staged")
 }
 
 // DeleteService removes a user-defined service.
@@ -782,7 +782,7 @@ func (h *ConfigureFirewallHandler) SaveAddressSet(w http.ResponseWriter, r *http
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
-	h.putAddressSet(w, r, r.PathValue("name"), "Address-set saved")
+	h.putAddressSet(w, r, r.PathValue("name"), "Address-set staged")
 }
 
 // DeleteAddressSet removes an address-set.

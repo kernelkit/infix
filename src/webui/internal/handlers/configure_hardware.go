@@ -265,7 +265,7 @@ func (h *ConfigureHardwareHandler) SaveWiFiRadio(w http.ResponseWriter, r *http.
 		renderSaveError(w, err)
 		return
 	}
-	renderSavedRedirect(w, "Radio "+name+" saved", "/configure/hardware")
+	renderSavedRedirect(w, "Radio "+name+" staged", "/configure/hardware")
 }
 
 // CreateHardware adds a detected-but-unconfigured component to running
@@ -327,10 +327,10 @@ func (h *ConfigureHardwareHandler) SaveWiFiCountry(w http.ResponseWriter, r *htt
 	}
 	// The interfaces page shows the code in its radio forms too.
 	if r.FormValue("page") == "interfaces" {
-		renderSavedRedirect(w, "WiFi country code saved", "/configure/interfaces")
+		renderSavedRedirect(w, "WiFi country code staged", "/configure/interfaces")
 		return
 	}
-	renderSaved(w, "WiFi country code saved")
+	renderSaved(w, "WiFi country code staged")
 }
 
 // putWiFiCountry sets the box-wide country code, or removes it when

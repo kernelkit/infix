@@ -613,7 +613,7 @@ func (h *ConfigureQoSHandler) SaveProfile(w http.ResponseWriter, r *http.Request
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "Profile saved")
+	renderSaved(w, "Profile staged")
 }
 
 // DeleteProfile removes a profile.  A profile ports still reference is

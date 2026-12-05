@@ -175,7 +175,7 @@ func TestConfigureFirewallSaveZoneAllowsInterfacesWithAddressSets(t *testing.T) 
 	if err := json.Unmarshal([]byte(w.Header().Get("HX-Trigger")), &trig); err != nil {
 		t.Fatalf("unmarshal HX-Trigger: %v", err)
 	}
-	if got := trig["cfgSaved"]; !strings.Contains(got, "Zone saved") {
+	if got := trig["cfgSaved"]; !strings.Contains(got, "Zone staged") {
 		t.Fatalf("unexpected success message %q", got)
 	}
 }

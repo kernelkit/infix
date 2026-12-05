@@ -226,7 +226,7 @@ func TestConfigureAdvancedReorder_RewritesListOrder(t *testing.T) {
 	if err := json.Unmarshal([]byte(w.Header().Get("HX-Trigger")), &trig); err != nil {
 		t.Fatalf("unmarshal HX-Trigger: %v", err)
 	}
-	if !strings.Contains(trig["cfgSaved"], "order saved") {
+	if !strings.Contains(trig["cfgSaved"], "order staged") {
 		t.Fatalf("unexpected success message %q", trig["cfgSaved"])
 	}
 }

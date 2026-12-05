@@ -384,7 +384,7 @@ func (h *ConfigurePTPHandler) SaveInstance(w http.ResponseWriter, r *http.Reques
 		renderSaveError(w, err)
 		return
 	}
-	renderSavedRedirect(w, "Instance saved", "/configure/ptp")
+	renderSavedRedirect(w, "Instance staged", "/configure/ptp")
 }
 
 // DeleteInstance removes an instance.

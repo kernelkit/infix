@@ -1221,7 +1221,7 @@ func (h *TreeHandler) SaveGroup(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusUnprocessableEntity)
 		return
 	}
-	hxTrigger(w, "cfgSaved", "Saved "+node.Name+" to candidate")
+	hxTrigger(w, "cfgSaved", node.Name+" staged")
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -1273,7 +1273,7 @@ func (h *TreeHandler) SaveLeaf(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusUnprocessableEntity)
 		return
 	}
-	hxTrigger(w, "cfgSaved", "Saved "+node.Name+" to candidate")
+	hxTrigger(w, "cfgSaved", node.Name+" staged")
 	w.WriteHeader(http.StatusNoContent)
 }
 

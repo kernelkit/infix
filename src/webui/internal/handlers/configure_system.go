@@ -302,7 +302,7 @@ func (h *ConfigureSystemHandler) SaveIdentity(w http.ResponseWriter, r *http.Req
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "Identity saved")
+	renderSaved(w, "Identity staged")
 }
 
 // SaveClock patches the timezone to the candidate datastore.
@@ -323,7 +323,7 @@ func (h *ConfigureSystemHandler) SaveClock(w http.ResponseWriter, r *http.Reques
 			renderSaveError(w, err)
 			return
 		}
-		renderSaved(w, "Timezone saved")
+		renderSaved(w, "Timezone staged")
 		return
 	}
 
@@ -339,7 +339,7 @@ func (h *ConfigureSystemHandler) SaveClock(w http.ResponseWriter, r *http.Reques
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "Timezone saved")
+	renderSaved(w, "Timezone staged")
 }
 
 // SaveNTP replaces the NTP server list in the candidate datastore.
@@ -423,7 +423,7 @@ func (h *ConfigureSystemHandler) SaveNTPServer(w http.ResponseWriter, r *http.Re
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "Server saved")
+	renderSaved(w, "Server staged")
 }
 
 // DeleteNTPServer removes an NTP server.
@@ -511,7 +511,7 @@ func (h *ConfigureSystemHandler) SaveDNSServer(w http.ResponseWriter, r *http.Re
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "Server saved")
+	renderSaved(w, "Server staged")
 }
 
 // DeleteDNSServer removes a DNS server.
@@ -588,7 +588,7 @@ func (h *ConfigureSystemHandler) SavePreferences(w http.ResponseWriter, r *http.
 		sysPatch["infix-system:text-editor"] = editor
 	}
 	if len(sysPatch) == 0 {
-		renderSaved(w, "Preferences saved")
+		renderSaved(w, "Preferences staged")
 		return
 	}
 
@@ -598,7 +598,7 @@ func (h *ConfigureSystemHandler) SavePreferences(w http.ResponseWriter, r *http.
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "Preferences saved")
+	renderSaved(w, "Preferences staged")
 }
 
 // ─── Response helpers ─────────────────────────────────────────────────────────

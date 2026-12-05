@@ -2683,7 +2683,7 @@ function renderCfgLog() {
   });
 
   document.addEventListener('cfgSaved', function(e) {
-    var msg = e.detail && e.detail.value ? e.detail.value : 'Saved';
+    var msg = e.detail && e.detail.value ? e.detail.value : 'Staged';
     cfgLog('ok', msg);
     function showSaved(span) {
       if (!span) return;
@@ -3523,7 +3523,7 @@ function renderCfgLog() {
         if (r.ok) {
           confirmed = names;
           setStatus('✓ Script order saved', true);
-          document.dispatchEvent(new CustomEvent('cfgSaved', { detail: { value: 'Script order saved' } }));
+          document.dispatchEvent(new CustomEvent('cfgSaved', { detail: { value: 'Script order staged' } }));
           return;
         }
         return r.text().then(function (t) {

@@ -1303,7 +1303,7 @@ func (h *ConfigureInterfacesHandler) SaveGeneral(w http.ResponseWriter, r *http.
 		return
 	}
 
-	renderSaved(w, "Saved")
+	renderSaved(w, "Staged")
 }
 
 // AddIPv4 adds an IPv4 address to an interface.
@@ -1400,7 +1400,7 @@ func (h *ConfigureInterfacesHandler) SaveEthernet(w http.ResponseWriter, r *http
 		return
 	}
 
-	renderSaved(w, "Ethernet saved")
+	renderSaved(w, "Ethernet staged")
 }
 
 // ResetEthernetAdvertised clears the advertised-pmd-types leaf-list while
@@ -1464,7 +1464,7 @@ func (h *ConfigureInterfacesHandler) SaveBridgePort(w http.ResponseWriter, r *ht
 		renderSaveError(w, err)
 		return
 	}
-	renderSavedRedirect(w, "Bridge port saved", "/configure/interfaces")
+	renderSavedRedirect(w, "Bridge port staged", "/configure/interfaces")
 }
 
 // buildBridgePortBody assembles the bridge-port augment from form
@@ -1618,7 +1618,7 @@ func (h *ConfigureInterfacesHandler) SaveBridge(w http.ResponseWriter, r *http.R
 	}
 
 	// The VLAN editor lists the bridge ports, so the page is rendered again
-	renderSavedRedirect(w, "Bridge saved", "/configure/interfaces")
+	renderSavedRedirect(w, "Bridge staged", "/configure/interfaces")
 }
 
 // AddVLAN creates a new VLAN on an ieee8021q bridge.
@@ -1685,7 +1685,7 @@ func (h *ConfigureInterfacesHandler) SaveVLAN(w http.ResponseWriter, r *http.Req
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "VLAN saved")
+	renderSaved(w, "VLAN staged")
 }
 
 // DeleteVLAN removes a VLAN from an ieee8021q bridge.
@@ -1723,7 +1723,7 @@ func (h *ConfigureInterfacesHandler) SaveLagPort(w http.ResponseWriter, r *http.
 		renderSaveError(w, err)
 		return
 	}
-	renderSavedRedirect(w, "LAG port saved", "/configure/interfaces")
+	renderSavedRedirect(w, "LAG port staged", "/configure/interfaces")
 }
 
 // SaveBridgeSTP PATCHes the bridge STP container. Split out from
@@ -1758,7 +1758,7 @@ func (h *ConfigureInterfacesHandler) SaveBridgeSTP(w http.ResponseWriter, r *htt
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "STP saved")
+	renderSaved(w, "STP staged")
 }
 
 // SaveBridgeMulticast PATCHes the bridge multicast snooping container.
@@ -1787,7 +1787,7 @@ func (h *ConfigureInterfacesHandler) SaveBridgeMulticast(w http.ResponseWriter, 
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "Multicast saved")
+	renderSaved(w, "Multicast staged")
 }
 
 // SaveWifi replaces the interface's wifi container whole (radio plus the
@@ -1881,7 +1881,7 @@ func (h *ConfigureInterfacesHandler) SaveWifi(w http.ResponseWriter, r *http.Req
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "WiFi saved")
+	renderSaved(w, "WiFi staged")
 }
 
 // wifiMeshPointFromForm builds the mesh-point container from the wizard
@@ -2000,7 +2000,7 @@ func (h *ConfigureInterfacesHandler) SaveLAG(w http.ResponseWriter, r *http.Requ
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "LAG saved")
+	renderSaved(w, "LAG staged")
 }
 
 // SaveLAGMembers performs a diff-and-write to set the LAG's member ports.
@@ -2013,7 +2013,7 @@ func (h *ConfigureInterfacesHandler) SaveLAGMembers(w http.ResponseWriter, r *ht
 	h.saveMembersDiff(w, r, r.PathValue("name"), "lag",
 		func(iface ifaceJSON, master string) bool {
 			return iface.LagPort != nil && iface.LagPort.LAG == master
-		}, "LAG members saved")
+		}, "LAG members staged")
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -2465,10 +2465,10 @@ func (h *ConfigureInterfacesHandler) saveIPSettings(w http.ResponseWriter, r *ht
 	// without collapsing the page.  fragName empty → fall back to a toast
 	// (e.g. families whose block fragment isn't wired up yet).
 	if fragName != "" {
-		h.renderIPBlock(w, r, name, family, fragName, family+" settings saved")
+		h.renderIPBlock(w, r, name, family, fragName, family+" settings staged")
 		return
 	}
-	renderSaved(w, family+" settings saved")
+	renderSaved(w, family+" settings staged")
 }
 
 // renderIPBlock re-renders one interface's IPv4/IPv6 block fragment from the
@@ -2544,7 +2544,7 @@ func (h *ConfigureInterfacesHandler) SaveIPv4DHCPSettings(w http.ResponseWriter,
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "DHCP settings saved")
+	renderSaved(w, "DHCP settings staged")
 }
 
 func (h *ConfigureInterfacesHandler) addDHCPOption(w http.ResponseWriter, r *http.Request, ipPath, bodyKey string) {
@@ -2615,7 +2615,7 @@ func (h *ConfigureInterfacesHandler) SaveIPv6DHCPSettings(w http.ResponseWriter,
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "DHCPv6 settings saved")
+	renderSaved(w, "DHCPv6 settings staged")
 }
 
 func (h *ConfigureInterfacesHandler) AddIPv6DHCPOption(w http.ResponseWriter, r *http.Request) {
