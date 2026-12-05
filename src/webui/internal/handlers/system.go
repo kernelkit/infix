@@ -566,16 +566,36 @@ func (d softwareData) BootedVersion() string {
 	return ""
 }
 
+// NextSlot returns the slot the device boots next when that is not the
+// booted one and holds another version, i.e. an install awaiting reboot.
+func (d softwareData) NextSlot() *slotEntry {
+	b := d.bootedSlot()
+	if b == nil || len(d.BootOrder) == 0 || d.BootOrder[0] == b.Name {
+		return nil
+	}
+	for i := range d.Slots {
+		if d.Slots[i].Name == d.BootOrder[0] && d.Slots[i].Version != b.Version {
+			return &d.Slots[i]
+		}
+	}
+	return nil
+}
+
 // OtherSlots returns the slots with a different version than the booted
-// one, i.e., those the user should also upgrade, issue #1637.
+// one, i.e., those the user should also upgrade, issue #1637.  The slot
+// that boots next is left out, it is not behind but waiting for a reboot.
 func (d softwareData) OtherSlots() []slotEntry {
 	b := d.bootedSlot()
 	if b == nil {
 		return nil
 	}
+	next := d.NextSlot()
 
 	var other []slotEntry
 	for _, s := range d.Slots {
+		if next != nil && s.Name == next.Name {
+			continue
+		}
 		if s.Version != b.Version {
 			other = append(other, s)
 		}
@@ -646,10 +666,17 @@ func (h *SystemHandler) Software(w http.ResponseWriter, r *http.Request) {
 
 			data.Installer = newInstallerEntry(sw.SystemState.Software.Installer)
 
-			h.swSlots.mu.Lock()
-			h.swSlots.bootOrder = slices.Clone(data.BootOrder)
-			h.swSlots.slots = slices.Clone(data.Slots)
-			h.swSlots.mu.Unlock()
+			// The device reports no slots while RAUC is busy installing.
+			if len(data.Slots) == 0 && data.Installer != nil && data.Installer.Active {
+				h.swSlots.mu.RLock()
+				data.Slots = slices.Clone(h.swSlots.slots)
+				h.swSlots.mu.RUnlock()
+			} else {
+				h.swSlots.mu.Lock()
+				h.swSlots.bootOrder = slices.Clone(data.BootOrder)
+				h.swSlots.slots = slices.Clone(data.Slots)
+				h.swSlots.mu.Unlock()
+			}
 		}
 	}
 
