@@ -164,3 +164,16 @@ func TestLeafrefBridgeAugment(t *testing.T) {
 		t.Errorf("Leafref = %q, want %q", n.Type.Leafref, want)
 	}
 }
+
+func TestResolveLeafrefRelative(t *testing.T) {
+	var m *Manager
+	for _, tc := range []struct{ ref, ctx, want string }{
+		{"../zone/name", "/infix-firewall:firewall/default", "/infix-firewall:firewall/zone/name"},
+		{"../../service/name", "/infix-firewall:firewall/zone/service", "/infix-firewall:firewall/service/name"},
+		{"/if:interfaces/if:interface/if:name", "/x:y/z", "/if:interfaces/if:interface/if:name"},
+	} {
+		if got := m.ResolveLeafref(tc.ref, tc.ctx); got != tc.want {
+			t.Errorf("ResolveLeafref(%q, %q) = %q, want %q", tc.ref, tc.ctx, got, tc.want)
+		}
+	}
+}

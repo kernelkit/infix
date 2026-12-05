@@ -1469,14 +1469,11 @@ func (h *TreeHandler) fetchLeafrefValues(r *http.Request, mgr *schema.Manager, n
 	// Split off the target leaf name, then walk up the schema until we
 	// hit a non-list ancestor — RESTCONF refuses to GET a bare list path
 	// without a key selector ("List '…' requires 1 keys"), so the actual
-	// fetch has to target the list's enclosing container. The collector
-	// below recurses into the container and pulls the leaf value out of
-	// every list entry.
+	// fetch has to target the list's enclosing container.
 	segs := strings.Split(strings.TrimPrefix(absPath, "/"), "/")
 	if len(segs) < 2 {
 		return nil
 	}
-	_, targetLeaf := splitModPrefix(segs[len(segs)-1])
 	parentSegs := segs[:len(segs)-1]
 	for len(parentSegs) > 0 {
 		candidate := "/" + strings.Join(parentSegs, "/")
@@ -1495,10 +1492,7 @@ func (h *TreeHandler) fetchLeafrefValues(r *http.Request, mgr *schema.Manager, n
 	if err != nil {
 		return nil
 	}
-	if node.Type.LeafrefSibling != "" {
-		return extractFieldValuesWithSibling(data, targetLeaf, node.Type.LeafrefSibling)
-	}
-	return extractFieldValues(data, targetLeaf)
+	return extractLeafrefValues(data, segs, node.Type.LeafrefSibling)
 }
 
 // splitModPrefix splits "module:name" into ("module", "name").
@@ -1510,98 +1504,50 @@ func splitModPrefix(s string) (string, string) {
 	return "", s
 }
 
-// extractFieldValues walks a RESTCONF JSON response and collects every string
-// value whose key (stripped of module prefix) matches fieldName.
-// Handles both single-object and array envelopes.
-func extractFieldValues(data []byte, fieldName string) []string {
+// extractLeafrefValues collects the string values at the data path segs in
+// a RESTCONF JSON response, every list entry on the way included.  With a
+// sibling, only entries that also hold that child count: the filter of
+// the must "deref(.)/../<sibling>" idiom.
+func extractLeafrefValues(data []byte, segs []string, sibling string) []string {
 	var raw interface{}
-	if err := json.Unmarshal(data, &raw); err != nil {
+	if err := json.Unmarshal(data, &raw); err != nil || len(segs) == 0 {
 		return nil
 	}
 	var vals []string
-	collectField(raw, fieldName, &vals)
+	collectLeafref(raw, segs, sibling, &vals)
 	sort.Slice(vals, func(i, j int) bool { return naturalLess(vals[i], vals[j]) })
 	return vals
 }
 
-// extractFieldValuesWithSibling is like extractFieldValues but only keeps
-// matches where the same parent object also has a child whose key strips
-// to siblingName. Implements the must "deref(.)/../<sibling>" filter
-// idiom for leafref dropdowns.
-func extractFieldValuesWithSibling(data []byte, fieldName, siblingName string) []string {
-	var raw interface{}
-	if err := json.Unmarshal(data, &raw); err != nil {
-		return nil
+func collectLeafref(v interface{}, segs []string, sibling string, out *[]string) {
+	if list, ok := v.([]interface{}); ok {
+		for _, item := range list {
+			collectLeafref(item, segs, sibling, out)
+		}
+		return
 	}
-	var vals []string
-	collectFieldWithSibling(raw, fieldName, siblingName, &vals)
-	sort.Slice(vals, func(i, j int) bool { return naturalLess(vals[i], vals[j]) })
-	return vals
-}
-
-func collectFieldWithSibling(v interface{}, field, sibling string, out *[]string) {
-	switch t := v.(type) {
-	case map[string]interface{}:
-		var fieldVal string
-		var haveField, haveSibling bool
-		for k, child := range t {
-			_, local := splitModPrefix(k)
-			switch local {
-			case field:
-				if s, ok := child.(string); ok {
-					haveField, fieldVal = true, s
-				}
-			case sibling:
-				haveSibling = true
-			}
-		}
-		// Same record-boundary rule as collectField: if the field is
-		// present at THIS level, stop here. Append only when the sibling
-		// is also present; otherwise skip without descending so we don't
-		// pick up an inner object's field as a spurious match.
-		if haveField {
-			if haveSibling {
-				*out = append(*out, fieldVal)
-			}
-			return
-		}
-		for _, child := range t {
-			collectFieldWithSibling(child, field, sibling, out)
-		}
-	case []interface{}:
-		for _, item := range t {
-			collectFieldWithSibling(item, field, sibling, out)
+	obj, ok := v.(map[string]interface{})
+	if !ok {
+		return
+	}
+	_, want := splitModPrefix(segs[0])
+	var child interface{}
+	found, haveSibling := false, sibling == ""
+	for k, c := range obj {
+		switch _, local := splitModPrefix(k); local {
+		case want:
+			child, found = c, true
+		case sibling:
+			haveSibling = true
 		}
 	}
-}
-
-func collectField(v interface{}, field string, out *[]string) {
-	switch t := v.(type) {
-	case map[string]interface{}:
-		// First pass: if the field is present at THIS level, treat the
-		// map as a leafref-target record and extract here without
-		// recursing into siblings. This stops spurious matches from
-		// nested objects that happen to share the field name — e.g. an
-		// asymmetric-key entry has its own `name` AND a nested
-		// `certificates/certificate[]/name`; only the entry-level name
-		// is a valid leafref target.
-		for k, child := range t {
-			_, local := splitModPrefix(k)
-			if local == field {
-				if s, ok := child.(string); ok {
-					*out = append(*out, s)
-				}
-				return
-			}
-		}
-		// Field not at this level — descend.
-		for _, child := range t {
-			collectField(child, field, out)
-		}
-	case []interface{}:
-		for _, item := range t {
-			collectField(item, field, out)
-		}
+	if !found {
+		return
+	}
+	if len(segs) > 1 {
+		collectLeafref(child, segs[1:], sibling, out)
+	} else if s, ok := child.(string); ok && haveSibling {
+		*out = append(*out, s)
 	}
 }
 

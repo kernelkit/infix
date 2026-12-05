@@ -63,20 +63,13 @@ func TestExtractFieldValuesWithSibling(t *testing.T) {
         ]
       }
     }`)
-	got := extractFieldValuesWithSibling(data, "name", "bridge")
+	got := extractLeafrefValues(data, []string{"ietf-interfaces:interfaces", "interface", "name"}, "bridge")
 	want := []string{"br0", "br1"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
 
-// TestExtractFieldValuesNestedRecord guards against the bug where a
-// leafref dropdown for /ietf-keystore:keystore/asymmetric-keys/
-// asymmetric-key/name picked up "self-signed" — which lives in the
-// nested certificates/certificate[]/name list inside each asymmetric
-// key entry. The walker has to treat the asymmetric-key map as a
-// record boundary and not descend into siblings once it has found
-// the field there.
 func TestExtractFieldValuesNestedRecord(t *testing.T) {
 	data := []byte(`{
       "ietf-keystore:keystore": {
@@ -98,9 +91,20 @@ func TestExtractFieldValuesNestedRecord(t *testing.T) {
         }
       }
     }`)
-	got := extractFieldValues(data, "name")
+	got := extractLeafrefValues(data, []string{"ietf-keystore:keystore", "asymmetric-keys", "asymmetric-key", "name"}, "")
 	want := []string{"gencert", "genkey"}
 	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+func TestExtractLeafrefValuesSiblingLists(t *testing.T) {
+	data := []byte(`{"infix-firewall:firewall": {
+      "zone": [{"name": "wan"}, {"name": "lan"}],
+      "policy": [{"name": "lan-to-wan"}],
+      "service": [{"name": "myssh"}]}}`)
+	got := extractLeafrefValues(data, []string{"infix-firewall:firewall", "zone", "name"}, "")
+	if want := []string{"lan", "wan"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
