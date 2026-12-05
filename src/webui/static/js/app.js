@@ -59,6 +59,8 @@
     }
 
     function show() {
+      // The reboot page waits for the device itself.
+      if (document.querySelector('.reboot-overlay')) return;
       banner.hidden = false;
       if (tickerId !== null) return;
       firstFailureMs = Date.now();
