@@ -199,6 +199,8 @@ func coerceLeafValue(raw string, node *schema.Node) any {
 	switch node.Type.Kind {
 	case "boolean":
 		return raw == "on" || raw == "true"
+	case "empty":
+		return []any{nil}
 	case "int8", "int16", "int32", "int64",
 		"uint8", "uint16", "uint32", "uint64":
 		var n int64

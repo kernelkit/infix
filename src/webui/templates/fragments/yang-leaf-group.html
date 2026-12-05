@@ -232,6 +232,8 @@
                   <select class="cfg-input" name="{{.Name}}" title="{{.Name}}">
                     {{range .Type.Identities}}<option value="{{.}}">{{stripPrefix .}}</option>{{end}}
                   </select>
+                {{else if and .Type (or (eq .Type.Kind "boolean") (eq .Type.Kind "empty"))}}
+                  {{template "yang-add-flag" .}}
                 {{else if and .Type (or (eq .Type.Kind "int8")  (eq .Type.Kind "int16")
                                        (eq .Type.Kind "int32") (eq .Type.Kind "int64")
                                        (eq .Type.Kind "uint8") (eq .Type.Kind "uint16")

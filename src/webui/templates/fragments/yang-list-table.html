@@ -63,11 +63,8 @@
                 <select class="cfg-input" name="{{.Name}}" title="{{.Name}}">
                   {{range .Type.Identities}}<option value="{{.}}">{{stripPrefix .}}</option>{{end}}
                 </select>
-              {{else if and .Type (eq .Type.Kind "boolean")}}
-                <select class="cfg-input" name="{{.Name}}" title="{{.Name}}">
-                  <option value="false">false</option>
-                  <option value="true">true</option>
-                </select>
+              {{else if and .Type (or (eq .Type.Kind "boolean") (eq .Type.Kind "empty"))}}
+                {{template "yang-add-flag" .}}
               {{else if and .Type (or (eq .Type.Kind "int8")  (eq .Type.Kind "int16")
                                      (eq .Type.Kind "int32") (eq .Type.Kind "int64")
                                      (eq .Type.Kind "uint8") (eq .Type.Kind "uint16")
@@ -130,11 +127,8 @@
               <select class="cfg-input" name="{{.Name}}">
                 {{range .Type.Identities}}<option value="{{.}}">{{stripPrefix .}}</option>{{end}}
               </select>
-            {{else if and .Type (eq .Type.Kind "boolean")}}
-              <select class="cfg-input" name="{{.Name}}">
-                <option value="false">false</option>
-                <option value="true">true</option>
-              </select>
+            {{else if and .Type (or (eq .Type.Kind "boolean") (eq .Type.Kind "empty"))}}
+              {{template "yang-add-flag" .}}
             {{else if and .Type (or (eq .Type.Kind "int8")  (eq .Type.Kind "int16")
                                    (eq .Type.Kind "int32") (eq .Type.Kind "int64")
                                    (eq .Type.Kind "uint8") (eq .Type.Kind "uint16")
@@ -174,4 +168,19 @@
     </div>
   </form>
 </div>
+{{end}}
+
+{{/* A boolean or empty leaf in an add form.  An unset boolean is left out
+     of the new entry, so it keeps its default.
+     Data: a column with .Name, .Type, .Default, .Mandatory */}}
+{{define "yang-add-flag"}}
+{{if eq .Type.Kind "empty"}}
+<label class="yt-add-flag" title="{{.Name}}"><input type="checkbox" name="{{.Name}}" value="on"> {{.Name}}</label>
+{{else}}
+<select class="cfg-input" name="{{.Name}}" title="{{.Name}}">
+  {{if not .Mandatory}}<option value="">{{.Name}}{{if .Default}} ({{.Default}}){{end}}</option>{{end}}
+  <option value="true">true</option>
+  <option value="false">false</option>
+</select>
+{{end}}
 {{end}}

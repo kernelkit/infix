@@ -2897,6 +2897,7 @@ details.cfg-fold[open] > summary::before { transform: rotate(90deg); }
   flex-wrap: wrap;
 }
 .user-add-inline .cfg-input { width: auto; flex: 1; min-width: 8rem; }
+.yt-add-flag { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
 
 /* Add Interface modal dialog */
 .iface-modal {
