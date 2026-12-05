@@ -275,3 +275,26 @@ func TestConfigureFirewallResetZoneServicesOnlyDeletesServices(t *testing.T) {
 		t.Fatalf("want DELETE paths %#v got %#v", want, mock.deletePaths)
 	}
 }
+
+func TestConfigureFirewallNoResetOnDefaultZone(t *testing.T) {
+	tmpl := realTemplates(t, nil, "layouts/*.html", "pages/configure-firewall.html")
+	data := cfgFirewallPageData{
+		Active:  true,
+		Enabled: true,
+		Default: "trusted",
+		Zones:   []cfgZoneRow{{zoneJSON: zoneJSON{Name: "trusted"}}},
+	}
+	var b strings.Builder
+	if err := tmpl.ExecuteTemplate(&b, "content", data); err != nil {
+		t.Fatal(err)
+	}
+	body := b.String()
+	for _, leaf := range []string{"enabled", "logging"} {
+		if !strings.Contains(body, "path=/infix-firewall:firewall/"+leaf+"&") {
+			t.Errorf("no reset for %s", leaf)
+		}
+	}
+	if strings.Contains(body, "path=/infix-firewall:firewall/default&") {
+		t.Error("the mandatory default zone has a reset button")
+	}
+}
