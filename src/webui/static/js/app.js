@@ -2573,7 +2573,9 @@ function renderCfgLog() {
   //   3. [data-cfg-status-for="<form-id>"] anywhere on the page — used when the
   //      Save button is bound to the form via the HTML5 `form` attribute and
   //      lives outside the form element
-  //   4. .cfg-save-status inside the enclosing .info-card (shared feedback slot)
+  //   4. .cfg-save-status inside the enclosing .info-card (shared feedback slot),
+  //      when it shows
+  //   5. a new one at the end of the form
   function findSaveStatusSpan(e) {
     var box = e.target && e.target.closest('.ks-create-form');
     if (box) {
@@ -2590,32 +2592,41 @@ function renderCfgLog() {
       }
     }
     var card = e.target && e.target.closest('.info-card');
-    return card ? card.querySelector('.cfg-save-status') : null;
+    var shared = card ? card.querySelector('.cfg-save-status') : null;
+    if (shared && shared.offsetParent !== null) return shared;
+    if (!form) return null;
+    var span = document.createElement('span');
+    span.className = 'cfg-save-status';
+    form.appendChild(span);
+    return span;
   }
 
   // cfgError: show error message in the .cfg-save-status span of the submitting form.
   // Falls back to the enclosing .info-card when the form itself has no status
   // span — useful when multiple forms in one card share a single feedback slot
-  // (e.g. Date & Time's Set-now and Save-timezone forms).
+  // (e.g. Date & Time's Set-now and Save-timezone forms).  A control outside
+  // any form, such as a row's delete button, gets an alert instead.
   document.addEventListener('cfgError', function(e) {
     var msg = e.detail && e.detail.value ? e.detail.value : 'Save failed';
     var span = findSaveStatusSpan(e);
-    if (span) {
-      span.textContent = '✗ ' + msg;
-      span.classList.add('error');
-      cfgLog('error', msg);
-      // Keep error visible until dismissed (click) or 30 s timeout.
-      var tid = setTimeout(function() {
-        span.textContent = '';
-        span.classList.remove('error');
-      }, 30000);
-      span.addEventListener('click', function once() {
-        clearTimeout(tid);
-        span.textContent = '';
-        span.classList.remove('error');
-        span.removeEventListener('click', once);
-      });
+    cfgLog('error', msg);
+    if (!span) {
+      openModal(msg, null, { alert: true });
+      return;
     }
+    span.textContent = '✗ ' + msg;
+    span.classList.add('error');
+    // Keep error visible until dismissed (click) or 30 s timeout.
+    var tid = setTimeout(function() {
+      span.textContent = '';
+      span.classList.remove('error');
+    }, 30000);
+    span.addEventListener('click', function once() {
+      clearTimeout(tid);
+      span.textContent = '';
+      span.classList.remove('error');
+      span.removeEventListener('click', once);
+    });
   });
 
   // Show "Saved ✓" feedback when a card Save succeeds.
