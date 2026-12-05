@@ -1,6 +1,8 @@
 package restconf
 
 import (
+	"bytes"
+	"encoding/json"
 	"io"
 	"net/http"
 	"strings"
@@ -45,7 +47,7 @@ func TestParseErrorNamesTheNode(t *testing.T) {
 	resp := &http.Response{StatusCode: http.StatusBadRequest, Body: io.NopCloser(strings.NewReader(body))}
 
 	re := parseError(resp).(*Error)
-	want := `hostname: Unsatisfied pattern - "bad host!" does not match "[a-z]+".`
+	want := `hostname: "bad host!" is not a valid value`
 	if re.Message != want {
 		t.Errorf("message %q, want %q", re.Message, want)
 	}
@@ -75,5 +77,24 @@ func TestParseErrorUnwrapsDatastoreCopyFraming(t *testing.T) {
 	want := "e1 (profile sr): scheduled traffic needs a transmit queue per traffic class, port has 1"
 	if re.Message != want {
 		t.Errorf("message %q, want %q", re.Message, want)
+	}
+}
+
+func TestParseErrorPlainValue(t *testing.T) {
+	for _, tc := range []struct{ msg, path, want string }{
+		{`Unsatisfied pattern - "192.0.2.0/33" does not match "(([0-9]|[1-9][0-9])\.){3}/(3[0-2])".`, "",
+			`"192.0.2.0/33" is not a valid value`},
+		{"Invalid union value \"not-an-ip\" - no matching subtype found:\n    ly2 ipv4-address: Failed to store IPv4 address \"not-an-ip\".\n",
+			"/ietf-system:system/ntp/server", `server: "not-an-ip" is not a valid value`},
+	} {
+		e := map[string]any{"error-type": "application", "error-tag": "invalid-value", "error-message": tc.msg}
+		if tc.path != "" {
+			e["error-path"] = tc.path
+		}
+		body, _ := json.Marshal(map[string]any{"ietf-restconf:errors": map[string]any{"error": []any{e}}})
+		resp := &http.Response{StatusCode: http.StatusBadRequest, Body: io.NopCloser(bytes.NewReader(body))}
+		if got := parseError(resp).(*Error).Message; got != tc.want {
+			t.Errorf("message %q, want %q", got, tc.want)
+		}
 	}
 }
