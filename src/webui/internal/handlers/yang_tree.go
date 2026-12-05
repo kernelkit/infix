@@ -1594,7 +1594,8 @@ func (h *TreeHandler) fetchLeafValue(r *http.Request, path string) string {
 	if !strings.ContainsRune(lastSeg, '%') {
 		data, err = h.fetchData(r, path)
 	}
-	if data == nil {
+	own := data != nil
+	if !own {
 		parentPath, _ := splitLastSegment(path)
 		if parentPath == "" {
 			return ""
@@ -1606,6 +1607,9 @@ func (h *TreeHandler) fetchLeafValue(r *http.Request, path string) string {
 	}
 	if raw := navigateToNode(data, path); raw != nil {
 		return extractScalar(raw)
+	}
+	if !own {
+		return "" // the parent holds no such leaf
 	}
 	return extractLeafValue(data)
 }

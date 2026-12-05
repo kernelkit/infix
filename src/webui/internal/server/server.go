@@ -204,7 +204,7 @@ func New(
 	if err != nil {
 		return nil, err
 	}
-	yangFuncs := template.FuncMap{"stripPrefix": schema.StripModulePrefix}
+	yangFuncs := template.FuncMap{"stripPrefix": schema.StripModulePrefix, "sameIdentity": schema.SameIdentity}
 	yangFragTmpl, err := template.New("frag").Funcs(yangFuncs).ParseFS(templateFS,
 		"fragments/yang-tree-node.html",
 		"fragments/yang-node-detail.html",

@@ -18,6 +18,18 @@ func StripModulePrefix(v string) string {
 	return v
 }
 
+// SameIdentity reports whether two identityref values name the same
+// identity.  A value without a module prefix matches on the name alone.
+func SameIdentity(a, b string) bool {
+	if a == b {
+		return true
+	}
+	if strings.Contains(a, ":") && strings.Contains(b, ":") {
+		return false
+	}
+	return StripModulePrefix(a) == StripModulePrefix(b)
+}
+
 // OptionsFor returns IdentityOption entries for the identityref or enumeration
 // leaf at path. Returns nil when schema is unavailable or the leaf has no options.
 func OptionsFor(mgr *Manager, path string) []IdentityOption {

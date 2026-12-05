@@ -94,6 +94,7 @@ func IfaceTemplateFuncs() template.FuncMap {
 		"add":         func(a, b int) int { return a + b },
 		"join":        strings.Join,
 		"stripPrefix": schema.StripModulePrefix,
+		"sameIdentity": schema.SameIdentity,
 		"deref": func(v any) any {
 			switch p := v.(type) {
 			case *bool:

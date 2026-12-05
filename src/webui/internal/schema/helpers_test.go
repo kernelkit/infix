@@ -61,3 +61,19 @@ func TestSelected(t *testing.T) {
 		}
 	}
 }
+
+func TestSameIdentity(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		want bool
+	}{
+		{"ietf-crypto-types:rsa-private-key-format", "ietf-crypto-types:rsa-private-key-format", true},
+		{"ietf-crypto-types:rsa-private-key-format", "infix-crypto-types:rsa-private-key-format", false},
+		{"infix-if-type:bridge", "bridge", true},
+		{"infix-if-type:bridge", "", false},
+	} {
+		if got := SameIdentity(c.a, c.b); got != c.want {
+			t.Errorf("%q %q: %v", c.a, c.b, got)
+		}
+	}
+}

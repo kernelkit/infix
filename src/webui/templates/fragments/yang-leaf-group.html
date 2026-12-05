@@ -100,11 +100,11 @@
               </div>
             {{else if and .Type (eq .Type.Kind "enumeration") .Type.Enums}}
               <select class="cfg-input" name="{{.Name}}">
-                {{range .Type.Enums}}<option value="{{.}}" {{if or (eq . $cv) (and (eq $cv "") (eq . $default))}}selected{{end}}>{{.}}{{if and $default (eq . $default)}} (default){{end}}</option>{{end}}
+                {{if and (eq $cv "") (not $default)}}<option value="" selected>(not set)</option>{{end}}{{range .Type.Enums}}<option value="{{.}}" {{if or (eq . $cv) (and (eq $cv "") (eq . $default))}}selected{{end}}>{{.}}{{if and $default (eq . $default)}} (default){{end}}</option>{{end}}
               </select>
             {{else if and .Type (eq .Type.Kind "identityref") .Type.Identities}}
               <select class="cfg-input" name="{{.Name}}">
-                {{range .Type.Identities}}<option value="{{.}}" {{if or (eq . $cv) (and (eq $cv "") (eq . $default))}}selected{{end}}>{{stripPrefix .}}{{if and $default (eq . $default)}} (default){{end}}</option>{{end}}
+                {{if and (eq $cv "") (not $default)}}<option value="" selected>(not set)</option>{{end}}{{range .Type.Identities}}<option value="{{.}}" {{if or (sameIdentity . $cv) (and (eq $cv "") (sameIdentity . $default))}}selected{{end}}>{{stripPrefix .}}{{if and $default (sameIdentity . $default)}} (default){{end}}</option>{{end}}
               </select>
             {{else if and .Type (or (eq .Type.Kind "int8")  (eq .Type.Kind "int16")
                                   (eq .Type.Kind "int32") (eq .Type.Kind "int64")
@@ -314,11 +314,11 @@
                 </div>
               {{else if and .Type (eq .Type.Kind "enumeration") .Type.Enums}}
                 <select class="cfg-input" name="{{.Name}}">
-                  {{range .Type.Enums}}<option value="{{.}}" {{if or (eq . $cv) (and (eq $cv "") (eq . $default))}}selected{{end}}>{{.}}{{if and $default (eq . $default)}} (default){{end}}</option>{{end}}
+                  {{if and (eq $cv "") (not $default)}}<option value="" selected>(not set)</option>{{end}}{{range .Type.Enums}}<option value="{{.}}" {{if or (eq . $cv) (and (eq $cv "") (eq . $default))}}selected{{end}}>{{.}}{{if and $default (eq . $default)}} (default){{end}}</option>{{end}}
                 </select>
               {{else if and .Type (eq .Type.Kind "identityref") .Type.Identities}}
                 <select class="cfg-input" name="{{.Name}}">
-                  {{range .Type.Identities}}<option value="{{.}}" {{if or (eq . $cv) (and (eq $cv "") (eq . $default))}}selected{{end}}>{{stripPrefix .}}{{if and $default (eq . $default)}} (default){{end}}</option>{{end}}
+                  {{if and (eq $cv "") (not $default)}}<option value="" selected>(not set)</option>{{end}}{{range .Type.Identities}}<option value="{{.}}" {{if or (sameIdentity . $cv) (and (eq $cv "") (sameIdentity . $default))}}selected{{end}}>{{stripPrefix .}}{{if and $default (sameIdentity . $default)}} (default){{end}}</option>{{end}}
                 </select>
               {{else if and .Type (or (eq .Type.Kind "int8")  (eq .Type.Kind "int16")
                                     (eq .Type.Kind "int32") (eq .Type.Kind "int64")
