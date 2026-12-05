@@ -144,3 +144,22 @@ func Reflow(desc string) string {
 
 	return out.String()
 }
+
+// Selected returns the option a select shows for value v: the one it
+// names, with or without the module prefix a datastore leaves out for
+// the leaf's own module, or the default when v is empty.
+func Selected(opts []IdentityOption, v string) string {
+	for _, o := range opts {
+		if v == "" && o.IsDefault || v != "" && o.Value == v {
+			return o.Value
+		}
+	}
+	if v != "" && !strings.Contains(v, ":") {
+		for _, o := range opts {
+			if o.Label == v {
+				return o.Value
+			}
+		}
+	}
+	return v
+}

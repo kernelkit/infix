@@ -208,14 +208,7 @@ func (h *ConfigureSystemHandler) Overview(w http.ResponseWriter, r *http.Request
 	if mgr != nil {
 		const sys = "/ietf-system:system"
 		data.TextEditorOptions = schema.OptionsFor(mgr, sys+"/infix-system:text-editor")
-		if data.TextEditor == "" {
-			for _, opt := range data.TextEditorOptions {
-				if opt.IsDefault {
-					data.TextEditor = opt.Value
-					break
-				}
-			}
-		}
+		data.TextEditor = schema.Selected(data.TextEditorOptions, data.TextEditor)
 		data.Desc = map[string]string{
 			"hostname":    schema.DescriptionOf(mgr, sys+"/hostname"),
 			"contact":     schema.DescriptionOf(mgr, sys+"/contact"),

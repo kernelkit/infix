@@ -190,7 +190,7 @@ func (h *ConfigureFirewallHandler) Overview(w http.ResponseWriter, r *http.Reque
 			data.Enabled = bool(*fw.Enabled)
 		}
 		data.Default = fw.Default
-		data.Logging = fw.Logging
+		data.Logging = schema.Selected(data.LoggingOptions, fw.Logging)
 		for _, z := range fw.Zone {
 			data.Zones = append(data.Zones, cfgZoneRow{
 				zoneJSON:    z,

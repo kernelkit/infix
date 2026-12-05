@@ -44,3 +44,20 @@ func TestOptionsForIdentityDefault(t *testing.T) {
 		}
 	}
 }
+
+func TestSelected(t *testing.T) {
+	opts := []IdentityOption{
+		{Value: "infix-system:emacs", Label: "emacs", IsDefault: true},
+		{Value: "infix-system:nano", Label: "nano"},
+	}
+	for _, tc := range []struct{ in, want string }{
+		{"", "infix-system:emacs"},
+		{"nano", "infix-system:nano"},
+		{"infix-system:nano", "infix-system:nano"},
+		{"other:nano", "other:nano"},
+	} {
+		if got := Selected(opts, tc.in); got != tc.want {
+			t.Errorf("Selected(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}
