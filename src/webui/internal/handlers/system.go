@@ -653,8 +653,7 @@ func (h *SystemHandler) SetBootOrder(w http.ResponseWriter, r *http.Request) {
 	}
 	order := r.Form["boot-order"]
 	if len(order) == 0 || len(order) > 3 {
-		w.Header().Set("Content-Type", "text/html")
-		fmt.Fprint(w, `<span class="sc-fd-err">Invalid boot order.</span>`)
+		http.Error(w, "Invalid boot order", http.StatusBadRequest)
 		return
 	}
 	body := map[string]any{
@@ -664,9 +663,12 @@ func (h *SystemHandler) SetBootOrder(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.RC.PostJSON(r.Context(), "/operations/infix-system:set-boot-order", body); err != nil {
 		log.Printf("set-boot-order: %v", err)
-		w.Header().Set("Content-Type", "text/html")
-		fmt.Fprintf(w, `<span class="sc-fd-err">Failed: %s</span>`,
-			template.HTMLEscapeString(err.Error()))
+		msg := "Failed"
+		var re *restconf.Error
+		if errors.As(err, &re) && re.Message != "" {
+			msg += ": " + re.Message
+		}
+		http.Error(w, msg, rcStatus(err))
 		return
 	}
 	w.Header().Set("HX-Refresh", "true")
