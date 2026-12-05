@@ -65,7 +65,8 @@
       <p class="sw-help-text">
         Fetch a <code>.pkg</code> software bundle from a URL and install directly.
       </p>
-      <form hx-post="/software/install" hx-swap="none" class="software-form">
+      <form hx-post="/software/install" hx-swap="none" class="software-form"
+            hx-confirm="Install software bundle from this URL?">
         <input type="hidden" name="csrf" value="{{.CsrfToken}}">
         <div class="form-group">
           <label for="sw-url">Software Bundle URL (.pkg)</label>
@@ -78,7 +79,6 @@
           Reboot after successful upgrade
         </label>
         <button type="submit" class="btn btn-primary"
-                hx-confirm="Install software bundle from this URL?"
                 {{if .Installer}}{{if .Installer.Active}}disabled{{end}}{{end}}>Install</button>
       </form>
     </div>
