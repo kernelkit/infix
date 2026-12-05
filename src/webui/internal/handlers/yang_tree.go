@@ -1202,13 +1202,19 @@ func (h *TreeHandler) SaveGroup(w http.ResponseWriter, r *http.Request) {
 	r.ParseForm()
 
 	children, _ := mgr.Children(path)
+	stored := h.fetchNodeValues(r, path)
 	var firstErr string
+	changed := false
 
 	for _, child := range children {
 		if child.Kind != "leaf" && child.Kind != "leaf-list" {
 			continue
 		}
 		rawValue := r.FormValue(child.Name)
+		if leafUnchanged(child, stored[child.Name], rawValue) {
+			continue
+		}
+		changed = true
 		if putErr := h.putLeaf(r.Context(), mgr, child, rawValue); putErr != nil && firstErr == "" {
 			firstErr = child.Name + ": " + putErr.Error()
 		}
@@ -1219,8 +1225,38 @@ func (h *TreeHandler) SaveGroup(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusUnprocessableEntity)
 		return
 	}
-	hxTrigger(w, "cfgSaved", node.Name+" staged")
+	if !changed {
+		hxTrigger(w, "cfgSaved", "No changes")
+	} else {
+		hxTrigger(w, "cfgSaved", node.Name+" staged")
+	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// leafUnchanged reports whether a submitted form value is what the form
+// showed: the stored value, or the default when nothing is stored.  Writing
+// those back would create absent containers and pin defaults.
+func leafUnchanged(node *schema.Node, stored, raw string) bool {
+	same := func(a, b string) bool {
+		if node.Type != nil && node.Type.Kind == "identityref" {
+			return schema.SameIdentity(a, b)
+		}
+		return a == b
+	}
+	if stored != "" {
+		if same(raw, stored) {
+			return true
+		}
+		item := &leafGroupItem{Node: node}
+		resolveLeafItem(item, stored)
+		return item.IsBinary && raw == item.CurrentValue
+	}
+	if raw == "" {
+		return true
+	}
+	item := &leafGroupItem{Node: node}
+	resolveLeafItem(item, "")
+	return item.UsingDefault && same(raw, item.CurrentValue)
 }
 
 // putLeaf writes one form value to the candidate.  An empty field removes
