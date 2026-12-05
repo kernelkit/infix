@@ -2531,10 +2531,13 @@ function renderCfgLog() {
     applyOpen();
   });
 
-  // Any write may have changed a datastore: fetch the diffs again.
+  // Any write may have changed a datastore: fetch the diffs again.  A
+  // response that redirects with HX-Location never gets "successful" set,
+  // so go by the status.
   document.addEventListener('htmx:afterRequest', function(e) {
     var d = e.detail;
-    if (!d || !d.successful || !d.requestConfig || !d.pathInfo) return;
+    if (!d || !d.xhr || !d.requestConfig || !d.pathInfo) return;
+    if (d.xhr.status < 200 || d.xhr.status >= 300) return;
     if ((d.requestConfig.verb || '').toLowerCase() === 'get') return;
     var path = d.pathInfo.requestPath || '';
     if (path === '/logout' || path.indexOf('/session') === 0) return;
