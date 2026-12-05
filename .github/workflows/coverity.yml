@@ -67,15 +67,16 @@ jobs:
       - name: Build dependencies
         run: |
           shopt -s nullglob
+          git submodule update --init --depth 1 buildroot
           git clone -b v${LIBYANG_VERSION} --depth 1 https://github.com/CESNET/libyang.git
-          for p in patches/libyang/${LIBYANG_VERSION}/*.patch; do
+          for p in buildroot/package/libyang/*.patch patches/libyang/${LIBYANG_VERSION}/*.patch; do
             git -C libyang apply < "$p"
           done
           mkdir libyang/build
           (cd libyang/build && cmake .. && make all && sudo make install)
 
           git clone -b v${SYSREPO_VERSION} --depth 1 https://github.com/sysrepo/sysrepo.git
-          for p in patches/sysrepo/${SYSREPO_VERSION}/*.patch; do
+          for p in buildroot/package/sysrepo/*.patch patches/sysrepo/${SYSREPO_VERSION}/*.patch; do
             git -C sysrepo apply < "$p"
           done
           mkdir sysrepo/build
