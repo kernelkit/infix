@@ -1278,14 +1278,16 @@ func (h *ConfigureInterfacesHandler) SaveGeneral(w http.ResponseWriter, r *http.
 	enabled := r.FormValue("enabled") != "false"
 	// A list element is merged as a single-element array, not a bare
 	// object, which fails YANG validation (LY_EVALID).
-	body := map[string]any{
-		"ietf-interfaces:interface": []map[string]any{{
-			"name":        name,
-			"enabled":     enabled,
-			"description": strings.TrimSpace(r.FormValue("description")),
-		}},
+	entry := map[string]any{"name": name, "enabled": enabled}
+	desc := strings.TrimSpace(r.FormValue("description"))
+	if desc != "" {
+		entry["description"] = desc
 	}
+	body := map[string]any{"ietf-interfaces:interface": []map[string]any{entry}}
 	p := restconf.NewYangPatch(candidatePath).Merge(ifaceTarget(name), body)
+	if desc == "" {
+		p.Remove(ifaceTarget(name) + "/description")
+	}
 
 	macTarget := ifaceTarget(name) + "/infix-interfaces:custom-phys-address"
 	if mac := strings.TrimSpace(r.FormValue("mac")); mac != "" {
