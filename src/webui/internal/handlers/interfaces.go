@@ -324,9 +324,26 @@ type surveyChanJSON struct {
 }
 
 type wireGuardJSON struct {
+	ListenPort *uint16          `json:"listen-port,omitempty"`
+	PrivateKey string           `json:"private-key,omitempty"`
+	Peers      []wgPeersCfgJSON `json:"peers,omitempty"`
 	PeerStatus *struct {
 		Peer []wgPeerJSON `json:"peer"`
 	} `json:"peer-status"`
+}
+
+// wgPeersCfgJSON is the configuration shared by the peers of one public
+// key bag.
+type wgPeersCfgJSON struct {
+	PublicKeyBag        string   `json:"public-key-bag"`
+	Endpoint            string   `json:"endpoint,omitempty"`
+	EndpointPort        *uint16  `json:"endpoint-port,omitempty"`
+	AllowedIPs          []string `json:"allowed-ips,omitempty"`
+	PersistentKeepalive *uint16  `json:"persistent-keepalive,omitempty"`
+	PresharedKey        string   `json:"preshared-key,omitempty"`
+	Peer                []struct {
+		PublicKey string `json:"public-key"`
+	} `json:"peer,omitempty"`
 }
 
 type wgPeerJSON struct {

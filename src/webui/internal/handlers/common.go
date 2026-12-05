@@ -95,6 +95,7 @@ func IfaceTemplateFuncs() template.FuncMap {
 		"join":        strings.Join,
 		"stripPrefix": schema.StripModulePrefix,
 		"sameIdentity": schema.SameIdentity,
+		"pathEscape":   url.PathEscape,
 		"deref": func(v any) any {
 			switch p := v.(type) {
 			case *bool:
@@ -106,6 +107,10 @@ func IfaceTemplateFuncs() template.FuncMap {
 					return *p
 				}
 			case *int:
+				if p != nil {
+					return *p
+				}
+			case *uint16:
 				if p != nil {
 					return *p
 				}

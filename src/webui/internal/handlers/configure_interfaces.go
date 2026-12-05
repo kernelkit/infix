@@ -107,6 +107,8 @@ type cfgIfaceRow struct {
 	IsLagPort       bool
 	IsVlan          bool
 	IsWifi          bool
+	IsWireGuard     bool
+	WGPublicKey     string // public half of the interface's private key, for its peers
 	WifiMode        string // "station", "access-point" or "mesh-point" once known
 	HasIP           bool   // can carry IP addresses
 	// ParentBridgeIs8021Q says whether the bridge this port is attached
@@ -225,6 +227,8 @@ type cfgIfacePageData struct {
 	// PSKKeys is the keystore symmetric-keys list for the WiFi security
 	// secret picker (mirrors WizardSymKeys without the cleartext).
 	PSKKeys []symKeyEntry
+	// WGBags names the truststore public key bags a WireGuard peer can use.
+	WGBags []string
 	Error   string
 }
 
@@ -306,6 +310,12 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 			"wifi-country":       schema.DescriptionOf(mgr, hwWiFiCountryPath),
 			"wg-key":             descOr(mgr, ifPath+"/infix-interfaces:wireguard/private-key", "Reference to the WireGuard private key (X25519/Curve25519) stored in the keystore."),
 			"wg-port":            descOr(mgr, ifPath+"/infix-interfaces:wireguard/listen-port", "Local UDP port to listen on for incoming WireGuard traffic (default 51820)."),
+			"wg-bag":             schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:wireguard/peers/public-key-bag"),
+			"wg-endpoint":        schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:wireguard/peers/endpoint"),
+			"wg-endpoint-port":   schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:wireguard/peers/endpoint-port"),
+			"wg-allowed-ips":     schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:wireguard/peers/allowed-ips"),
+			"wg-keepalive":       schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:wireguard/peers/persistent-keepalive"),
+			"wg-psk":             schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:wireguard/peers/preshared-key"),
 			"wifi-radio":         descOr(mgr, ifPath+"/infix-interfaces:wifi/radio", "Parent WiFi radio (hardware component, class=wifi). Configure the radio's band, channel, and country code in Configure › Hardware first."),
 			"wifi-mode":          "Station (client) connects to an existing AP. Access Point creates a network that clients join. Mesh Point forms an 802.11s peer-to-peer link with other mesh points. One Station or Mesh Point per radio; multiple APs per radio supported. AP and Mesh Point cannot share a radio.",
 			"wifi-mesh-id":       descOr(mgr, ifPath+"/infix-interfaces:wifi/mesh-point/mesh-id", "Mesh network identifier (1–32 characters). All mesh points that should form one mesh must use the same mesh ID."),
@@ -450,6 +460,14 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 		}()
 	}
 	go func() { defer wg.Done(); operErr = h.RC.Get(ctx, "/data/ietf-interfaces:interfaces", &operWrap) }()
+	var bags truststoreBagsWrapper
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		if err := h.RC.Get(ctx, truststoreBagsPath, &bags); err != nil && !restconf.IsNotFound(err) && !restconf.IsDataMissing(err) {
+			log.Printf("configure interfaces: truststore fetch: %v", err)
+		}
+	}()
 	go func() {
 		defer wg.Done()
 		// Candidate first, /data/ on 404 — so uncommitted keystore
@@ -526,9 +544,20 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 	data.WizardCountryApplied = hw.wifiCountryCode()
 
 	data.Interfaces = h.buildRows(ifaces, operWrap.Interfaces.Interface, profiles)
+	for _, b := range bags.Truststore.PublicKeyBags.PublicKeyBag {
+		data.WGBags = append(data.WGBags, b.Name)
+	}
+	sort.Strings(data.WGBags)
+	pub := make(map[string]string)
+	for _, k := range ks.Keystore.AsymmetricKeys.AsymmetricKey {
+		pub[k.Name] = k.PublicKey
+	}
 	// Copy page-level descriptions + DHCP option enums onto each row so the
 	// IPv4/IPv6 blocks render standalone (see cfgIfaceRow.Desc).
 	for i := range data.Interfaces {
+		if row := &data.Interfaces[i]; row.WireGuard != nil {
+			row.WGPublicKey = pub[row.WireGuard.PrivateKey]
+		}
 		data.Interfaces[i].Desc = data.Desc
 		data.Interfaces[i].DHCPv4Options = data.DHCPv4Options
 		data.Interfaces[i].DHCPv6Options = data.DHCPv6Options
@@ -2169,6 +2198,7 @@ func (h *ConfigureInterfacesHandler) buildRows(ifaces []ifaceJSON, oper []ifaceJ
 			IsLagPort:    iface.LagPort != nil,
 			IsVlan:       slug == "vlan",
 			IsWifi:       slug == "wifi",
+			IsWireGuard:  slug == "wireguard",
 		}
 		if iface.WiFi != nil {
 			switch {

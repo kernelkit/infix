@@ -1162,6 +1162,130 @@
               </div>
               {{end}}{{/* IsLag */}}
 
+              {{/* ── WireGuard editor ─────────────────────────────────── */}}
+              {{if .IsWireGuard}}
+              {{$wg := .WireGuard}}
+              <div style="margin-top:1rem">
+                <h4 class="cfg-section-head">WireGuard</h4>
+                <form hx-post="/configure/interfaces/{{.Name}}/wireguard" hx-swap="none">
+                  <table class="info-table">
+                    <tr>
+                      <th>Private key{{template "field-info" (index $d "wg-key")}}</th>
+                      <td>
+                        <select class="cfg-input" name="private-key" required>
+                          {{if not (and $wg $wg.PrivateKey)}}<option value="">— select a key —</option>{{end}}
+                          {{range $.WizardAsymKeys}}
+                          <option value="{{.}}" {{if and $wg (eq . $wg.PrivateKey)}}selected{{end}}>{{.}}</option>
+                          {{end}}
+                        </select>
+                      </td>
+                    </tr>
+                    {{if .WGPublicKey}}
+                    <tr>
+                      <th>Public key</th>
+                      <td><code class="cfg-input-mono">{{.WGPublicKey}}</code></td>
+                    </tr>
+                    {{end}}
+                    <tr>
+                      <th>Listen port{{template "field-info" (index $d "wg-port")}}</th>
+                      <td>
+                        <input class="cfg-input cfg-input-sm" type="number" name="listen-port" min="0" max="65535"
+                               {{if and $wg $wg.ListenPort}}value="{{deref $wg.ListenPort}}"{{end}} placeholder="default">
+                      </td>
+                    </tr>
+                  </table>
+                  <div class="cfg-card-footer" style="padding-left:0">
+                    <button class="btn btn-primary btn-sm" type="submit">Save WireGuard Settings</button>
+                    <span class="cfg-save-status"></span>
+                  </div>
+                </form>
+
+                <h4 class="cfg-section-head" style="margin-top:1rem">Peers</h4>
+                <table class="data-table cfg-table">
+                  <thead>
+                    <tr>
+                      <th>Key bag{{template "field-info" (index $d "wg-bag")}}</th>
+                      <th>Endpoint{{template "field-info" (index $d "wg-endpoint")}}</th>
+                      <th>Allowed IPs{{template "field-info" (index $d "wg-allowed-ips")}}</th>
+                      <th>Keepalive{{template "field-info" (index $d "wg-keepalive")}}</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {{$ifname := .Name}}
+                    {{if $wg}}{{range $wg.Peers}}
+                    <tr>
+                      <td>{{.PublicKeyBag}}{{if .Peer}} <span class="text-muted">({{len .Peer}} per-key entries)</span>{{end}}</td>
+                      <td>{{.Endpoint}}{{if .EndpointPort}}:{{deref .EndpointPort}}{{end}}</td>
+                      <td>{{join .AllowedIPs ", "}}</td>
+                      <td>{{if .PersistentKeepalive}}{{deref .PersistentKeepalive}} s{{end}}</td>
+                      <td class="cfg-action-col">
+                        <button type="button" class="btn-icon btn-icon-danger" title="Remove peer {{.PublicKeyBag}}"
+                                hx-delete="/configure/interfaces/{{$ifname}}/wireguard/peers/{{.PublicKeyBag | pathEscape}}"
+                                hx-swap="none"
+                                hx-confirm="Remove peer {{.PublicKeyBag}} from {{$ifname}}?">{{template "icon-trash"}}</button>
+                      </td>
+                    </tr>
+                    {{end}}{{end}}
+                    {{if not (and $wg $wg.Peers)}}
+                    <tr><td colspan="5" class="text-muted">No peers configured.</td></tr>
+                    {{end}}
+                  </tbody>
+                </table>
+                <div id="add-wg-peer-{{$i}}" hidden class="cfg-add-panel" style="padding:0.5rem 0">
+                  <form hx-post="/configure/interfaces/{{.Name}}/wireguard/peers" hx-swap="none">
+                    <table class="info-table">
+                      <tr>
+                        <th>Key bag{{template "field-info" (index $d "wg-bag")}}</th>
+                        <td>
+                          <input class="cfg-input" type="text" name="bag" required list="wg-bags-{{$i}}" placeholder="e.g. laptop">
+                          <datalist id="wg-bags-{{$i}}">{{range $.WGBags}}<option value="{{.}}">{{end}}</datalist>
+                        </td>
+                      </tr>
+                      <tr>
+                        <th>Public key</th>
+                        <td><input class="cfg-input cfg-input-mono" type="text" name="public-key" size="46"
+                                   placeholder="the peer's key, for a new bag"></td>
+                      </tr>
+                      <tr>
+                        <th>Endpoint{{template "field-info" (index $d "wg-endpoint")}}</th>
+                        <td>
+                          <input class="cfg-input" type="text" name="endpoint" placeholder="IP address">
+                          <input class="cfg-input cfg-input-sm" type="number" name="endpoint-port" min="0" max="65535"
+                                 placeholder="port" style="width:6rem">
+                        </td>
+                      </tr>
+                      <tr>
+                        <th>Allowed IPs{{template "field-info" (index $d "wg-allowed-ips")}}</th>
+                        <td><input class="cfg-input" type="text" name="allowed-ips" placeholder="10.0.0.2/32, fd00::2/128"></td>
+                      </tr>
+                      <tr>
+                        <th>Keepalive{{template "field-info" (index $d "wg-keepalive")}}</th>
+                        <td><input class="cfg-input cfg-input-sm" type="number" name="persistent-keepalive" min="1" max="65535"
+                                   placeholder="off"> s</td>
+                      </tr>
+                      <tr>
+                        <th>Preshared key{{template "field-info" (index $d "wg-psk")}}</th>
+                        <td>
+                          <select class="cfg-input" name="preshared-key">
+                            <option value="">— none —</option>
+                            {{range $.WizardSymKeys}}<option value="{{.Name}}">{{.Name}}</option>{{end}}
+                          </select>
+                        </td>
+                      </tr>
+                    </table>
+                    <div class="cfg-card-footer" style="padding-left:0">
+                      <button class="btn btn-primary btn-sm" type="submit">Add Peer</button>
+                      <span class="cfg-save-status"></span>
+                    </div>
+                  </form>
+                </div>
+                <div class="cfg-card-footer" style="padding:0.5rem 0 0">
+                  <button type="button" class="btn-add-row" data-show="add-wg-peer-{{$i}}">+ Add peer</button>
+                </div>
+              </div>
+              {{end}}{{/* IsWireGuard */}}
+
             </div>{{/* key-detail-body */}}
           </td>
         </tr>
