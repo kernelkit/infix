@@ -445,6 +445,22 @@
     if (!cb || cb.dataset.init) return;
     cb.dataset.init = 'true';
     cb.addEventListener('change', function () { window.scRestoreCheckbox(cb); });
+
+    var file = cb.form && cb.form.querySelector('input[type=file][name=config]');
+    if (!file) return;
+    file.addEventListener('change', function () {
+      file.setCustomValidity('');
+      var f = file.files[0];
+      if (!f) return;
+      f.text().then(function (text) {
+        try {
+          JSON.parse(text);
+        } catch (e) {
+          file.setCustomValidity(f.name + ' is not a JSON configuration file.');
+          file.reportValidity();
+        }
+      });
+    });
   }
 
   // ─── Software: boot order drag-and-drop ──────────────────────────────────
