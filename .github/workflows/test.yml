@@ -43,6 +43,11 @@ on:
         type: string
         default: ''
         description: 'Optional script to run after checkout (for spin customization)'
+      variant:
+        required: false
+        type: string
+        default: ''
+        description: "Build variant, e.g. dev for 'make dev-config' on top of the defconfig"
     secrets:
       CHECKOUT_TOKEN:
         required: false
@@ -50,6 +55,8 @@ on:
 
 env:
   TARGET: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.target || inputs.target }}
+  VARIANT: ${{ inputs.variant }}
+  PREFIX: ${{ inputs.variant && format('{0}-', inputs.variant) || '' }}
   INFIX_REPO: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.infix_repo || inputs.infix_repo }}
   INFIX_BRANCH: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.infix_branch || inputs.infix_branch }}
   NINEPM_CONF: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.ninepm-conf || inputs.ninepm-conf }}
@@ -94,17 +101,17 @@ jobs:
 
       - name: Configure ${{ env.TARGET }}
         run: |
-          make ${{ env.TARGET }}_defconfig
+          make ${{ env.TARGET }}_defconfig ${VARIANT:+$VARIANT-config}
 
       - uses: actions/download-artifact@v8
         with:
-          pattern: "artifact-*"
+          pattern: "${{ env.PREFIX }}artifact-*"
           merge-multiple: true
 
       - name: Restore ${{ env.TARGET }} output/
         run: |
           target=${{ env.TARGET }}
-          name=${{ inputs.name }}
+          name=${{ inputs.name }}${VARIANT:+-$VARIANT}
 
           ls -l
           mkdir -p output
@@ -137,7 +144,7 @@ jobs:
       - name: Upload Test Report as Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: test-report
+          name: ${{ env.PREFIX }}test-report
           path: output/images/test-report.pdf
 
       - name: Generate XPath Coverage Report for ${{ env.TARGET }}
@@ -149,14 +156,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: xpath-coverage-report
+          name: ${{ env.PREFIX }}xpath-coverage-report
           path: output/images/xpath-coverage-report.pdf
 
       - name: Upload Support Bundles as Artifact
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ inputs.name && inputs.name != 'infix' && format('support-bundles-{0}', inputs.name) || 'support-bundles' }}
+          name: ${{ env.PREFIX }}support-bundles
           path: ${{ env.TEST_PATH }}/.log/last/support
           if-no-files-found: ignore
 
@@ -164,6 +171,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ inputs.name && inputs.name != 'infix' && format('dut-syslog-{0}', inputs.name) || 'dut-syslog' }}
+          name: ${{ env.PREFIX }}dut-syslog
           path: ${{ env.TEST_PATH }}/.log/last/logs.tar.gz
           if-no-files-found: ignore

@@ -50,6 +50,11 @@ on:
         type: string
         default: ''
         description: 'Optional script to run after checkout (for spin customization)'
+      variant:
+        required: false
+        type: string
+        default: ''
+        description: "Build variant, e.g. dev for 'make dev-config' on top of the defconfig"
     secrets:
       CHECKOUT_TOKEN:
         required: false
@@ -58,6 +63,8 @@ on:
 env:
   NAME: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.name || inputs.name }}
   TARGET: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.target || inputs.target }}
+  VARIANT: ${{ inputs.variant }}
+  PREFIX: ${{ inputs.variant && format('{0}-', inputs.variant) || '' }}
   INFIX_REPO: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.infix_repo || inputs.infix_repo }}
   INFIX_BRANCH: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.infix_branch || inputs.infix_branch }}
 
@@ -118,7 +125,7 @@ jobs:
           fi
 
           target=${{ env.TARGET }}
-          name=${{ env.NAME }}
+          name=${{ env.NAME }}${VARIANT:+-$VARIANT}
           echo "dir=${name}-${target}"        >> $GITHUB_OUTPUT
           echo "tgz=${name}-${target}.tar.gz" >> $GITHUB_OUTPUT
           echo "Building target ${target}_defconfig"
@@ -132,7 +139,7 @@ jobs:
 
       - name: Configure ${{ env.TARGET }}
         run: |
-          make ${{ env.TARGET }}_defconfig apply-mirror
+          make ${{ env.TARGET }}_defconfig apply-mirror ${VARIANT:+$VARIANT-config}
 
       - name: Cleanup stale containers and ports
         run: |
@@ -187,4 +194,4 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           path: output/${{ steps.vars.outputs.tgz }}
-          name: artifact-${{ env.TARGET }}
+          name: ${{ env.PREFIX }}artifact-${{ env.TARGET }}
