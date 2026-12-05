@@ -957,12 +957,10 @@ func (h *TreeHandler) SaveListRow(w http.ResponseWriter, r *http.Request) {
 		entry[fieldKey] = coerceLeafValue(raw, child)
 	}
 
-	// PATCH at the top-level module container (e.g. ietf-system:system) with
-	// the full nested structure so libyang has complete ancestor-key context.
-	// Patching at a sub-path leaves libyang without parent list-key context
-	// and produces "List requires N keys" errors.
-	topPath, rootBody := buildRootedPatch(mgr, path, listNode, entry)
-	putErr := h.RC.Patch(r.Context(), candidateDS+topPath, rootBody)
+	// PATCH the datastore with the full nested structure, so libyang has
+	// the ancestor keys and absent ancestors are created.
+	_, rootBody := buildRootedPatch(mgr, path, listNode, entry)
+	putErr := h.RC.Patch(r.Context(), candidateDS, rootBody)
 
 	if parent != "" {
 		parentNode, pErr := mgr.NodeAt(parent)
