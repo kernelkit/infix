@@ -169,18 +169,30 @@ def find_container(data, name: str):
     return None
 
 
-def ethernet_statistics(ifname: str):
-    """Run the get-statistics action on an Ethernet port, None when it fails"""
-    xpath = (f"/ietf-interfaces:interfaces/interface[name='{ifname}']"
-             "/ieee802-ethernet-interface:ethernet/infix-ethernet-interface:get-statistics")
+def run_action(ifname: str, path: str, what: str):
+    """Run an action below an interface, its output as JSON, None when it fails"""
+    xpath = f"/ietf-interfaces:interfaces/interface[name='{ifname}']{path}"
     result = subprocess.run(["rpc", "-j", xpath], capture_output=True, text=True)
     if result.returncode != 0:
-        print(result.stderr.strip() or "reading the Ethernet statistics failed")
+        print(result.stderr.strip() or f"reading the {what} failed")
         return None
     try:
-        return find_container(json.loads(result.stdout), "frame")
+        return json.loads(result.stdout)
     except json.JSONDecodeError:
         return None
+
+
+def ethernet_statistics(ifname: str):
+    """Run the get-statistics action on an Ethernet port, None when it fails"""
+    out = run_action(ifname, "/ieee802-ethernet-interface:ethernet"
+                     "/infix-ethernet-interface:get-statistics", "Ethernet statistics")
+    return find_container(out, "frame") if out is not None else None
+
+
+def qos_statistics(ifname: str) -> list:
+    """Run the get-statistics action on a port's qos, [] when it keeps no counters"""
+    out = run_action(ifname, "/infix-interfaces:qos/get-statistics", "QoS statistics")
+    return find_lists(out, "traffic-class", "id") if out is not None else []
 
 
 def find_lists(data, name: str, key: str) -> list:
@@ -428,9 +440,13 @@ def interface(args: List[str]) -> None:
     elif len(args) == 1:
         iface = args[0]
         if is_valid_interface_name(iface):
-            # The frame counters of an Ethernet port are read on request
             for entry in ifaces:
-                if entry.get("name") != iface or entry.get("type") != "infix-if-type:ethernet":
+                if entry.get("name") != iface:
+                    continue
+                if "infix-interfaces:qos" in entry:
+                    if classes := qos_statistics(iface):
+                        entry["infix-interfaces:qos"]["statistics"] = {"traffic-class": classes}
+                if entry.get("type") != "infix-if-type:ethernet":
                     continue
                 if frame := ethernet_statistics(iface):
                     eth = entry.setdefault("ieee802-ethernet-interface:ethernet", {})

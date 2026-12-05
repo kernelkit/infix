@@ -645,6 +645,10 @@ int sr_plugin_init_cb(sr_session_ctx_t *session, void **priv)
 	if (rc)
 		goto err;
 
+	rc = qos_rpc_init(&confd);
+	if (rc)
+		goto err;
+
 	rc = routing_rpc_init(&confd);
 	if (rc)
 		goto err;

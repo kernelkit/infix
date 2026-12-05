@@ -48,7 +48,6 @@ GAP = "1.003ms"                              # walks a probe through the cycle i
 COUNT = 999
 SLACK = 5_000                                # ns past a window's end a probe may arrive
 TALKER, LISTENER = "192.168.20.1", "192.168.20.2"
-SET_GATES = "ieee802-dot1q-sched:set-gate-states"
 
 
 def gptp(ports, client=False):
@@ -100,15 +99,7 @@ def schedule(dnlink, wins):
     return {"ietf-interfaces": {"interfaces": {"interface": [{
         "name": dnlink,
         "infix-interfaces:qos": {"egress": {"traffic-class-table": {"preset": "ieee-sr"}}},
-        "ieee802-dot1dc-sched-if:gate-parameter-table": {
-            "gate-enabled": True,
-            "admin-cycle-time": {"numerator": 1, "denominator": 1_000_000_000 // CYCLE},
-            "admin-base-time": {"seconds": 0, "nanoseconds": 0},
-            "admin-control-list": {"gate-control-entry": [
-                {"index": i, "operation-name": SET_GATES,
-                 "gate-states-value": mask, "time-interval-value": interval}
-                for i, (mask, interval) in enumerate(wins)]},
-        },
+        "ieee802-dot1dc-sched-if:gate-parameter-table": qos.gate_table(wins, cycle=CYCLE),
     }]}}}
 
 

@@ -16,6 +16,8 @@ Verify that the running configuration carries no qos container, that the
 class count follows the queue count rule, that the root qdisc carries the
 Table 8-5 map for it, and that classification is in place: in the DCB
 tables on a port whose driver has them, as tc flower rules otherwise.
+A switch that picks the queue where a frame comes in takes the map in
+its DCB table instead, and its root qdisc has one class per priority.
 
 ==== Topology
 
@@ -26,7 +28,7 @@ image::topology.svg[QoS Defaults Out of the Box topology, align=center, scaledwi
 . Set up topology and attach to target DUT
 . Verify the running configuration has no qos container
 . Verify the class count is the queue count, or eight for one queue
-. Verify the root qdisc carries the Table 8-5 map, all strict
+. Verify the port runs the Table 8-5 map, all strict
 . Verify classification trusts PCP by default
 
 

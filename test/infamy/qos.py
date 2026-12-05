@@ -7,7 +7,6 @@ tc ets qdisc numbers its bands the other way, so everything here talks
 in traffic classes and hides that.
 """
 import json
-import re
 import subprocess
 import time
 
@@ -34,6 +33,7 @@ TABLE_34_1 = {
     8: [1, 0, 6, 7, 2, 3, 4, 5],
 }
 
+SET_GATES = "ieee802-dot1q-sched:set-gate-states"
 STRICT = "infix-qos:strict-priority"
 ETS = "infix-qos:enhanced-transmission-selection"
 CBS = "infix-qos:credit-based-shaper"
@@ -98,6 +98,30 @@ def root_qdisc(ssh, port):
     return None
 
 
+def root_kind(ssh, port):
+    """Kind of the port's root qdisc, None while it has none"""
+    return (root_qdisc(ssh, port) or {}).get("kind")
+
+
+def gate_table(entries, cycle, base=0, enabled=True):
+    """A port's gate-parameter-table, the gate control list of IEEE 802.1Qbv
+
+    entries are (gate states, interval) pairs in list order, the gate
+    states a bit mask with one bit per traffic class.  The intervals,
+    the cycle and the base time are in nanoseconds.
+    """
+    return {
+        "gate-enabled": enabled,
+        "admin-cycle-time": {"numerator": 1, "denominator": 1_000_000_000 // cycle},
+        "admin-base-time": {"seconds": base // 1_000_000_000,
+                            "nanoseconds": base % 1_000_000_000},
+        "admin-control-list": {"gate-control-entry": [
+            {"index": i, "operation-name": SET_GATES,
+             "gate-states-value": mask, "time-interval-value": interval}
+            for i, (mask, interval) in enumerate(entries)]},
+    }
+
+
 def scheduler(ssh, port):
     """The ets qdisc: the root, or the child of a tbf root"""
     root = root_qdisc(ssh, port)
@@ -131,42 +155,43 @@ def scheduler_matches(qdisc, num_tc, prio_map, strict=None, quanta=None):
     return False
 
 
-def class_stats(ssh, port, num_tc):
-    """Per traffic class counters of the scheduler: {tc: {packets, bytes, drops}}
+def runs_table(port, num_tc, prio_map, strict=None, quanta=None):
+    """Whether a port runs a traffic class table and scheduler layout
 
-    Read from tc -s class show.  iproute2 6.14 prints classes as JSON,
-    older releases ignore -j for classes and print text, so both are
-    parsed.
+    The table is in the scheduler on most ports.  Two kinds of switch
+    port keep one class per priority there and the table elsewhere: in
+    the DCB ETS object, or, where the switch picks the queue as a frame
+    comes in, in the DCB table for PCP, which shows the table as long as
+    the port has the default pcp-map.
     """
-    out = ssh.runsh(f"tc -s -j class show dev {port}").stdout.strip()
+    if port.ets_table:
+        show, entry = "ets show dev {dev} prio-tc", "{prio}:{tc}"
+    elif port.class_at_ingress:
+        show, entry = "app show dev {dev} pcp-prio", "{prio}nd:{tc}"
+    else:
+        return scheduler_matches(scheduler(port.ssh, port.name), num_tc, prio_map, strict, quanta)
+
+    direct = [min(prio, num_tc - 1) for prio in range(8)]
+    if not scheduler_matches(scheduler(port.ssh, port.name), num_tc, direct, strict, quanta):
+        return False
+
+    out = port.ssh.runsh(f"dcb {show.format(dev=port.name)} 2>/dev/null").stdout.split()
+    return all(entry.format(prio=prio, tc=prio_map[prio]) in out for prio in range(8))
+
+
+def class_stats(target, port):
+    """Transmit counters per traffic class: {tc: {packets, bytes, drops}}
+
+    Read with the get-statistics action of the port, on request.  A
+    counter the port does not keep reads as 0, and a port that keeps
+    none gives an empty dict.
+    """
+    out = target.call_action_output(xpath(port, "/get-statistics"))
     stats = {}
-
-    def tc_of(kind, handle):
-        minor = int(handle.split(":")[1], 16)
-        if kind == "ets":
-            return num_tc - minor         # band 0, minor 1, is the top class
-        return None
-
-    if out.startswith("["):
-        for cls in json.loads(out):
-            tc = tc_of(cls.get("class"), cls.get("handle", "0:0"))
-            if tc is not None:
-                st = cls.get("stats", cls)   # tc 6.14 nests the counters
-                stats[tc] = {"packets": st.get("packets", 0),
-                             "bytes": st.get("bytes", 0),
-                             "drops": st.get("drops", 0)}
-        return stats
-
-    current = None
-    for line in out.splitlines():
-        head = re.match(r"class (\S+) (\S+)", line)
-        if head:
-            current = tc_of(head.group(1), head.group(2))
-            continue
-        sent = re.match(r"\s*Sent (\d+) bytes (\d+) pkt \(dropped (\d+)", line)
-        if sent and current is not None:
-            stats[current] = {"bytes": int(sent.group(1)), "packets": int(sent.group(2)),
-                              "drops": int(sent.group(3))}
+    for cls in out.get("traffic-class", []):
+        stats[int(cls["id"])] = {"packets": int(cls.get("out-frames", 0)),
+                                 "bytes": int(cls.get("out-octets", 0)),
+                                 "drops": int(cls.get("out-discards", 0))}
     return stats
 
 
@@ -252,7 +277,7 @@ def slow_port(port, until):
                 }]
             }
         }})
-        until(lambda: (root_qdisc(port.ssh, port.name) or {}).get("kind") == "tbf")
+        until(lambda: root_kind(port.ssh, port.name) == "tbf")
         return 10_000_000
 
     return 0

@@ -1,0 +1,393 @@
+From 00340a7961f8df45c42997a688b551671d3bdf3b Mon Sep 17 00:00:00 2001
+From: Joachim Wiberg <troglobit@gmail.com>
+Date: Thu, 3 Dec 2026 15:05:03 +0100
+Subject: [PATCH 162/163] net: dsa: mv88e6xxx: Queue frames by the ETS managed
+ object
+Organization: Wires
+
+A frame that crosses from one chip to the next in a cascade is queued
+without regard to the priority to traffic class map: with IEEE 802.1Q
+Table 8-5, a best effort frame waits in queue 1 on the chip it enters
+and in queue 0 on the next.
+
+The chip picks the queue where a frame comes in, from the ingress table
+of that port, and the next chip does the same from the priority in the
+DSA tag.  The map was only programmed into user ports, so a cascade
+port still queued one to one.  The same holds for frames the CPU sends
+for a bridge the switch forwards for, which enter by the CPU port.
+
+Program the map into every port in use.
+
+The map came from the priority map of the ets or mqprio qdisc.  Model
+the driver on lan966x instead, where the maps of a port are DCB objects
+and a qdisc only says how the queues are served: its ets refuses any
+priomap but the fixed one, and its mqprio takes no map.  lan966x has
+one field for the priority and the queue of a frame and needs no map
+between them.  This chip has two, so take the map as the one DCB object
+made for it, the IEEE ETS managed object, set with
+
+    dcb ets set dev PORT prio-tc ...
+
+Reading the object returns the map the chip runs.  Its algorithms and
+shares are not used, transmission selection stays with the ets qdisc.
+ets now refuses any map but one band per priority, and mqprio ignores
+its map.
+
+Frames the CPU sends on a port carry the traffic class of their
+transmit queue in the DSA tag, where the chip takes it as the queue.
+The ets qdisc leaves the transmit map of the port alone, so load the
+chip's map there, and keep it in step when the object changes.
+
+Signed-off-by: Joachim Wiberg <troglobit@gmail.com>
+---
+ drivers/net/dsa/mv88e6xxx/chip.c | 200 +++++++++++++++++--------------
+ drivers/net/dsa/mv88e6xxx/chip.h |   8 +-
+ 2 files changed, 117 insertions(+), 91 deletions(-)
+
+diff --git a/drivers/net/dsa/mv88e6xxx/chip.c b/drivers/net/dsa/mv88e6xxx/chip.c
+index aaed30ea19e4..84e9e8d3c0dc 100644
+--- a/drivers/net/dsa/mv88e6xxx/chip.c
++++ b/drivers/net/dsa/mv88e6xxx/chip.c
+@@ -7610,24 +7610,20 @@ static int mv88e6xxx_port_del_etype_prio(struct dsa_switch *ds, int port,
+ 	return err;
+ }
+ 
+-/* Program @qpri into the tables of every user port, if it is news */
++/* Program @qpri into the tables of every port.  A frame from another
++ * chip, or forwarded for the CPU, arrives with its priority in the DSA
++ * tag and gets its queue from the table of the port it comes in on, like
++ * any other frame.
++ */
+ static int mv88e6xxx_sync_qpri(struct mv88e6xxx_chip *chip, const u8 *qpri)
+ {
+-	int port, err;
+-
+-	if (!memcmp(qpri, chip->qpri, sizeof(chip->qpri)))
+-		return 0;
++	struct dsa_port *dp;
++	int err;
+ 
+ 	memcpy(chip->qpri, qpri, sizeof(chip->qpri));
+ 
+-	if (!chip->info->ops->port_sync_qpri)
+-		return 0;
+-
+-	for (port = 0; port < mv88e6xxx_num_ports(chip); port++) {
+-		if (!dsa_is_user_port(chip->ds, port))
+-			continue;
+-
+-		err = chip->info->ops->port_sync_qpri(chip, port);
++	dsa_switch_for_each_available_port(dp, chip->ds) {
++		err = chip->info->ops->port_sync_qpri(chip, dp->index);
+ 		if (err)
+ 			return err;
+ 	}
+@@ -7635,7 +7631,7 @@ static int mv88e6xxx_sync_qpri(struct mv88e6xxx_chip *chip, const u8 *qpri)
+ 	return 0;
+ }
+ 
+-/* Whether the chip queues by the map this port's qdisc asked for */
++/* Whether the chip queues by the map this port's ETS object asked for */
+ static bool mv88e6xxx_port_qpri_in_use(struct mv88e6xxx_chip *chip, int port)
+ {
+ 	struct mv88e6xxx_port *mp = &chip->ports[port];
+@@ -7643,54 +7639,69 @@ static bool mv88e6xxx_port_qpri_in_use(struct mv88e6xxx_chip *chip, int port)
+ 	return mp->qmap && !memcmp(mp->qpri, chip->qpri, sizeof(mp->qpri));
+ }
+ 
+-/* Take the queue map a port's qdisc asks for, or drop it with NULL.  The
+- * queue is chosen where a frame enters, by that port's tables, so the
+- * chip has one map: the most recent request defines it, and a port
+- * whose request differs is no longer offloaded, see
+- * mv88e6xxx_port_qpri_in_use().  The identity map is restored when no
+- * port asks for one.
++/* The DSA tag carries the traffic class of the transmit queue, so lay the
++ * queues out one per class and map the priorities like the ingress tables
++ * do, for frames from the CPU to land in the same queue as switched ones.
++ */
++static int mv88e6xxx_port_set_tx_map(struct net_device *dev, const u8 *qpri)
++{
++	int tc, prio, err;
++
++	err = netdev_set_num_tc(dev, 8);
++	if (err)
++		return err;
++
++	for (tc = 0; tc < 8; tc++)
++		netdev_set_tc_queue(dev, tc, 1, tc);
++
++	for (prio = 0; prio < 8; prio++)
++		netdev_set_prio_tc_map(dev, prio, qpri[prio]);
++
++	return 0;
++}
++
++/* Take the queue map a port asks for in its ETS object.  The queue is
++ * chosen where a frame enters, by that port's tables, so the chip has
++ * one map: the most recent request defines it, and the ets qdisc of a
++ * port whose request differs no longer reads as offloaded.
+  */
+ static int mv88e6xxx_port_set_qpri(struct mv88e6xxx_chip *chip, int port,
+ 				   const u8 *qpri)
+ {
+ 	struct mv88e6xxx_port *mp = &chip->ports[port];
++	struct dsa_port *dp;
+ 	int other, prio, err;
+-	u8 map[8];
+-
+-	if (qpri) {
+-		for (prio = 0; prio < ARRAY_SIZE(map); prio++)
+-			map[prio] = min_t(u8, qpri[prio], 7);
+ 
+-		for (other = 0; other < mv88e6xxx_num_ports(chip); other++) {
+-			if (other != port && mv88e6xxx_port_qpri_in_use(chip, other) &&
+-			    memcmp(map, chip->qpri, sizeof(map))) {
+-				dev_info(chip->dev, "p%d: queue map replaces the one p%d asked for, the chip has one\n",
+-					 port, other);
+-				break;
+-			}
+-		}
++	memcpy(mp->qpri, qpri, sizeof(mp->qpri));
++	mp->qmap = true;
+ 
+-		memcpy(mp->qpri, map, sizeof(mp->qpri));
+-		mp->qmap = true;
+-	} else {
+-		mp->qmap = false;
+-
+-		for (prio = 0; prio < ARRAY_SIZE(map); prio++)
+-			map[prio] = prio;
++	if (!memcmp(qpri, chip->qpri, sizeof(chip->qpri)))
++		return 0;
+ 
+-		for (other = 0; other < mv88e6xxx_num_ports(chip); other++) {
+-			if (chip->ports[other].qmap) {
+-				memcpy(map, chip->qpri, sizeof(map));
+-				break;
+-			}
++	for (other = 0; other < mv88e6xxx_num_ports(chip); other++) {
++		if (other != port && mv88e6xxx_port_qpri_in_use(chip, other)) {
++			dev_info(chip->dev, "p%d: queue map replaces the one p%d asked for, the chip has one\n",
++				 port, other);
++			break;
+ 		}
+ 	}
+ 
+ 	mv88e6xxx_reg_lock(chip);
+-	err = mv88e6xxx_sync_qpri(chip, map);
++	err = mv88e6xxx_sync_qpri(chip, qpri);
+ 	mv88e6xxx_reg_unlock(chip);
++	if (err)
++		return err;
+ 
+-	return err;
++	/* An ets qdisc leaves the transmit map to the driver */
++	dsa_switch_for_each_user_port(dp, chip->ds) {
++		if (!chip->ports[dp->index].ets)
++			continue;
++
++		for (prio = 0; prio < 8; prio++)
++			netdev_set_prio_tc_map(dp->user, prio, qpri[prio]);
++	}
++
++	return 0;
+ }
+ 
+ static int mv88e6xxx_qos_port_mqprio(struct mv88e6xxx_chip *chip, int port,
+@@ -7698,8 +7709,7 @@ static int mv88e6xxx_qos_port_mqprio(struct mv88e6xxx_chip *chip, int port,
+ {
+ 	struct net_device *dev = dsa_to_port(chip->ds, port)->user;
+ 	struct tc_mqprio_qopt *qopt = &mqprio->qopt;
+-	int tc, prio, err = 0, num_txq = 0;
+-	u8 qpri[8];
++	int tc, err = 0, num_txq = 0;
+ 
+ 	if (!qopt->num_tc)
+ 		goto out_reset;
+@@ -7720,39 +7730,13 @@ static int mv88e6xxx_qos_port_mqprio(struct mv88e6xxx_chip *chip, int port,
+ 	if (err)
+ 		goto out_reset;
+ 
+-	/* The first queue of the priority's traffic class */
+-	for (prio = 0; prio < ARRAY_SIZE(qpri); prio++)
+-		qpri[prio] = qopt->offset[qopt->prio_tc_map[prio]];
+-
+-	return mv88e6xxx_port_set_qpri(chip, port, qpri);
++	return 0;
+ 
+ out_reset:
+ 	netdev_reset_tc(dev);
+-	mv88e6xxx_port_set_qpri(chip, port, NULL);
+ 	return err;
+ }
+ 
+-/* The DSA tag carries the traffic class of the transmit queue, so lay the
+- * queues out one per class and map the priorities like the ingress tables
+- * do, for frames from the CPU to land in the same queue as switched ones.
+- */
+-static int mv88e6xxx_port_set_tx_map(struct net_device *dev, const u8 *qpri)
+-{
+-	int tc, prio, err;
+-
+-	err = netdev_set_num_tc(dev, 8);
+-	if (err)
+-		return err;
+-
+-	for (tc = 0; tc < 8; tc++)
+-		netdev_set_tc_queue(dev, tc, 1, tc);
+-
+-	for (prio = 0; prio < 8; prio++)
+-		netdev_set_prio_tc_map(dev, prio, qpri[prio]);
+-
+-	return 0;
+-}
+-
+ /* Band 0 is dequeued first, queue 7 is served first */
+ static u8 mv88e6xxx_ets_queue(const struct tc_ets_qopt_offload_replace_params *p,
+ 			      u8 band)
+@@ -7862,7 +7846,7 @@ static int mv88e6xxx_ets_destroy(struct mv88e6xxx_chip *chip, int port)
+ 
+ 	netdev_reset_tc(dev);
+ 
+-	return mv88e6xxx_port_set_qpri(chip, port, NULL);
++	return 0;
+ }
+ 
+ static int mv88e6xxx_ets_replace(struct mv88e6xxx_chip *chip, int port,
+@@ -7872,7 +7856,7 @@ static int mv88e6xxx_ets_replace(struct mv88e6xxx_chip *chip, int port,
+ 	struct net_device *dev = dsa_to_port(chip->ds, port)->user;
+ 	struct mv88e6xxx_port *mp = &chip->ports[port];
+ 	unsigned int nstrict = 0, band;
+-	u8 qpri[8], wrr[8] = {};
++	u8 wrr[8] = {};
+ 	int prio, other, q, err;
+ 
+ 	if (qopt->parent != TC_H_ROOT &&
+@@ -7885,6 +7869,17 @@ static int mv88e6xxx_ets_replace(struct mv88e6xxx_chip *chip, int port,
+ 	if (!p->bands || p->bands > 8)
+ 		return -EOPNOTSUPP;
+ 
++	/* The priority to traffic class map is the ETS object's */
++	for (prio = 0; prio < 8; prio++) {
++		if (mv88e6xxx_ets_queue(p, p->priomap[prio]) ==
++		    min_t(u8, prio, p->bands - 1))
++			continue;
++
++		dev_err(chip->dev, "p%d: ets must keep one band per priority, highest first; set the traffic class of a priority with dcb ets\n",
++			port);
++		return -EOPNOTSUPP;
++	}
++
+ 	/* Strict bands come first, with no quantum */
+ 	while (nstrict < p->bands && !p->quanta[nstrict])
+ 		nstrict++;
+@@ -7915,9 +7910,6 @@ static int mv88e6xxx_ets_replace(struct mv88e6xxx_chip *chip, int port,
+ 		}
+ 	}
+ 
+-	for (prio = 0; prio < ARRAY_SIZE(qpri); prio++)
+-		qpri[prio] = mv88e6xxx_ets_queue(p, p->priomap[prio]);
+-
+ 	mv88e6xxx_reg_lock(chip);
+ 	err = chip->info->ops->port_set_sched(chip, port,
+ 					      8 - (p->bands - nstrict));
+@@ -7935,11 +7927,7 @@ static int mv88e6xxx_ets_replace(struct mv88e6xxx_chip *chip, int port,
+ 	if (err)
+ 		goto out_reset;
+ 
+-	err = mv88e6xxx_port_set_qpri(chip, port, qpri);
+-	if (err)
+-		goto out_reset;
+-
+-	err = mv88e6xxx_port_set_tx_map(dev, qpri);
++	err = mv88e6xxx_port_set_tx_map(dev, chip->qpri);
+ 	if (err)
+ 		goto out_reset;
+ 
+@@ -7964,7 +7952,8 @@ static int mv88e6xxx_qos_port_ets(struct mv88e6xxx_chip *chip, int port,
+ 		return mv88e6xxx_ets_destroy(chip, port);
+ 	case TC_ETS_STATS:
+ 		/* Nothing to report, but this is what marks it offloaded */
+-		return mv88e6xxx_port_qpri_in_use(chip, port) &&
++		return (!chip->ports[port].qmap ||
++			mv88e6xxx_port_qpri_in_use(chip, port)) &&
+ 		       mv88e6xxx_port_wrr_in_use(chip, port) ? 0 : -EOPNOTSUPP;
+ 	case TC_ETS_GRAFT:
+ 	default:
+@@ -8047,6 +8036,41 @@ static int mv88e6xxx_port_setup_tc(struct dsa_switch *ds, int port,
+ 	}
+ }
+ 
++/* The priority to traffic class map of the ETS object is the queue map.
++ * Transmission selection is set up with the ets qdisc, so every class
++ * reads as strict here and the algorithms and shares of a request are
++ * not used.
++ */
++static int mv88e6xxx_port_get_ets(struct dsa_switch *ds, int port,
++				  struct ieee_ets *ets)
++{
++	struct mv88e6xxx_chip *chip = ds->priv;
++	int i;
++
++	if (!chip->info->ops->port_sync_qpri)
++		return -EOPNOTSUPP;
++
++	ets->ets_cap = 8;
++
++	for (i = 0; i < 8; i++) {
++		ets->prio_tc[i] = chip->qpri[i];
++		ets->tc_tsa[i] = IEEE_8021QAZ_TSA_STRICT;
++	}
++
++	return 0;
++}
++
++static int mv88e6xxx_port_set_ets(struct dsa_switch *ds, int port,
++				  struct ieee_ets *ets)
++{
++	struct mv88e6xxx_chip *chip = ds->priv;
++
++	if (!chip->info->ops->port_sync_qpri)
++		return -EOPNOTSUPP;
++
++	return mv88e6xxx_port_set_qpri(chip, port, ets->prio_tc);
++}
++
+ static const struct phylink_mac_ops mv88e6xxx_phylink_mac_ops = {
+ 	.mac_select_pcs		= mv88e6xxx_mac_select_pcs,
+ 	.mac_prepare		= mv88e6xxx_mac_prepare,
+@@ -8134,6 +8158,8 @@ static const struct dsa_switch_ops mv88e6xxx_switch_ops = {
+ 	.port_del_dscp_rewr	= mv88e6xxx_port_del_dscp_rewr,
+ 	.port_add_etype_prio	= mv88e6xxx_port_add_etype_prio,
+ 	.port_del_etype_prio	= mv88e6xxx_port_del_etype_prio,
++	.port_get_ets		= mv88e6xxx_port_get_ets,
++	.port_set_ets		= mv88e6xxx_port_set_ets,
+ 	.port_setup_tc		= mv88e6xxx_port_setup_tc,
+ };
+ 
+diff --git a/drivers/net/dsa/mv88e6xxx/chip.h b/drivers/net/dsa/mv88e6xxx/chip.h
+index 7bf7cdea0bb1..21185b1e98af 100644
+--- a/drivers/net/dsa/mv88e6xxx/chip.h
++++ b/drivers/net/dsa/mv88e6xxx/chip.h
+@@ -307,8 +307,8 @@ struct mv88e6xxx_port {
+ 		u16 proto;
+ 	} etype;
+ 
+-	/* Egress queue per frame priority this port's qdisc asked for,
+-	 * meaningful while qmap is set
++	/* Egress queue per frame priority this port's ETS object asked
++	 * for, once it has asked
+ 	 */
+ 	bool qmap;
+ 	u8 qpri[8];
+@@ -483,8 +483,8 @@ struct mv88e6xxx_chip {
+ 
+ 	/* Egress queue per frame priority.  A frame's queue is chosen
+ 	 * where it enters, by that port's tables, so the map is one per
+-	 * chip, programmed into every user port, and follows the port
+-	 * that asked most recently.
++	 * chip, programmed into every port, and follows the port that
++	 * asked most recently.
+ 	 */
+ 	u8 qpri[8];
+ 

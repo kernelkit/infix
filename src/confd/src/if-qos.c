@@ -1,8 +1,10 @@
 /* SPDX-License-Identifier: BSD-3-Clause */
 
+#include <ctype.h>
 #include <inttypes.h>
 #include <stdbool.h>
 #include <dirent.h>
+#include <jansson.h>
 #include <net/if.h>
 
 #include <srx/common.h>
@@ -83,6 +85,10 @@ struct qos_gates {
 struct qos_egress {
 	int      num_tc;
 	uint8_t  map[NUM_PRIO];
+	bool     at_ingress;		/* the fabric queues by the dcb app priority */
+	bool     ets_table;		/* the fabric takes the table as the DCB ETS object */
+	bool     direct;		/* the table is not in the root qdisc, queue[] is 1:1 */
+	uint8_t  queue[NUM_PRIO];	/* priority to class as the root qdisc takes it */
 	enum tsa algo[MAX_TC];
 	uint8_t  bandwidth[MAX_TC];	/* percent, ETS classes only */
 	uint64_t idle[MAX_TC];		/* bits/s, CBS classes only */
@@ -229,15 +235,54 @@ static void gen_shaper_log(FILE *fp, const char *ifname, const char *stage)
 }
 
 /*
- * A switch fabric that encodes the PCP from the frame priority on every
- * port, as an 802.1Q bridge does, is left to it: the tables it boots
- * with are the identity encoding and are never disabled, so a cascade
- * of chips, which carries only the priority between them, behaves like
- * a single chip.  remark pcp then changes nothing.
+ * A switch fabric queues a frame by the priority dcb app gives it where
+ * it comes in, and takes no priority to traffic class table of its own.
+ * The table is applied in dcb app instead, see gen_ingress_dcb().
+ */
+static bool qos_class_at_ingress(const char *ifname)
+{
+	return iface_has_quirk(ifname, "qos-class-at-ingress");
+}
+
+/*
+ * A switch fabric keeps the priority and the traffic class of a frame
+ * apart, and takes the priority to traffic class table as the IEEE ETS
+ * managed object, dcb ets, see gen_ets_table().  A qdisc on such a port
+ * only says how the classes are served.
+ */
+static bool qos_ets_table(const char *ifname)
+{
+	return iface_has_quirk(ifname, "qos-ets-table");
+}
+
+/*
+ * A switch fabric that carries only the priority of a frame between its
+ * chips writes the PCP from it on every port, so a frame leaves the same
+ * whether it crossed a chip or not.
  */
 static bool qos_pcp_encoded(const char *ifname)
 {
 	return iface_has_quirk(ifname, "qos-pcp-encoded");
+}
+
+/* The priority each traffic class holds, false when two share a class. */
+static bool qos_class_prio(const uint8_t *map, uint8_t *prio)
+{
+	unsigned int seen = 0;
+	int i;
+
+	for (i = 0; i < NUM_PRIO; i++) {
+		seen |= 1U << map[i];
+		prio[map[i]] = i;
+	}
+
+	return seen == (1U << NUM_PRIO) - 1;
+}
+
+/* A priority as dcb app takes it: its traffic class on such a fabric, else itself */
+static int qos_app_prio(const struct qos_egress *eg, int prio)
+{
+	return eg->at_ingress ? eg->map[prio] : prio;
 }
 
 /* Unknown drivers are not limited: without DCB the order is honoured in software. */
@@ -269,8 +314,8 @@ enum qos_root {
 /*
  * A fabric shapes a queue, not an ets band, so a shaped class needs a
  * root with one queue per class, mqprio, where the fabric takes it; so
- * does a fabric that takes mqprio but not ets, to queue by the table.
- * Gates take taprio in any case.
+ * does a fabric that takes mqprio but not ets.  Gates take taprio in
+ * any case.
  */
 static enum qos_root qos_root(const char *ifname, const struct qos_egress *eg)
 {
@@ -338,6 +383,12 @@ static int qos_parse_egress(struct lyd_node *egress, const char *ifname, struct 
 		if (val)
 			eg->map[i] = atoi(val);
 	}
+
+	eg->at_ingress = qos_class_at_ingress(ifname);
+	eg->ets_table = qos_ets_table(ifname);
+	eg->direct = eg->at_ingress || eg->ets_table;
+	for (i = 0; i < NUM_PRIO; i++)
+		eg->queue[i] = eg->direct ? MIN(i, eg->num_tc - 1) : eg->map[i];
 
 	for (i = 0; i < MAX_TC; i++)
 		eg->algo[i] = TSA_STRICT;
@@ -904,11 +955,17 @@ static void qos_parse_ingress(struct lyd_node *ingress, struct qos_ingress *in)
 /*
  * One DCB APP table per port, the trust order as dcb apptrust.  Drivers
  * without the operations fail the calls; app_err then selects the
- * software path below.
+ * software path below.  On a port that queues by the dcb app priority,
+ * each priority is written as its traffic class.
  */
-static void gen_ingress_dcb(FILE *fp, const char *ifname, const struct qos_ingress *in)
+static void gen_ingress_dcb(FILE *fp, const char *ifname, const struct qos_ingress *in,
+			    const struct qos_egress *eg)
 {
 	int i, dei, n;
+
+	if (eg->at_ingress)
+		fputs("# The switch queues a frame by its dcb app priority, so the traffic\n"
+		      "# class table is applied here: PCP or DSCP to priority to traffic class.\n", fp);
 
 	fputs("trust_err=0 app_err=0 rewr_err=0\n", fp);
 	fprintf(fp, "dcb apptrust set dev %s order %s 2>/dev/null || trust_err=1\n", ifname, in->order);
@@ -920,14 +977,15 @@ static void gen_ingress_dcb(FILE *fp, const char *ifname, const struct qos_ingre
 		for (dei = 0; dei < 2; dei++)
 			if (in->pcp[i][dei] >= 0)
 				fprintf(fp, "%s %d%s:%d", n++ ? "" : " pcp-prio", i,
-					dei ? "de" : "nd", in->pcp[i][dei]);
+					dei ? "de" : "nd", qos_app_prio(eg, in->pcp[i][dei]));
 
 	for (i = 0, n = 0; i < 64; i++)
 		if (in->dscp[i] >= 0)
-			fprintf(fp, "%s %d:%d", n++ ? "" : " dscp-prio", i, in->dscp[i]);
+			fprintf(fp, "%s %d:%d", n++ ? "" : " dscp-prio", i,
+				qos_app_prio(eg, in->dscp[i]));
 
 	/* default-prio takes every following word as a priority, so it goes last */
-	fprintf(fp, " default-prio %d 2>/dev/null || app_err=1\n", in->dflt);
+	fprintf(fp, " default-prio %d 2>/dev/null || app_err=1\n", qos_app_prio(eg, in->dflt));
 }
 
 /*
@@ -981,12 +1039,13 @@ static void gen_ingress_flower(FILE *fp, const char *ifname, const struct qos_in
 	fputs("EOF\n", fp);
 }
 
-static void gen_ingress(FILE *fp, const char *ifname, struct lyd_node *ingress)
+static void gen_ingress(FILE *fp, const char *ifname, struct lyd_node *ingress,
+			const struct qos_egress *eg)
 {
 	struct qos_ingress in;
 
 	qos_parse_ingress(ingress, &in);
-	gen_ingress_dcb(fp, ifname, &in);
+	gen_ingress_dcb(fp, ifname, &in, eg);
 
 	fputs("if [ $app_err -ne 0 ]; then\n", fp);
 	gen_ingress_flower(fp, ifname, &in);
@@ -1033,9 +1092,20 @@ static void gen_remark_pedit(FILE *fp, const char *ifname)
  * one entry per DEI value; both map priority to PCP 1:1 since nothing
  * assigns a drop precedence yet.  prio-dscp uses the class selector
  * codepoints, CS0 to CS7.
+ *
+ * On a port that queues by the dcb app priority the table is keyed by
+ * traffic class and gives the priority behind it.  Such a port writes
+ * the PCP of every frame it sends tagged, so the PCP entries are there
+ * with or without remark pcp: a frame then leaves with its priority,
+ * where it would otherwise leave with its traffic class.  A table with
+ * two priorities on one class has no way back, so nothing is rewritten
+ * for it.
  */
-static void gen_remark(FILE *fp, const char *ifname, struct lyd_node *remark)
+static void gen_remark(FILE *fp, const char *ifname, struct lyd_node *remark,
+		       const struct qos_egress *eg)
 {
+	uint8_t prio[NUM_PRIO] = { 0, 1, 2, 3, 4, 5, 6, 7 };
+	bool unique = !eg->at_ingress || qos_class_prio(eg->map, prio);
 	const char *pcp, *dscp;
 	int i;
 
@@ -1045,21 +1115,26 @@ static void gen_remark(FILE *fp, const char *ifname, struct lyd_node *remark)
 	if (!qos_offloads(ifname, "remarking")) {
 		fputs("rewr_err=1\n", fp);
 	} else {
-		bool encoded = qos_pcp_encoded(ifname);
-
-		fprintf(fp, "dcb rewr flush dev %s%s prio-dscp 2>/dev/null || rewr_err=1\n", ifname,
-			encoded ? "" : " prio-pcp");
+		fprintf(fp, "dcb rewr flush dev %s prio-pcp prio-dscp 2>/dev/null || rewr_err=1\n", ifname);
 		/* One code point per priority, a DEI 1 entry would replace the DEI 0 one */
-		if (!encoded && pcp && !strcmp(pcp, "from-priority")) {
+		if (!unique) {
+			if (qos_is_explicit(remark))
+				fprintf(fp, "logger -t confd -p user.notice \"%s: priorities share a "
+					"traffic class, forwarded frames are not remarked\"\n", ifname);
+		} else if (eg->at_ingress || qos_pcp_encoded(ifname) ||
+			   (pcp && !strcmp(pcp, "from-priority"))) {
+			if (eg->at_ingress)
+				fputs("# dcb app gave each frame its traffic class as priority; map the\n"
+				      "# class back, so a tagged frame leaves with its priority as PCP.\n", fp);
 			fprintf(fp, "dcb rewr add dev %s prio-pcp", ifname);
 			for (i = 0; i < NUM_PRIO; i++)
-				fprintf(fp, " %d:%dnd", i, i);
+				fprintf(fp, " %d:%dnd", i, prio[i]);
 			fputs(" 2>/dev/null || rewr_err=1\n", fp);
 		}
-		if (dscp && !strcmp(dscp, "from-priority")) {
+		if (unique && dscp && !strcmp(dscp, "from-priority")) {
 			fprintf(fp, "dcb rewr add dev %s prio-dscp", ifname);
 			for (i = 0; i < NUM_PRIO; i++)
-				fprintf(fp, " %d:%d", i, i << 3);
+				fprintf(fp, " %d:%d", i, prio[i] << 3);
 			fputs(" 2>/dev/null || rewr_err=1\n", fp);
 		}
 	}
@@ -1163,7 +1238,7 @@ static void gen_queue_map(FILE *fp, const struct qos_egress *eg)
 
 	fprintf(fp, " num_tc %d map", eg->num_tc);
 	for (i = 0; i < NUM_PRIO; i++)
-		fprintf(fp, " %d", eg->map[i]);
+		fprintf(fp, " %d", eg->queue[i]);
 	fputs(" queues", fp);
 	for (i = 0; i < eg->num_tc; i++)
 		fprintf(fp, " 1@%d", i);
@@ -1231,8 +1306,23 @@ static void gen_ets(FILE *fp, const char *ifname, struct qos_egress *eg, const c
 	}
 	fputs(" priomap", fp);
 	for (i = 0; i < NUM_PRIO; i++)
-		fprintf(fp, " %d", eg->num_tc - 1 - eg->map[i]);
+		fprintf(fp, " %d", eg->num_tc - 1 - eg->queue[i]);
 	fputc('\n', fp);
+}
+
+/*
+ * The priority to traffic class table as the IEEE ETS managed object.
+ * Only its map is used; transmission selection is set up by the qdisc.
+ */
+static void gen_ets_table(FILE *fp, const char *ifname, const struct qos_egress *eg)
+{
+	int i;
+
+	fprintf(fp, "dcb ets set dev %s prio-tc", ifname);
+	for (i = 0; i < NUM_PRIO; i++)
+		fprintf(fp, " %d:%d", i, eg->map[i]);
+	fprintf(fp, " || logger -t confd -p user.err \"%s: failed setting the traffic class table\"\n",
+		ifname);
 }
 
 static void gen_egress(FILE *fp, const char *ifname, struct qos_egress *eg)
@@ -1295,7 +1385,7 @@ static int gen_reset(struct dagger *net, const char *ifname)
 	fputs("EOF\n", fp);
 	fputs("dcb -f -b - 2>/dev/null <<EOF\n", fp);
 	fprintf(fp, "app flush dev %s default-prio pcp-prio dscp-prio\n", ifname);
-	fprintf(fp, "rewr flush dev %s%s prio-dscp\n", ifname, qos_pcp_encoded(ifname) ? "" : " prio-pcp");
+	fprintf(fp, "rewr flush dev %s prio-pcp prio-dscp\n", ifname);
 	fprintf(fp, "apptrust set dev %s order\n", ifname);
 	fputs("EOF\n", fp);
 	fprintf(fp, "rm -f /run/qos/%s\n", ifname);
@@ -1421,8 +1511,10 @@ int netdag_gen_qos(sr_session_ctx_t *session, struct dagger *net, struct lyd_nod
 	remark  = lydx_get_descendant(lyd_child(src), "egress", "remark", NULL);
 
 	fprintf(fp, "tc qdisc del dev %s clsact 2>/dev/null\n", ifname);
-	gen_ingress(fp, ifname, ingress);
-	gen_remark(fp, ifname, remark);
+	gen_ingress(fp, ifname, ingress, &eg);
+	gen_remark(fp, ifname, remark, &eg);
+	if (eg.ets_table)
+		gen_ets_table(fp, ifname, &eg);
 	gen_dcb_log(fp, ifname, ingress, remark);
 
 	/* The profile in use, read back as operational state */
@@ -1437,7 +1529,8 @@ int netdag_gen_qos(sr_session_ctx_t *session, struct dagger *net, struct lyd_nod
 	 * the traffic classes changed, not for an ingress or remark edit.
 	 */
 	if (lydx_get_op(dif) == LYDX_OP_CREATE || qos_profile_switched(dqos) ||
-	    qos_has_change(lydx_get_descendant(lyd_child(dsrc), "egress", "traffic-class-table", NULL)) ||
+	    (!eg.direct && qos_has_change(lydx_get_descendant(lyd_child(dsrc), "egress",
+							      "traffic-class-table", NULL))) ||
 	    qos_has_change(lydx_get_descendant(lyd_child(dsrc), "egress", "traffic-class", NULL)) ||
 	    qos_has_change(lydx_get_child(dqos, "egress-shaper")) ||
 	    qos_has_change(dcbsa) || qos_has_change(dgates))
@@ -1446,4 +1539,203 @@ int netdag_gen_qos(sr_session_ctx_t *session, struct dagger *net, struct lyd_nod
 	qos_gates_free(&eg.gates);
 
 	return 0;
+}
+
+/* One traffic class of the get-statistics output, a counter left out when negative */
+static void qos_stats_class(struct lyd_node *output, int tc, json_int_t frames,
+			    json_int_t octets, json_int_t discards)
+{
+	static const char *leaf[] = { "out-frames", "out-octets", "out-discards" };
+	json_int_t val[] = { frames, octets, discards };
+	struct lyd_node *node;
+	char buf[32];
+	size_t i;
+
+	snprintf(buf, sizeof(buf), "%d", tc);
+	if (lyd_new_list(output, NULL, "traffic-class", LYD_NEW_VAL_OUTPUT, &node, buf))
+		return;
+
+	for (i = 0; i < NELEMS(leaf); i++) {
+		if (val[i] < 0)
+			continue;
+
+		snprintf(buf, sizeof(buf), "%" JSON_INTEGER_FORMAT, val[i]);
+		lyd_new_term(node, NULL, leaf[i], buf, LYD_NEW_VAL_OUTPUT, NULL);
+	}
+}
+
+/*
+ * Add up the frame counters a driver lists in ethtool -S as @prefix
+ * followed by a digit, into @count by that digit.
+ */
+static bool qos_stats_ethtool(const char *ifname, const char *prefix, json_int_t *count)
+{
+	size_t len = strlen(prefix);
+	bool found = false;
+	char line[128];
+	FILE *pp;
+
+	pp = popenf("re", "ethtool -S %s 2>/dev/null", ifname);
+	if (!pp)
+		return false;
+
+	while (fgets(line, sizeof(line), pp)) {
+		char *name = line + strspn(line, " \t");
+		int n;
+
+		if (strncmp(name, prefix, len) || !isdigit(name[len]) || name[len + 1] != ':')
+			continue;
+
+		n = name[len] - '0';
+		if (n >= MAX_TC)
+			continue;
+
+		count[n] += strtoll(&name[len + 2], NULL, 10);
+		found = true;
+	}
+	pclose(pp);
+
+	return found;
+}
+
+/* The traffic class of each priority the port runs, from its ETS object, into @map */
+static void qos_stats_table(const char *ifname, uint8_t *map)
+{
+	char word[16];
+	int prio, tc;
+	FILE *pp;
+
+	pp = popenf("re", "dcb ets show dev %s prio-tc 2>/dev/null", ifname);
+	if (!pp)
+		return;
+
+	while (fscanf(pp, "%15s", word) == 1)
+		if (sscanf(word, "%d:%d", &prio, &tc) == 2 &&
+		    prio >= 0 && prio < NUM_PRIO && tc >= 0 && tc < MAX_TC)
+			map[prio] = tc;
+	pclose(pp);
+}
+
+/*
+ * The switch's own frame counters, per traffic class.  A switch that
+ * counts per queue lists them so.  One that counts per priority has what
+ * a class sent as the sum over the priorities the port's table puts in
+ * it now.
+ */
+static void qos_stats_fabric(struct lyd_node *output, const char *ifname, json_t *per_queue,
+			     json_t *per_prio)
+{
+	json_int_t count[MAX_TC] = { 0 }, sent[MAX_TC] = { 0 };
+	uint8_t map[NUM_PRIO] = { 0, 1, 2, 3, 4, 5, 6, 7 };
+	bool found = false;
+	json_t *prefix;
+	size_t i;
+	int n;
+
+	if (json_is_string(per_queue)) {
+		found = qos_stats_ethtool(ifname, json_string_value(per_queue), count);
+	} else {
+		json_array_foreach(per_prio, i, prefix)
+			if (json_is_string(prefix))
+				found |= qos_stats_ethtool(ifname, json_string_value(prefix), count);
+		qos_stats_table(ifname, map);
+	}
+	if (!found)
+		return;
+
+	for (n = 0; n < NUM_PRIO; n++)
+		sent[map[n]] += count[n];
+	for (n = 0; n < MAX_TC; n++)
+		qos_stats_class(output, n, sent[n], -1, -1);
+}
+
+static bool qos_is_ets_class(json_t *cls)
+{
+	const char *kind = json_string_value(json_object_get(cls, "class"));
+
+	return kind && !strcmp(kind, "ets");
+}
+
+/*
+ * The counters of the kernel's ets qdisc, for a port the kernel serves.
+ * Band 0 is dequeued first, so class N-1 is the class with minor 1.
+ */
+static void qos_stats_kernel(struct lyd_node *output, const char *ifname)
+{
+	json_t *root, *cls;
+	int bands = 0;
+	size_t i;
+	FILE *pp;
+
+	pp = popenf("re", "tc -s -j class show dev %s 2>/dev/null", ifname);
+	if (!pp)
+		return;
+	root = json_loadf(pp, 0, NULL);
+	pclose(pp);
+
+	json_array_foreach(root, i, cls)
+		if (qos_is_ets_class(cls))
+			bands++;
+
+	json_array_foreach(root, i, cls) {
+		const char *handle = json_string_value(json_object_get(cls, "handle"));
+		json_t *st = json_object_get(cls, "stats") ?: cls;
+		const char *minor = handle ? strchr(handle, ':') : NULL;
+		int tc;
+
+		if (!qos_is_ets_class(cls) || !minor)
+			continue;
+
+		tc = bands - (int)strtol(minor + 1, NULL, 16);
+		if (tc < 0 || tc >= MAX_TC)
+			continue;
+
+		qos_stats_class(output, tc, json_integer_value(json_object_get(st, "packets")),
+				json_integer_value(json_object_get(st, "bytes")),
+				json_integer_value(json_object_get(st, "drops")));
+	}
+	json_decref(root);
+}
+
+/*
+ * The get-statistics action.  The kernel's counters say nothing about a
+ * switch port, where they count only frames from the CPU and by the band
+ * of the qdisc, so such a port answers from its fabric or not at all.
+ */
+static int qos_get_statistics(sr_session_ctx_t *session, uint32_t sub_id, const char *op_path,
+			      const struct lyd_node *input, sr_event_t event, uint32_t request_id,
+			      struct lyd_node *output, void *priv)
+{
+	json_t *per_queue, *per_prio;
+	struct lyd_node *iface;
+	const char *ifname;
+
+	if (event != SR_EV_RPC)
+		return SR_ERR_OK;
+
+	iface = lyd_parent(lyd_parent(input));
+	ifname = iface ? lydx_get_cattr(iface, "name") : NULL;
+	if (!ifname || !valid_ifname(ifname) || !if_nametoindex(ifname))
+		return rpc_failed(session, "No such interface");
+
+	per_queue = iface_quirk(ifname, "qos-queue-counters");
+	per_prio = iface_quirk(ifname, "qos-priority-counters");
+	if (per_queue || per_prio)
+		qos_stats_fabric(output, ifname, per_queue, per_prio);
+	else if (!iface_quirk(ifname, "qos-offload"))
+		qos_stats_kernel(output, ifname);
+
+	return SR_ERR_OK;
+}
+
+int qos_rpc_init(struct confd *confd)
+{
+	int rc;
+
+	REGISTER_RPC_TREE(confd->session, IF_XPATH "/infix-interfaces:qos/get-statistics",
+			  qos_get_statistics, NULL, &confd->sub);
+	return SR_ERR_OK;
+fail:
+	ERROR("Init qos rpc failed: %s", sr_strerror(rc));
+	return rc;
 }
