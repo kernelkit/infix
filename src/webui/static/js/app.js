@@ -133,27 +133,41 @@
     overlay.dataset.init = 'true';
 
     var status = overlay.querySelector('#reboot-status');
+    if (!status) return;
 
-    // Hard cap: redirect home after 60 s regardless of poll outcome.
-    setTimeout(function () { window.location.replace('/'); }, 60000);
-
-    // Wait 4 s for the device to shut down, then start polling for it to come back.
-    // This avoids the race where a fast reboot never shows as "down" on the 1 s poll.
-    setTimeout(function () {
-      if (status) status.textContent = 'Waiting for device to come back\u2026';
-      function poll() {
-        fetch('/device-status').then(function (r) {
-          if (r.ok) {
-            window.location.replace('/');
-          } else {
-            setTimeout(poll, 2000);
-          }
-        }).catch(function () {
-          setTimeout(poll, 2000);
-        });
+    // Leave only once the device has gone down and answers again, a poll
+    // that still reaches it before it shuts down proves nothing.
+    var started = Date.now();
+    var down = false;
+    function retry() {
+      if (down && Date.now() - started > 60000) {
+        status.textContent = 'The device has not come back yet, still waiting\u2026';
       }
-      poll();
-    }, 8000);
+      setTimeout(poll, 2000);
+    }
+    function poll() {
+      // A device that vanished mid-request may never answer or reset it.
+      var ctl = new AbortController();
+      var t = setTimeout(function () { ctl.abort(); }, 4000);
+      fetch('/device-status', { cache: 'no-store', signal: ctl.signal }).then(function (r) {
+        clearTimeout(t);
+        if (!r.ok) {
+          down = true;
+          status.textContent = 'Waiting for device to come back\u2026';
+          retry();
+        } else if (down) {
+          window.location.replace('/');
+        } else {
+          retry();
+        }
+      }).catch(function () {
+        clearTimeout(t);
+        down = true;
+        status.textContent = 'Waiting for device to come back\u2026';
+        retry();
+      });
+    }
+    poll();
   }
 
   function initDynamicUI(root) {

@@ -332,6 +332,7 @@ func New(
 	mux.HandleFunc("POST /software/upload",      sys.SoftwareUpload)
 	mux.HandleFunc("POST /software/boot-order",  sys.SetBootOrder)
 	mux.HandleFunc("POST /reboot", sys.Reboot) // kept for software page "Reboot to activate"
+	mux.HandleFunc("GET /device-status", sys.DeviceStatus)
 	mux.HandleFunc("GET /config", sys.DownloadConfig)
 	mux.HandleFunc("GET /maintenance/logs",                    adminOnly(logs.Overview))
 	mux.HandleFunc("GET /maintenance/logs/{name}",             adminOnly(logs.Fragment))

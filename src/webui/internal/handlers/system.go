@@ -87,6 +87,27 @@ func (h *SystemHandler) Reboot(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprint(w, rebootSpinnerHTML)
 }
 
+// DeviceStatus answers 204 when the RESTCONF server answers, whatever it
+// says, and 503 when it cannot be reached or a proxy answers for it.
+// GET /device-status
+func (h *SystemHandler) DeviceStatus(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	resp, err := h.RC.Do(ctx, http.MethodGet, "/yang-library-version", "", nil)
+	if err != nil {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		return
+	}
+	io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+	switch resp.StatusCode {
+	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		w.WriteHeader(http.StatusServiceUnavailable)
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
 const rebootSpinnerHTML = `<div class="reboot-overlay">
   <div class="reboot-spinner"></div>
   <p class="reboot-message">Rebooting&hellip;</p>
@@ -158,8 +179,7 @@ func (h *SystemHandler) Shutdown(w http.ResponseWriter, r *http.Request) {
 }
 
 // shutdownHTML is the overlay shown after a shutdown RPC succeeds.
-// Uses .reboot-overlay so the 60 s hard-cap redirect fires (session is dead anyway),
-// but omits #reboot-status so the JS does not update the message to "coming back…".
+// It has no #reboot-status, so the page does not wait for the device to return.
 const shutdownHTML = `<div class="reboot-overlay">
   <div class="reboot-spinner"></div>
   <p class="reboot-message">Shutting down&hellip;</p>
