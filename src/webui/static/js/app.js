@@ -2422,9 +2422,12 @@ function renderCfgLog() {
 // what running-config holds that startup-config does not, one tab each.  A
 // tab exists only while its diff does.  With changes the pane is open unless
 // the user hid it (localStorage); without, it stays away until asked for.
-// The activity log shares the pane, and takes it over while asked for.
+// Where it covers the content instead of sitting beside it, it opens only
+// when asked for.  The activity log shares the pane, and takes it over
+// while asked for.
 (function() {
   var LS_KEY = 'changes-pane';
+  var overlay = window.matchMedia('(max-width: 1280px)');
   var SS_KEY = 'changes-has';
   var has = false;      // a diff exists
   var asked = false;    // opened by hand while there were no changes
@@ -2437,7 +2440,7 @@ function renderCfgLog() {
   }
 
   function applyOpen() {
-    var open = log || (has ? wantOpen() : asked);
+    var open = log || asked || (has && !overlay.matches && wantOpen());
     document.body.classList.toggle('changes-open', open);
     document.body.classList.toggle('changes-log', log);
     var list = document.getElementById('cfg-log-panel');
@@ -2499,6 +2502,11 @@ function renderCfgLog() {
     if (e.target && e.target.id === 'changes-body') sync();
   });
 
+  overlay.addEventListener('change', function() {
+    asked = false;
+    applyOpen();
+  });
+
   document.addEventListener('click', function(e) {
     var btn = e.target.closest('.changes-tab');
     if (btn) {
@@ -2516,7 +2524,7 @@ function renderCfgLog() {
     if (!hide && !e.target.closest('#changes-toggle')) return;
     var open = !hide && (log || !document.body.classList.contains('changes-open'));
     log = false;
-    if (has) {
+    if (has && !overlay.matches) {
       try { localStorage.setItem(LS_KEY, open ? 'open' : 'closed'); } catch (err) {}
     }
     asked = open;
