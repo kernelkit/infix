@@ -8,7 +8,6 @@ import (
 	"html/template"
 	"log"
 	"net/http"
-	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -397,7 +396,7 @@ func (h *ConfigureHardwareHandler) DeleteComponent(w http.ResponseWriter, r *htt
 }
 
 func hwComponentPath(name string) string {
-	return hwCandPath + "/component=" + url.PathEscape(name)
+	return hwCandPath + "/component=" + restconf.EscapeKey(name)
 }
 
 func isConfigurableClass(class string) bool {

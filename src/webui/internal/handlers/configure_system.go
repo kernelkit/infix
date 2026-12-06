@@ -7,7 +7,6 @@ import (
 	"html/template"
 	"log"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -347,7 +346,7 @@ func (h *ConfigureSystemHandler) SaveClock(w http.ResponseWriter, r *http.Reques
 const ntpCandPath = candidatePath + "/ietf-system:system/ietf-system:ntp"
 
 func ntpServerCandPath(name string) string {
-	return ntpCandPath + "/server=" + url.PathEscape(name)
+	return ntpCandPath + "/server=" + restconf.EscapeKey(name)
 }
 
 // ntpServerFromForm builds the RESTCONF body for one server, omitting the
@@ -456,7 +455,7 @@ func (h *ConfigureSystemHandler) DeleteNTPServer(w http.ResponseWriter, r *http.
 const dnsCandPath = candidatePath + "/ietf-system:system/ietf-system:dns-resolver"
 
 func dnsServerCandPath(name string) string {
-	return dnsCandPath + "/server=" + url.PathEscape(name)
+	return dnsCandPath + "/server=" + restconf.EscapeKey(name)
 }
 
 func dnsServerFromForm(r *http.Request, name string) map[string]any {
@@ -560,7 +559,7 @@ func (h *ConfigureSystemHandler) AddDNSSearch(w http.ResponseWriter, r *http.Req
 // DELETE /configure/system/dns/search/{domain}
 func (h *ConfigureSystemHandler) DeleteDNSSearch(w http.ResponseWriter, r *http.Request) {
 	domain := r.PathValue("domain")
-	path := dnsCandPath + "/search=" + url.PathEscape(domain)
+	path := dnsCandPath + "/search=" + restconf.EscapeKey(domain)
 	if err := h.RC.Delete(r.Context(), path); err != nil && !restconf.IsNotFound(err) {
 		log.Printf("configure dns delete search %q: %v", domain, err)
 		renderSaveError(w, err)

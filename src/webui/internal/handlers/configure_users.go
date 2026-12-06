@@ -9,7 +9,6 @@ import (
 	"html/template"
 	"log"
 	"net/http"
-	"net/url"
 	"strings"
 
 	"infix/webui/internal/restconf"
@@ -213,7 +212,7 @@ func (h *ConfigureUsersHandler) AddUser(w http.ResponseWriter, r *http.Request) 
 			"infix-system:shell": shell,
 		}},
 	}
-	path := authPath + "/user=" + url.PathEscape(name)
+	path := authPath + "/user=" + restconf.EscapeKey(name)
 	if err := h.RC.Put(r.Context(), path, user); err != nil {
 		log.Printf("configure users add %q: %v", name, err)
 		renderSaveError(w, err)
@@ -226,7 +225,7 @@ func (h *ConfigureUsersHandler) AddUser(w http.ResponseWriter, r *http.Request) 
 // DELETE /configure/users/{name}
 func (h *ConfigureUsersHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
-	path := authPath + "/user=" + url.PathEscape(name)
+	path := authPath + "/user=" + restconf.EscapeKey(name)
 	if err := h.RC.Delete(r.Context(), path); err != nil {
 		log.Printf("configure users delete %q: %v", name, err)
 		renderSaveError(w, err)
@@ -250,7 +249,7 @@ func (h *ConfigureUsersHandler) UpdateShell(w http.ResponseWriter, r *http.Reque
 			"infix-system:shell": shell,
 		}},
 	}
-	path := authPath + "/user=" + url.PathEscape(name)
+	path := authPath + "/user=" + restconf.EscapeKey(name)
 	if err := h.RC.Patch(r.Context(), path, body); err != nil {
 		log.Printf("configure users shell %q: %v", name, err)
 		renderSaveError(w, err)
@@ -286,7 +285,7 @@ func (h *ConfigureUsersHandler) ChangePassword(w http.ResponseWriter, r *http.Re
 			"password": hash,
 		}},
 	}
-	path := authPath + "/user=" + url.PathEscape(name)
+	path := authPath + "/user=" + restconf.EscapeKey(name)
 	if err := h.RC.Patch(r.Context(), path, body); err != nil {
 		log.Printf("configure users password %q: %v", name, err)
 		renderSaveError(w, err)
@@ -410,7 +409,7 @@ func (h *ConfigureUsersHandler) DeleteKey(w http.ResponseWriter, r *http.Request
 	// PUT at the user level replaces only this user's entry (including its key
 	// list), which avoids the path-predicate Syntax error while not touching
 	// other users or system config.
-	putPath := authPath + "/user=" + url.PathEscape(name)
+	putPath := authPath + "/user=" + restconf.EscapeKey(name)
 	body := map[string]any{
 		"ietf-system:user": []map[string]any{userEntry},
 	}
@@ -444,7 +443,7 @@ func (h *ConfigureUsersHandler) putGroupMembers(ctx context.Context, groupName s
 			"user-name": members,
 		}},
 	}
-	path := nacmGroupsPath + "/group=" + url.PathEscape(groupName)
+	path := nacmGroupsPath + "/group=" + restconf.EscapeKey(groupName)
 	return h.RC.Put(ctx, path, body)
 }
 

@@ -8,7 +8,6 @@ import (
 	"html/template"
 	"log"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 
@@ -326,7 +325,7 @@ func (h *ConfigureFirewallHandler) AddZone(w http.ResponseWriter, r *http.Reques
 		zone["description"] = desc
 	}
 	body := map[string]any{"infix-firewall:zone": []map[string]any{zone}}
-	if err := h.RC.Put(r.Context(), fwConfigPath+"/zone="+url.PathEscape(name), body); err != nil {
+	if err := h.RC.Put(r.Context(), fwConfigPath+"/zone="+restconf.EscapeKey(name), body); err != nil {
 		log.Printf("configure firewall zone add %q: %v", name, err)
 		renderSaveError(w, err)
 		return
@@ -338,7 +337,7 @@ func (h *ConfigureFirewallHandler) AddZone(w http.ResponseWriter, r *http.Reques
 // DELETE /configure/firewall/zones/{name}
 func (h *ConfigureFirewallHandler) DeleteZone(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
-	if err := h.RC.Delete(r.Context(), fwConfigPath+"/zone="+url.PathEscape(name)); err != nil {
+	if err := h.RC.Delete(r.Context(), fwConfigPath+"/zone="+restconf.EscapeKey(name)); err != nil {
 		log.Printf("configure firewall zone delete %q: %v", name, err)
 		renderSaveError(w, err)
 		return
@@ -358,7 +357,7 @@ func (h *ConfigureFirewallHandler) SaveZone(w http.ResponseWriter, r *http.Reque
 	name := r.PathValue("name")
 
 	var wrap firewallWrapper // keyed GETs nest the zone under its full parent path
-	if err := h.RC.Get(r.Context(), fwConfigPath+"/zone="+url.PathEscape(name), &wrap); err != nil {
+	if err := h.RC.Get(r.Context(), fwConfigPath+"/zone="+restconf.EscapeKey(name), &wrap); err != nil {
 		log.Printf("configure firewall zone save %q: GET: %v", name, err)
 		renderSaveError(w, err)
 		return
@@ -390,7 +389,7 @@ func (h *ConfigureFirewallHandler) SaveZone(w http.ResponseWriter, r *http.Reque
 	cur.AddressSet = sets
 
 	body := map[string]any{"infix-firewall:zone": []map[string]any{zoneConfigBody(cur)}}
-	if err := h.RC.Put(r.Context(), fwConfigPath+"/zone="+url.PathEscape(name), body); err != nil {
+	if err := h.RC.Put(r.Context(), fwConfigPath+"/zone="+restconf.EscapeKey(name), body); err != nil {
 		log.Printf("configure firewall zone save %q: PUT: %v", name, err)
 		renderSaveError(w, err)
 		return
@@ -405,7 +404,7 @@ func (h *ConfigureFirewallHandler) SaveZone(w http.ResponseWriter, r *http.Reque
 func (h *ConfigureFirewallHandler) resetZoneLeafList(w http.ResponseWriter, r *http.Request, leaf string) {
 	name := r.PathValue("name")
 	var wrap firewallWrapper // keyed GETs nest the zone under its full parent path
-	if err := h.RC.Get(r.Context(), fwConfigPath+"/zone="+url.PathEscape(name), &wrap); err != nil {
+	if err := h.RC.Get(r.Context(), fwConfigPath+"/zone="+restconf.EscapeKey(name), &wrap); err != nil {
 		log.Printf("configure firewall zone reset %s/%s: GET: %v", name, leaf, err)
 		renderSaveError(w, err)
 		return
@@ -481,7 +480,7 @@ func (h *ConfigureFirewallHandler) AddPortForward(w http.ResponseWriter, r *http
 		pf["to"] = to
 	}
 	body := map[string]any{"infix-firewall:port-forward": []map[string]any{pf}}
-	keyPath := fmt.Sprintf("%s/zone=%s/port-forward=%d,%s", fwConfigPath, url.PathEscape(zone), lower, url.PathEscape(proto))
+	keyPath := fmt.Sprintf("%s/zone=%s/port-forward=%d,%s", fwConfigPath, restconf.EscapeKey(zone), lower, restconf.EscapeKey(proto))
 	if err := h.RC.Put(r.Context(), keyPath, body); err != nil {
 		log.Printf("configure firewall port-forward add %s/%d/%s: %v", zone, lower, proto, err)
 		renderSaveError(w, err)
@@ -496,7 +495,7 @@ func (h *ConfigureFirewallHandler) DeletePortForward(w http.ResponseWriter, r *h
 	zone := r.PathValue("name")
 	lower := r.PathValue("lower")
 	proto := r.PathValue("proto")
-	keyPath := fmt.Sprintf("%s/zone=%s/port-forward=%s,%s", fwConfigPath, url.PathEscape(zone), url.PathEscape(lower), url.PathEscape(proto))
+	keyPath := fmt.Sprintf("%s/zone=%s/port-forward=%s,%s", fwConfigPath, restconf.EscapeKey(zone), restconf.EscapeKey(lower), restconf.EscapeKey(proto))
 	if err := h.RC.Delete(r.Context(), keyPath); err != nil {
 		log.Printf("configure firewall port-forward delete %s/%s/%s: %v", zone, lower, proto, err)
 		renderSaveError(w, err)
@@ -533,7 +532,7 @@ func (h *ConfigureFirewallHandler) AddPolicy(w http.ResponseWriter, r *http.Requ
 		policy["masquerade"] = true
 	}
 	body := map[string]any{"infix-firewall:policy": []map[string]any{policy}}
-	if err := h.RC.Put(r.Context(), fwConfigPath+"/policy="+url.PathEscape(name), body); err != nil {
+	if err := h.RC.Put(r.Context(), fwConfigPath+"/policy="+restconf.EscapeKey(name), body); err != nil {
 		log.Printf("configure firewall policy add %q: %v", name, err)
 		renderSaveError(w, err)
 		return
@@ -545,7 +544,7 @@ func (h *ConfigureFirewallHandler) AddPolicy(w http.ResponseWriter, r *http.Requ
 // DELETE /configure/firewall/policies/{name}
 func (h *ConfigureFirewallHandler) DeletePolicy(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
-	if err := h.RC.Delete(r.Context(), fwConfigPath+"/policy="+url.PathEscape(name)); err != nil {
+	if err := h.RC.Delete(r.Context(), fwConfigPath+"/policy="+restconf.EscapeKey(name)); err != nil {
 		log.Printf("configure firewall policy delete %q: %v", name, err)
 		renderSaveError(w, err)
 		return
@@ -575,7 +574,7 @@ func (h *ConfigureFirewallHandler) SavePolicy(w http.ResponseWriter, r *http.Req
 		"masquerade": r.FormValue("masquerade") == "true",
 	}
 	body := map[string]any{"infix-firewall:policy": []map[string]any{policy}}
-	if err := h.RC.Put(r.Context(), fwConfigPath+"/policy="+url.PathEscape(name), body); err != nil {
+	if err := h.RC.Put(r.Context(), fwConfigPath+"/policy="+restconf.EscapeKey(name), body); err != nil {
 		log.Printf("configure firewall policy save %q: %v", name, err)
 		renderSaveError(w, err)
 		return
@@ -667,7 +666,7 @@ func (h *ConfigureFirewallHandler) AddService(w http.ResponseWriter, r *http.Req
 		svc["port"] = ports
 	}
 	body := map[string]any{"infix-firewall:service": []map[string]any{svc}}
-	if err := h.RC.Put(r.Context(), fwConfigPath+"/service="+url.PathEscape(name), body); err != nil {
+	if err := h.RC.Put(r.Context(), fwConfigPath+"/service="+restconf.EscapeKey(name), body); err != nil {
 		log.Printf("configure firewall service add %q: %v", name, err)
 		renderSaveError(w, err)
 		return
@@ -694,7 +693,7 @@ func (h *ConfigureFirewallHandler) SaveService(w http.ResponseWriter, r *http.Re
 		svc["port"] = ports
 	}
 	body := map[string]any{"infix-firewall:service": []map[string]any{svc}}
-	if err := h.RC.Put(r.Context(), fwConfigPath+"/service="+url.PathEscape(name), body); err != nil {
+	if err := h.RC.Put(r.Context(), fwConfigPath+"/service="+restconf.EscapeKey(name), body); err != nil {
 		log.Printf("configure firewall service save %q: %v", name, err)
 		renderSaveError(w, err)
 		return
@@ -706,7 +705,7 @@ func (h *ConfigureFirewallHandler) SaveService(w http.ResponseWriter, r *http.Re
 // DELETE /configure/firewall/services/{name}
 func (h *ConfigureFirewallHandler) DeleteService(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
-	if err := h.RC.Delete(r.Context(), fwConfigPath+"/service="+url.PathEscape(name)); err != nil {
+	if err := h.RC.Delete(r.Context(), fwConfigPath+"/service="+restconf.EscapeKey(name)); err != nil {
 		log.Printf("configure firewall service delete %q: %v", name, err)
 		renderSaveError(w, err)
 		return

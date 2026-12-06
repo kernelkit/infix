@@ -9,7 +9,6 @@ import (
 	"log"
 	"math"
 	"net/http"
-	"net/url"
 	"slices"
 	"sort"
 	"strconv"
@@ -1001,7 +1000,7 @@ func (h *InterfacesHandler) ethFrameStats(r *http.Request, name string) []kvEntr
 		} `json:"infix-ethernet-interface:output"`
 	}
 
-	path := "/data/ietf-interfaces:interfaces/interface=" + url.PathEscape(name) +
+	path := "/data/ietf-interfaces:interfaces/interface=" + restconf.EscapeKey(name) +
 		"/ieee802-ethernet-interface:ethernet/infix-ethernet-interface:get-statistics"
 	if err := h.RC.CallRPC(r.Context(), path, nil, &reply); err != nil {
 		log.Printf("interface %s: get-statistics: %v", name, err)

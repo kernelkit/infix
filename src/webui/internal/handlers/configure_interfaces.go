@@ -14,7 +14,6 @@ import (
 	"html/template"
 	"log"
 	"net/http"
-	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -923,7 +922,7 @@ func (h *ConfigureInterfacesHandler) WizardCreateSymKey(w http.ResponseWriter, r
 			"cleartext-symmetric-key": base64.StdEncoding.EncodeToString([]byte(value)),
 		}},
 	}
-	path := keystoreCandPath + "/symmetric-keys/symmetric-key=" + url.PathEscape(name)
+	path := keystoreCandPath + "/symmetric-keys/symmetric-key=" + restconf.EscapeKey(name)
 	if err := h.RC.Put(r.Context(), path, body); err != nil {
 		log.Printf("wizard create sym key %q: %v", name, err)
 		renderSaveError(w, err)
@@ -1031,7 +1030,7 @@ func (h *ConfigureInterfacesHandler) putWGKey(ctx context.Context, name string, 
 		"public-key":            base64.StdEncoding.EncodeToString(priv.PublicKey().Bytes()),
 	}
 	body := map[string]any{"ietf-keystore:asymmetric-key": []map[string]any{keyBody}}
-	path := keystoreCandPath + "/asymmetric-keys/asymmetric-key=" + url.PathEscape(name)
+	path := keystoreCandPath + "/asymmetric-keys/asymmetric-key=" + restconf.EscapeKey(name)
 	return h.RC.Put(ctx, path, body)
 }
 
@@ -1159,7 +1158,7 @@ func (h *ConfigureInterfacesHandler) WizardCreateRadio(w http.ResponseWriter, r 
 		"infix-hardware:wifi-radio": radio,
 	}
 	body := map[string]any{"ietf-hardware:component": []map[string]any{comp}}
-	path := candidatePath + "/ietf-hardware:hardware/component=" + url.PathEscape(name)
+	path := candidatePath + "/ietf-hardware:hardware/component=" + restconf.EscapeKey(name)
 	if err := h.RC.Put(r.Context(), path, body); err != nil {
 		log.Printf("wizard create radio %q: %v", name, err)
 		renderSaveError(w, err)
@@ -2058,7 +2057,7 @@ func ifacePath(name string) string {
 // ifaceTarget is the interface's path relative to the datastore, the form
 // a YangPatch edit on the candidate takes.
 func ifaceTarget(name string) string {
-	return ifaceRoot + "/interface=" + url.PathEscape(name)
+	return ifaceRoot + "/interface=" + restconf.EscapeKey(name)
 }
 
 // indexWifiRadios picks WiFi radio components out of the hardware
@@ -2595,7 +2594,7 @@ func (h *ConfigureInterfacesHandler) addDHCPOption(w http.ResponseWriter, r *htt
 	if v := strings.TrimSpace(r.FormValue("value")); v != "" {
 		entry["value"] = v
 	}
-	path := ifacePath(name) + "/" + ipPath + "/option=" + url.PathEscape(id)
+	path := ifacePath(name) + "/" + ipPath + "/option=" + restconf.EscapeKey(id)
 	if err := h.RC.Put(r.Context(), path, map[string]any{bodyKey: []map[string]any{entry}}); err != nil {
 		log.Printf("configure interfaces dhcp option add %q/%q: %v", name, id, err)
 		renderSaveError(w, err)
@@ -2607,7 +2606,7 @@ func (h *ConfigureInterfacesHandler) addDHCPOption(w http.ResponseWriter, r *htt
 func (h *ConfigureInterfacesHandler) deleteDHCPOption(w http.ResponseWriter, r *http.Request, ipPath string) {
 	name := r.PathValue("name")
 	id := r.PathValue("id")
-	path := ifacePath(name) + "/" + ipPath + "/option=" + url.PathEscape(id)
+	path := ifacePath(name) + "/" + ipPath + "/option=" + restconf.EscapeKey(id)
 	if err := h.RC.Delete(r.Context(), path); err != nil {
 		log.Printf("configure interfaces dhcp option delete %q/%q: %v", name, id, err)
 		renderSaveError(w, err)

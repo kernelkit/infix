@@ -8,7 +8,6 @@ import (
 	"html/template"
 	"log"
 	"net/http"
-	"net/url"
 	"sort"
 	"strings"
 
@@ -267,7 +266,7 @@ func (h *ModemHandler) Detail(w http.ResponseWriter, r *http.Request) {
 func (h *ModemHandler) Restart(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	w.Header().Set("Content-Type", "text/html")
-	path := "/data/ietf-hardware:hardware/component=" + url.PathEscape(name) + "/infix-hardware:restart"
+	path := "/data/ietf-hardware:hardware/component=" + restconf.EscapeKey(name) + "/infix-hardware:restart"
 	if err := h.RC.CallRPC(r.Context(), path, nil, nil); err != nil {
 		log.Printf("modem %s restart: %v", name, err)
 		fmt.Fprintf(w, `<div class="alert alert-error card-alert">Restart failed: %s</div>`,

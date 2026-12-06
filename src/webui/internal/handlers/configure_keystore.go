@@ -12,7 +12,6 @@ import (
 	"html/template"
 	"log"
 	"net/http"
-	"net/url"
 	"strings"
 
 	"infix/webui/internal/restconf"
@@ -151,7 +150,7 @@ func (h *ConfigureKeystoreHandler) AddSymKey(w http.ResponseWriter, r *http.Requ
 			"cleartext-symmetric-key": keyB64,
 		}},
 	}
-	path := keystorePath + "/symmetric-keys/symmetric-key=" + url.PathEscape(name)
+	path := keystorePath + "/symmetric-keys/symmetric-key=" + restconf.EscapeKey(name)
 	if err := h.RC.Put(r.Context(), path, body); err != nil {
 		log.Printf("configure keystore add sym %q: %v", name, err)
 		renderSaveError(w, err)
@@ -164,7 +163,7 @@ func (h *ConfigureKeystoreHandler) AddSymKey(w http.ResponseWriter, r *http.Requ
 // DELETE /configure/keystore/symmetric/{name}
 func (h *ConfigureKeystoreHandler) DeleteSymKey(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
-	path := keystorePath + "/symmetric-keys/symmetric-key=" + url.PathEscape(name)
+	path := keystorePath + "/symmetric-keys/symmetric-key=" + restconf.EscapeKey(name)
 	if err := h.RC.Delete(r.Context(), path); err != nil {
 		log.Printf("configure keystore delete sym %q: %v", name, err)
 		renderSaveError(w, err)
@@ -222,7 +221,7 @@ func (h *ConfigureKeystoreHandler) AddAsymKey(w http.ResponseWriter, r *http.Req
 	}
 
 	body := map[string]any{"ietf-keystore:asymmetric-key": []map[string]any{keyBody}}
-	path := keystorePath + "/asymmetric-keys/asymmetric-key=" + url.PathEscape(name)
+	path := keystorePath + "/asymmetric-keys/asymmetric-key=" + restconf.EscapeKey(name)
 	if err := h.RC.Put(r.Context(), path, body); err != nil {
 		log.Printf("configure keystore add asym %q: %v", name, err)
 		renderSaveError(w, err)
@@ -285,7 +284,7 @@ func applyPublicKey(keyBody map[string]any, pubPEM string) error {
 // DELETE /configure/keystore/asymmetric/{name}
 func (h *ConfigureKeystoreHandler) DeleteAsymKey(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
-	path := keystorePath + "/asymmetric-keys/asymmetric-key=" + url.PathEscape(name)
+	path := keystorePath + "/asymmetric-keys/asymmetric-key=" + restconf.EscapeKey(name)
 	if err := h.RC.Delete(r.Context(), path); err != nil {
 		log.Printf("configure keystore delete asym %q: %v", name, err)
 		renderSaveError(w, err)
@@ -321,8 +320,8 @@ func (h *ConfigureKeystoreHandler) AddCert(w http.ResponseWriter, r *http.Reques
 			"cert-data": certB64,
 		}},
 	}
-	path := keystorePath + "/asymmetric-keys/asymmetric-key=" + url.PathEscape(keyName) +
-		"/certificates/certificate=" + url.PathEscape(certName)
+	path := keystorePath + "/asymmetric-keys/asymmetric-key=" + restconf.EscapeKey(keyName) +
+		"/certificates/certificate=" + restconf.EscapeKey(certName)
 	if err := h.RC.Put(r.Context(), path, body); err != nil {
 		log.Printf("configure keystore add cert %q/%q: %v", keyName, certName, err)
 		renderSaveError(w, err)
@@ -358,8 +357,8 @@ func (h *ConfigureKeystoreHandler) UpdateCert(w http.ResponseWriter, r *http.Req
 			"cert-data": certB64,
 		}},
 	}
-	path := keystorePath + "/asymmetric-keys/asymmetric-key=" + url.PathEscape(keyName) +
-		"/certificates/certificate=" + url.PathEscape(certName)
+	path := keystorePath + "/asymmetric-keys/asymmetric-key=" + restconf.EscapeKey(keyName) +
+		"/certificates/certificate=" + restconf.EscapeKey(certName)
 	if err := h.RC.Patch(r.Context(), path, body); err != nil {
 		log.Printf("configure keystore update cert %q/%q: %v", keyName, certName, err)
 		renderSaveError(w, err)
@@ -373,8 +372,8 @@ func (h *ConfigureKeystoreHandler) UpdateCert(w http.ResponseWriter, r *http.Req
 func (h *ConfigureKeystoreHandler) DeleteCert(w http.ResponseWriter, r *http.Request) {
 	keyName := r.PathValue("name")
 	certName := r.PathValue("certname")
-	path := keystorePath + "/asymmetric-keys/asymmetric-key=" + url.PathEscape(keyName) +
-		"/certificates/certificate=" + url.PathEscape(certName)
+	path := keystorePath + "/asymmetric-keys/asymmetric-key=" + restconf.EscapeKey(keyName) +
+		"/certificates/certificate=" + restconf.EscapeKey(certName)
 	if err := h.RC.Delete(r.Context(), path); err != nil {
 		log.Printf("configure keystore delete cert %q/%q: %v", keyName, certName, err)
 		renderSaveError(w, err)
@@ -415,7 +414,7 @@ func (h *ConfigureKeystoreHandler) UpdateSymKey(w http.ResponseWriter, r *http.R
 			"cleartext-symmetric-key": keyB64,
 		}},
 	}
-	path := keystorePath + "/symmetric-keys/symmetric-key=" + url.PathEscape(name)
+	path := keystorePath + "/symmetric-keys/symmetric-key=" + restconf.EscapeKey(name)
 	if err := h.RC.Patch(r.Context(), path, body); err != nil {
 		log.Printf("configure keystore update sym %q: %v", name, err)
 		renderSaveError(w, err)
@@ -465,7 +464,7 @@ func (h *ConfigureKeystoreHandler) UpdateAsymKey(w http.ResponseWriter, r *http.
 	}
 
 	body := map[string]any{"ietf-keystore:asymmetric-key": []map[string]any{keyBody}}
-	path := keystorePath + "/asymmetric-keys/asymmetric-key=" + url.PathEscape(name)
+	path := keystorePath + "/asymmetric-keys/asymmetric-key=" + restconf.EscapeKey(name)
 	if err := h.RC.Patch(r.Context(), path, body); err != nil {
 		log.Printf("configure keystore update asym %q: %v", name, err)
 		renderSaveError(w, err)

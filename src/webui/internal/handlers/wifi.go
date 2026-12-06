@@ -10,7 +10,6 @@ import (
 	"html/template"
 	"log"
 	"net/http"
-	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -253,7 +252,7 @@ func (h *WiFiHandler) Survey(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
 	defer cancel()
 
-	path := "/data/ietf-hardware:hardware/component=" + url.PathEscape(data.Radio) +
+	path := "/data/ietf-hardware:hardware/component=" + restconf.EscapeKey(data.Radio) +
 		"/infix-hardware:wifi-radio/channel-survey"
 	if err := h.RC.CallRPC(ctx, path, nil, &reply); err != nil {
 		log.Printf("wifi: channel survey %s: %v", data.Radio, err)
@@ -299,7 +298,7 @@ func (h *WiFiHandler) Scan(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
 	defer cancel()
 
-	path := "/data/ietf-hardware:hardware/component=" + url.PathEscape(data.Radio) +
+	path := "/data/ietf-hardware:hardware/component=" + restconf.EscapeKey(data.Radio) +
 		"/infix-hardware:wifi-radio/scan"
 	if err := h.RC.CallRPC(ctx, path, nil, &reply); err != nil {
 		log.Printf("wifi: scan %s: %v", data.Radio, err)
