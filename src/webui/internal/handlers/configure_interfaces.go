@@ -2009,18 +2009,26 @@ func (h *ConfigureInterfacesHandler) SaveLAG(w http.ResponseWriter, r *http.Requ
 	if hash := r.FormValue("hash"); hash != "" {
 		lag["hash"] = hash
 	}
+	target := ifaceTarget(name) + "/infix-interfaces:lag"
+	p := restconf.NewYangPatch(candidatePath)
 	if r.FormValue("mode") == "lacp" {
-		lacp := map[string]any{
-			"mode": r.FormValue("lacp-mode"),
-			"rate": r.FormValue("lacp-rate"),
+		lacp := map[string]any{}
+		if v := r.FormValue("lacp-mode"); v != "" {
+			lacp["mode"] = v
+		}
+		if v := r.FormValue("lacp-rate"); v != "" {
+			lacp["rate"] = v
 		}
 		if v, err := strconv.Atoi(r.FormValue("lacp-system-priority")); err == nil {
 			lacp["system-priority"] = v
 		}
 		lag["lacp"] = lacp
 	}
-	body := map[string]any{"infix-interfaces:lag": lag}
-	if err := h.RC.Patch(r.Context(), ifacePath(name)+"/infix-interfaces:lag", body); err != nil {
+	p.Merge(target, map[string]any{"infix-interfaces:lag": lag})
+	if r.FormValue("mode") == "lacp" && r.FormValue("lacp-mode") == "" {
+		p.Remove(target + "/lacp/mode")
+	}
+	if err := h.RC.YangPatch(r.Context(), p); err != nil {
 		log.Printf("configure interfaces %s lag: %v", name, err)
 		renderSaveError(w, err)
 		return
