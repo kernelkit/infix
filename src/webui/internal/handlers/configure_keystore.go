@@ -197,6 +197,11 @@ func (h *ConfigureKeystoreHandler) AddAsymKey(w http.ResponseWriter, r *http.Req
 		renderSaveError(w, fmt.Errorf("invalid private key PEM: no PEM block found"))
 		return
 	}
+	block, err := traditionalPrivateKey(block)
+	if err != nil {
+		renderSaveError(w, err)
+		return
+	}
 	privB64 := base64.StdEncoding.EncodeToString(block.Bytes)
 
 	keyBody := map[string]any{
@@ -441,6 +446,11 @@ func (h *ConfigureKeystoreHandler) UpdateAsymKey(w http.ResponseWriter, r *http.
 			renderSaveError(w, fmt.Errorf("invalid private key PEM: no PEM block found"))
 			return
 		}
+		block, err := traditionalPrivateKey(block)
+		if err != nil {
+			renderSaveError(w, err)
+			return
+		}
 		keyBody["private-key-format"] = pemTypeToKeyFormat(block.Type)
 		keyBody["cleartext-private-key"] = base64.StdEncoding.EncodeToString(block.Bytes)
 		if pubPEM == "" {
@@ -486,6 +496,30 @@ func parsePEMBody(s string) (b64 string, pemType string, err error) {
 		return "", "", fmt.Errorf("no PEM block found")
 	}
 	return base64.StdEncoding.EncodeToString(block.Bytes), block.Type, nil
+}
+
+// traditionalPrivateKey turns a PKCS#8 block into the RSA or EC block of the
+// same key, the private key formats the device has.
+func traditionalPrivateKey(block *pem.Block) (*pem.Block, error) {
+	if strings.ToUpper(block.Type) != "PRIVATE KEY" {
+		return block, nil
+	}
+	k, err := x509.ParsePKCS8PrivateKey(block.Bytes)
+	if err != nil {
+		return nil, fmt.Errorf("private key: %v", err)
+	}
+	switch v := k.(type) {
+	case *rsa.PrivateKey:
+		return &pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(v)}, nil
+	case *ecdsa.PrivateKey:
+		der, err := x509.MarshalECPrivateKey(v)
+		if err != nil {
+			return nil, fmt.Errorf("private key: %v", err)
+		}
+		return &pem.Block{Type: "EC PRIVATE KEY", Bytes: der}, nil
+	default:
+		return nil, fmt.Errorf("private key: only RSA and EC keys are supported")
+	}
 }
 
 // pemTypeToKeyFormat maps a PEM block type to the appropriate ietf-crypto-types identity.
