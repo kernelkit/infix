@@ -1,7 +1,7 @@
 From edcc2a12bdb940ab255e48f40ff43149402ffcc0 Mon Sep 17 00:00:00 2001
 From: Mattias Walström <lazzer@gmail.com>
 Date: Tue, 24 Nov 2026 10:08:28 +0100
-Subject: [PATCH 11/11] restconf: answer 400 on three kinds of bad input
+Subject: [PATCH 11/12] restconf: answer 400 on three kinds of bad input
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
