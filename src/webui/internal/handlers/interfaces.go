@@ -292,6 +292,7 @@ type wifiStationJSON struct {
 	BSSID          string       `json:"bssid"`
 	Standard       string       `json:"standard"`
 	Security       *wifiSecJSON `json:"security"`
+	WDS            bool         `json:"wds"`
 	SignalStrength *int         `json:"signal-strength"`
 	RxSpeed        yangInt64    `json:"rx-speed"`
 	TxSpeed        yangInt64    `json:"tx-speed"`

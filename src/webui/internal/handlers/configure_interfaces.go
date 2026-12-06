@@ -2381,9 +2381,18 @@ func portCandidatesFor(masterName string, ifaces []ifaceJSON, memberOf map[strin
 			continue
 		}
 		m := memberOf[iface.Name]
-		if m.master == "" || m.master == masterName {
+		if m.master == masterName && masterName != "" {
 			out = append(out, iface.Name)
+			continue
 		}
+		if m.master != "" {
+			continue
+		}
+		// A station is a port only with 4-address mode
+		if w := iface.WiFi; w != nil && w.Station != nil && !w.Station.WDS {
+			continue
+		}
+		out = append(out, iface.Name)
 	}
 	sort.Strings(out)
 	return out
