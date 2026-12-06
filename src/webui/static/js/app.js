@@ -1766,10 +1766,11 @@ function markActiveOpt(cls, attr, value) {
     menu.addEventListener('pointerenter', function(e) { if (e.pointerType === 'mouse') setExpanded(true); });
     menu.addEventListener('pointerleave', function(e) { if (e.pointerType === 'mouse') setExpanded(false); });
 
-    // Click/tap: toggle (primary interaction on touch devices)
+    // Click/tap: toggle (primary interaction on touch devices), a mouse
+    // has already opened it by hovering
     btn.addEventListener('click', function(e) {
       e.stopPropagation();
-      setExpanded(btn.getAttribute('aria-expanded') !== 'true');
+      setExpanded(e.pointerType === 'mouse' || btn.getAttribute('aria-expanded') !== 'true');
     });
 
     // Close when clicking outside (touch: tap outside), or on a choice
