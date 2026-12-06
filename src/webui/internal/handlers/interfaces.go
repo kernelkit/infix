@@ -1162,8 +1162,8 @@ func buildWifiStaEntry(s wifiStaJSON) wifiStaEntry {
 		TxPkts:  formatCount(int64(s.TxPackets)),
 		RxBytes: humanBytes(int64(s.RxBytes)),
 		TxBytes: humanBytes(int64(s.TxBytes)),
-		RxSpeed: fmt.Sprintf("%.1f Mbps", float64(s.RxSpeed)/10),
-		TxSpeed: fmt.Sprintf("%.1f Mbps", float64(s.TxSpeed)/10),
+		RxSpeed: wifiSpeed(s.RxSpeed),
+		TxSpeed: wifiSpeed(s.TxSpeed),
 	}
 	if s.SignalStrength != nil {
 		e.Signal = fmt.Sprintf("%d dBm", *s.SignalStrength)

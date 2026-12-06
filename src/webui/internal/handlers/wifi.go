@@ -459,6 +459,14 @@ func buildWiFiInterfaces(radioName string, ifaces []ifaceJSON) []WiFiInterface {
 	return result
 }
 
+// wifiSpeed formats a bitrate in 100 kbit/s units, "—" when not reported.
+func wifiSpeed(v yangInt64) string {
+	if v <= 0 {
+		return "—"
+	}
+	return fmt.Sprintf("%.1f Mbps", float64(v)/10)
+}
+
 // buildWiFiClient converts a wifiStaJSON to a WiFiClient template entry.
 func buildWiFiClient(s wifiStaJSON) WiFiClient {
 	c := WiFiClient{
@@ -467,8 +475,8 @@ func buildWiFiClient(s wifiStaJSON) WiFiClient {
 		ConnTime: formatDuration(int64(s.ConnectedTime)),
 		RxBytes:  humanBytes(int64(s.RxBytes)),
 		TxBytes:  humanBytes(int64(s.TxBytes)),
-		RxSpeed:  fmt.Sprintf("%.1f Mbps", float64(s.RxSpeed)/10),
-		TxSpeed:  fmt.Sprintf("%.1f Mbps", float64(s.TxSpeed)/10),
+		RxSpeed:  wifiSpeed(s.RxSpeed),
+		TxSpeed:  wifiSpeed(s.TxSpeed),
 	}
 	if s.SignalStrength != nil {
 		sig := *s.SignalStrength
