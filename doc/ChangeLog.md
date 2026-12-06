@@ -6,9 +6,34 @@ All notable changes to the project are documented in this file.
 [v26.12.0][UNRELEASED]
 -------------------------
 
+### Changes
+
+- WebUI: the listen port, private key and peers of a WireGuard interface
+  can now be changed on the interface page
+- RESTCONF: a change that fails validation is now answered with the
+  reason, not only "Validation failed"
+- A loopback interface other than `lo` is now refused when configured
+
 ### Fixes
 
 - Fix Wi-Fi station roaming on Raspberry Pi
+- A Wi-Fi mesh point stayed down after a radio channel change, until it
+  was restarted by hand
+- Mesh points no longer show up in the Wi-Fi network scan
+- WebUI: an RSA or EC private key in PKCS#8 format, the default of
+  OpenSSL 3, could not be added to the keystore
+- WebUI: the backup downloaded from the Backup page could not be picked
+  for restore
+- WebUI: bridge STP and multicast settings could not be saved on a
+  bridge that did not have them, and switching a LAG to LACP failed
+- WebUI: names with a colon, plus or equals sign, e.g., an IPv6 NTP
+  server, gave a URI syntax error when changed or removed
+- WebUI: moving, removing or deleting the last user with full access is
+  now refused, and a deleted user is also removed from its group
+- WebUI: the reboot page waits for a slow device, and a newly installed
+  version is shown as pending until the reboot
+- WebUI: saving in Edit all only writes the settings that were changed,
+  and adding the first entry of a list no longer fails
 
 [v26.11.0][] - 2026-11-30
 -------------------------
