@@ -1,0 +1,191 @@
+From 422a1de2de72075d19f12efcee5bb80db3f2546f Mon Sep 17 00:00:00 2001
+From: Joachim Wiberg <troglobit@gmail.com>
+Date: Mon, 30 Nov 2026 11:39:10 +0100
+Subject: [PATCH 159/161] net: dsa: mt7530: trap DHCP requests on MT7531 and
+ MT7988
+
+A DHCP relay agent on a bridge has to see a request before the other
+ports do: it adds option 82 and sends the request on to the server,
+and the original must not reach a server on another port.  The switch
+floods the request before the CPU gets its copy.
+
+Set the DHCP control register to send DHCPv4 requests to the CPU port
+only.  The tag has no field that tells a trapped frame from a
+forwarded one, and with the tag parsed by the Ethernet controller the
+tagger is not called at all.  So the driver sets a flag in the switch,
+and both receive paths leave DHCP requests unmarked, for the bridge to
+forward when no relay agent takes the frame.
+
+The register is only known from the MT7531 manual.  The switch in the
+MT7988 is taken to have it too, the MT7530 is left alone.
+
+Signed-off-by: Joachim Wiberg <troglobit@gmail.com>
+---
+ drivers/net/dsa/mt7530.c | 12 ++++++++++++
+ drivers/net/dsa/mt7530.h |  6 ++++++
+ include/net/dsa.h        |  6 ++++++
+ net/dsa/tag.c            | 37 ++++++++++++++++++++++++++++++++++++-
+ net/dsa/tag.h            | 15 +++++++++++++++
+ net/dsa/tag_mtk.c        |  2 +-
+ 6 files changed, 76 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/net/dsa/mt7530.c b/drivers/net/dsa/mt7530.c
+index 1cef8a5bbd21..fe2e6d9527fc 100644
+--- a/drivers/net/dsa/mt7530.c
++++ b/drivers/net/dsa/mt7530.c
+@@ -1337,6 +1337,18 @@ mt753x_trap_frames(struct mt7530_priv *priv)
+ 			   R0E_PORT_FW(TO_CPU_FW_CPU_ONLY) | R03_BPDU_FR |
+ 			   R03_EG_TAG(MT7530_VLAN_EG_DISABLED) |
+ 			   TO_CPU_FW_CPU_ONLY);
++
++	/* Trap DHCP requests to the CPU port(s), for a relay agent to
++	 * see them before the other ports do.  The bridge forwards
++	 * what nobody takes.
++	 */
++	if (priv->id == ID_MT7531 || priv->id == ID_MT7988) {
++		mt7530_rmw(priv, MT7531_DHCP,
++			   DHCPV4_EG_TAG_MASK | DHCPV4_PORT_FW_MASK,
++			   DHCPV4_EG_TAG(MT7530_VLAN_EG_DISABLED) |
++				   TO_CPU_FW_CPU_ONLY);
++		priv->ds->traps_dhcp = true;
++	}
+ }
+ 
+ static void
+diff --git a/drivers/net/dsa/mt7530.h b/drivers/net/dsa/mt7530.h
+index 760c3d9e878e..f733d2e347f7 100644
+--- a/drivers/net/dsa/mt7530.h
++++ b/drivers/net/dsa/mt7530.h
+@@ -133,6 +133,12 @@ enum mt753x_id {
+ #define  R03_EG_TAG(x)			FIELD_PREP(R03_EG_TAG_MASK, x)
+ #define  R03_PORT_FW_MASK		GENMASK(2, 0)
+ 
++/* Register for DHCP request forwarding, on MT7531 and later */
++#define MT7531_DHCP			0xa4
++#define  DHCPV4_EG_TAG_MASK		GENMASK(8, 6)
++#define  DHCPV4_EG_TAG(x)		FIELD_PREP(DHCPV4_EG_TAG_MASK, x)
++#define  DHCPV4_PORT_FW_MASK		GENMASK(2, 0)
++
+ enum mt753x_to_cpu_fw {
+ 	TO_CPU_FW_SYSTEM_DEFAULT,
+ 	TO_CPU_FW_CPU_EXCLUDE = 4,
+diff --git a/include/net/dsa.h b/include/net/dsa.h
+index fa47901fa9a9..0555a543fd8d 100644
+--- a/include/net/dsa.h
++++ b/include/net/dsa.h
+@@ -442,6 +442,12 @@ struct dsa_switch {
+ 	 */
+ 	u32			fdb_isolation:1;
+ 
++	/* The switch traps DHCP requests to the CPU instead of
++	 * forwarding them, and the tag does not tell them from
++	 * forwarded frames.
++	 */
++	u32			traps_dhcp:1;
++
+ 	/* Drivers that have global DSCP mapping settings must set this to
+ 	 * true to automatically apply the settings to all ports.
+ 	 */
+diff --git a/net/dsa/tag.c b/net/dsa/tag.c
+index 79ad105902d9..f749e8931eb5 100644
+--- a/net/dsa/tag.c
++++ b/net/dsa/tag.c
+@@ -10,8 +10,10 @@
+ #include <linux/netdevice.h>
+ #include <linux/ptp_classify.h>
+ #include <linux/skbuff.h>
++#include <linux/udp.h>
+ #include <net/dsa.h>
+ #include <net/dst_metadata.h>
++#include <net/ip.h>
+ 
+ #include "tag.h"
+ #include "user.h"
+@@ -51,6 +53,39 @@ static bool dsa_skb_defer_rx_timestamp(struct dsa_user_priv *p,
+ 	return ds->ops->port_rxtstamp(ds, p->dp->index, skb, type);
+ }
+ 
++/* A DHCP request.  Must be called with skb->data after the EType, with
++ * any DSA header removed.
++ */
++bool dsa_skb_is_dhcp_request(struct sk_buff *skb)
++{
++	__be16 proto = *(__be16 *)(skb->data - 2);
++	struct vlan_hdr *vlan, _vlan;
++	struct udphdr *udp, _udp;
++	struct iphdr *ip, _ip;
++	int offset = 0;
++
++	if (proto == htons(ETH_P_8021Q)) {
++		vlan = skb_header_pointer(skb, 0, sizeof(_vlan), &_vlan);
++		if (!vlan)
++			return false;
++
++		proto = vlan->h_vlan_encapsulated_proto;
++		offset = VLAN_HLEN;
++	}
++
++	if (proto != htons(ETH_P_IP))
++		return false;
++
++	ip = skb_header_pointer(skb, offset, sizeof(_ip), &_ip);
++	if (!ip || ip->protocol != IPPROTO_UDP || ip_is_fragment(ip))
++		return false;
++
++	udp = skb_header_pointer(skb, offset + ip->ihl * 4, sizeof(_udp), &_udp);
++
++	return udp && udp->dest == htons(67);	/* DHCP server */
++}
++EXPORT_SYMBOL_GPL(dsa_skb_is_dhcp_request);
++
+ static int dsa_switch_rcv(struct sk_buff *skb, struct net_device *dev,
+ 			  struct packet_type *pt, struct net_device *unused)
+ {
+@@ -77,7 +112,7 @@ static int dsa_switch_rcv(struct sk_buff *skb, struct net_device *dev,
+ 
+ 		skb->dev = dsa_conduit_find_user(dev, 0, port);
+ 		if (likely(skb->dev)) {
+-			dsa_default_offload_fwd_mark(skb);
++			dsa_dhcp_offload_fwd_mark(skb);
+ 			nskb = skb;
+ 		}
+ 	} else {
+diff --git a/net/dsa/tag.h b/net/dsa/tag.h
+index 5d80ddad4ff6..41bd1171fd0f 100644
+--- a/net/dsa/tag.h
++++ b/net/dsa/tag.h
+@@ -241,6 +241,21 @@ static inline void dsa_default_offload_fwd_mark(struct sk_buff *skb)
+ 	skb->offload_fwd_mark = !!(dp->bridge);
+ }
+ 
++bool dsa_skb_is_dhcp_request(struct sk_buff *skb);
++
++/* For switches that trap DHCP requests without saying so in the tag:
++ * the bridge is to forward those, the rest as the default above.
++ */
++static inline void dsa_dhcp_offload_fwd_mark(struct sk_buff *skb)
++{
++	struct dsa_port *dp = dsa_user_to_port(skb->dev);
++
++	skb->offload_fwd_mark = !!(dp->bridge);
++	if (skb->offload_fwd_mark && dp->ds->traps_dhcp &&
++	    dsa_skb_is_dhcp_request(skb))
++		skb->offload_fwd_mark = 0;
++}
++
+ /* Helper for removing DSA header tags from packets in the RX path.
+  * Must not be called before skb_pull(len).
+  *                                                                 skb->data
+diff --git a/net/dsa/tag_mtk.c b/net/dsa/tag_mtk.c
+index b670e3c53e91..f885c1a5414b 100644
+--- a/net/dsa/tag_mtk.c
++++ b/net/dsa/tag_mtk.c
+@@ -89,7 +89,7 @@ static struct sk_buff *mtk_tag_rcv(struct sk_buff *skb, struct net_device *dev)
+ 	if (!skb->dev)
+ 		return NULL;
+ 
+-	dsa_default_offload_fwd_mark(skb);
++	dsa_dhcp_offload_fwd_mark(skb);
+ 
+ 	return skb;
+ }
