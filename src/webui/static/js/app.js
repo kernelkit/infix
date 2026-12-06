@@ -2728,6 +2728,30 @@ function renderCfgLog() {
     }
     showSaved(findSaveStatusSpan(e));
 
+    // A save that also sends HX-Location re-renders #content, which wipes
+    // the notice; put it back on the same form once the new page settles.
+    var src = e.target && e.target.closest && e.target.closest('form');
+    var attr = src && ['hx-post', 'hx-put', 'hx-patch', 'hx-delete'].filter(function(a) {
+      return src.hasAttribute(a);
+    })[0];
+    if (attr) {
+      var sel = 'form[' + attr + '="' + CSS.escape(src.getAttribute(attr)) + '"]';
+      var idx = Array.prototype.indexOf.call(document.querySelectorAll(sel), src);
+      var armed = Date.now();
+      var onSettle = function(ev) {
+        if (Date.now() - armed > 5000) {
+          document.removeEventListener('htmx:afterSettle', onSettle);
+          return;
+        }
+        if (!ev.detail || !ev.detail.target || ev.detail.target.id !== 'content') return;
+        document.removeEventListener('htmx:afterSettle', onSettle);
+        var form = document.querySelectorAll(sel)[idx];
+        if (!form || !document.contains(form)) return;
+        showSaved(findSaveStatusSpan({ target: form }));
+      };
+      document.addEventListener('htmx:afterSettle', onSettle);
+    }
+
     // Re-render the whole current tree page from the (now fresh) candidate.
     // The save handlers only WRITE — they don't echo back what confd
     // inferred from the change (DHCP option lists, related leaves,
