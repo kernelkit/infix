@@ -32,7 +32,7 @@ const ifaceCandPath = candidatePath + ifaceRoot
 type bridgeCfgJSON struct {
 	IEEEGroupFwd []string             `json:"ieee-group-forward"`
 	VLANs        *vlanFilterCfgJSON   `json:"vlans"` // non-nil means 802.1Q mode
-	STP          bridgeSTPCfgJSON     `json:"stp"`
+	STP          *bridgeSTPCfgJSON    `json:"stp"`
 	Multicast    *bridgeMulticastJSON `json:"multicast"`
 }
 
@@ -269,6 +269,7 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 			"enabled":         schema.DescriptionOf(mgr, ifPath+"/enabled"),
 			"mac":             descOr(mgr, ifPath+"/infix-interfaces:custom-phys-address/static", "Override the interface's default physical (MAC) address with a static unicast value."),
 			"bridge-type":     descOr(mgr, ifPath+bPath+"/vlans", "Presence of bridge/vlans switches the bridge into IEEE 802.1Q VLAN-filtering mode. Pick this if downstream ports need PVID and tagged/untagged membership."),
+			"stp":             schema.DescriptionOf(mgr, ifPath+bPath+"/stp"),
 			"stp-force":       schema.DescriptionOf(mgr, ifPath+bPath+"/stp/force-protocol"),
 			"stp-hello":       schema.DescriptionOf(mgr, ifPath+bPath+"/stp/hello-time"),
 			"stp-fwd-delay":   schema.DescriptionOf(mgr, ifPath+bPath+"/stp/forward-delay"),
@@ -1731,9 +1732,8 @@ func (h *ConfigureInterfacesHandler) SaveLagPort(w http.ResponseWriter, r *http.
 	renderSavedRedirect(w, "LAG port staged", "/configure/interfaces")
 }
 
-// SaveBridgeSTP PATCHes the bridge STP container. Split out from
-// SaveBridge so the STP fold-out can carry its own Save button (the
-// matching pattern the bridge-type radios stay outside).
+// SaveBridgeSTP turns STP on with the form's settings, or off.  The stp
+// container is a presence container, its existence is what enables STP.
 // POST /configure/interfaces/{name}/bridge/stp
 func (h *ConfigureInterfacesHandler) SaveBridgeSTP(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
@@ -1741,34 +1741,43 @@ func (h *ConfigureInterfacesHandler) SaveBridgeSTP(w http.ResponseWriter, r *htt
 		return
 	}
 	name := r.PathValue("name")
-	stp := map[string]any{}
-	if v := r.FormValue("stp-force-protocol"); v != "" {
-		stp["force-protocol"] = v
-	}
-	for _, pair := range []struct{ form, yang string }{
-		{"stp-hello-time", "hello-time"},
-		{"stp-forward-delay", "forward-delay"},
-		{"stp-max-age", "max-age"},
-		{"stp-transmit-hold-count", "transmit-hold-count"},
-		{"stp-max-hops", "max-hops"},
-	} {
-		if v, err := strconv.Atoi(r.FormValue(pair.form)); err == nil {
-			stp[pair.yang] = v
+	target := ifaceTarget(name) + "/infix-interfaces:bridge"
+	p := restconf.NewYangPatch(candidatePath)
+	msg := "STP disabled"
+	if r.FormValue("stp-enabled") == "on" {
+		stp := map[string]any{}
+		if v := r.FormValue("stp-force-protocol"); v != "" {
+			stp["force-protocol"] = v
 		}
+		for _, pair := range []struct{ form, yang string }{
+			{"stp-hello-time", "hello-time"},
+			{"stp-forward-delay", "forward-delay"},
+			{"stp-max-age", "max-age"},
+			{"stp-transmit-hold-count", "transmit-hold-count"},
+			{"stp-max-hops", "max-hops"},
+		} {
+			if v, err := strconv.Atoi(r.FormValue(pair.form)); err == nil {
+				stp[pair.yang] = v
+			}
+		}
+		p.Merge(target, map[string]any{"infix-interfaces:bridge": map[string]any{"stp": stp}})
+		msg = "STP staged"
+	} else {
+		p.Remove(target + "/stp")
 	}
-	body := map[string]any{"infix-interfaces:stp": stp}
-	path := ifacePath(name) + "/infix-interfaces:bridge/stp"
-	if err := h.RC.Patch(r.Context(), path, body); err != nil {
+	if err := h.RC.YangPatch(r.Context(), p); err != nil {
 		log.Printf("configure interfaces %s bridge stp: %v", name, err)
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "STP staged")
+	renderSaved(w, msg)
 }
 
-// SaveBridgeMulticast PATCHes the bridge multicast snooping container.
-// Snooping toggle + querier mode are first-class fields; query-interval
-// is the one advanced timing knob exposed for now.
+// SaveBridgeMulticast stages the multicast snooping settings of an 802.1D
+// bridge.  The multicast container is a presence container in the 802.1D
+// case of the bridge type choice, so it is merged from the bridge, and an
+// 802.1Q bridge is refused: merging it there would switch the bridge type
+// and drop its VLANs.
 // POST /configure/interfaces/{name}/bridge/multicast
 func (h *ConfigureInterfacesHandler) SaveBridgeMulticast(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
@@ -1776,6 +1785,16 @@ func (h *ConfigureInterfacesHandler) SaveBridgeMulticast(w http.ResponseWriter, 
 		return
 	}
 	name := r.PathValue("name")
+	var vlans map[string]any
+	err := h.RC.Get(r.Context(), ifacePath(name)+"/infix-interfaces:bridge/vlans", &vlans)
+	if err == nil {
+		renderSaveError(w, fmt.Errorf("%s is an 802.1Q bridge, multicast snooping is set per VLAN", name))
+		return
+	}
+	if !restconf.IsNotFound(err) {
+		renderSaveError(w, err)
+		return
+	}
 	mc := map[string]any{
 		"snooping": r.FormValue("snooping") == "on",
 	}
@@ -1785,9 +1804,10 @@ func (h *ConfigureInterfacesHandler) SaveBridgeMulticast(w http.ResponseWriter, 
 	if v, err := strconv.Atoi(r.FormValue("query-interval")); err == nil && v > 0 {
 		mc["query-interval"] = v
 	}
-	body := map[string]any{"infix-interfaces:multicast": mc}
-	path := ifacePath(name) + "/infix-interfaces:bridge/multicast"
-	if err := h.RC.Patch(r.Context(), path, body); err != nil {
+	p := restconf.NewYangPatch(candidatePath)
+	p.Merge(ifaceTarget(name)+"/infix-interfaces:bridge",
+		map[string]any{"infix-interfaces:bridge": map[string]any{"multicast": mc}})
+	if err := h.RC.YangPatch(r.Context(), p); err != nil {
 		log.Printf("configure interfaces %s bridge multicast: %v", name, err)
 		renderSaveError(w, err)
 		return

@@ -771,9 +771,18 @@
                     </summary>
                     <table class="info-table" style="margin-top:0.5rem">
                       <tr>
+                        <th>Enabled{{template "field-info" (index $d "stp")}}</th>
+                        <td>
+                          <label><input type="checkbox" name="stp-enabled"
+                                 {{if and .Bridge .Bridge.STP}}checked{{end}}>
+                                 Run spanning tree on this bridge</label>
+                        </td>
+                        <td class="cfg-reset-col"></td>
+                      </tr>
+                      <tr>
                         <th>Protocol{{template "field-info" (index $d "stp-force")}}</th>
                         <td>
-                          {{$stpForce := "rstp"}}{{if and .Bridge .Bridge.STP.ForceProtocol}}{{$stpForce = .Bridge.STP.ForceProtocol}}{{end}}
+                          {{$stpForce := "rstp"}}{{if and .Bridge .Bridge.STP .Bridge.STP.ForceProtocol}}{{$stpForce = .Bridge.STP.ForceProtocol}}{{end}}
                           <select class="cfg-input" name="stp-force-protocol">
                             {{range $.STPProtoOptions}}
                             <option value="{{.Value}}" {{if eq $stpForce .Value}}selected{{end}}>{{.Label}}</option>
@@ -791,7 +800,7 @@
                         <th>Hello time (s){{template "field-info" (index $d "stp-hello")}}</th>
                         <td>
                           <input class="cfg-input cfg-input-sm" type="number" name="stp-hello-time"
-                                 value="{{if and .Bridge .Bridge.STP.HelloTime}}{{.Bridge.STP.HelloTime}}{{else}}2{{end}}"
+                                 value="{{if and .Bridge .Bridge.STP .Bridge.STP.HelloTime}}{{.Bridge.STP.HelloTime}}{{else}}2{{end}}"
                                  min="1" max="10">
                         </td>
                         <td class="cfg-reset-col">
@@ -805,7 +814,7 @@
                         <th>Forward delay (s){{template "field-info" (index $d "stp-fwd-delay")}}</th>
                         <td>
                           <input class="cfg-input cfg-input-sm" type="number" name="stp-forward-delay"
-                                 value="{{if and .Bridge .Bridge.STP.ForwardDelay}}{{.Bridge.STP.ForwardDelay}}{{else}}15{{end}}"
+                                 value="{{if and .Bridge .Bridge.STP .Bridge.STP.ForwardDelay}}{{.Bridge.STP.ForwardDelay}}{{else}}15{{end}}"
                                  min="4" max="30">
                         </td>
                         <td class="cfg-reset-col">
@@ -819,7 +828,7 @@
                         <th>Max age (s){{template "field-info" (index $d "stp-max-age")}}</th>
                         <td>
                           <input class="cfg-input cfg-input-sm" type="number" name="stp-max-age"
-                                 value="{{if and .Bridge .Bridge.STP.MaxAge}}{{.Bridge.STP.MaxAge}}{{else}}20{{end}}"
+                                 value="{{if and .Bridge .Bridge.STP .Bridge.STP.MaxAge}}{{.Bridge.STP.MaxAge}}{{else}}20{{end}}"
                                  min="6" max="40">
                         </td>
                         <td class="cfg-reset-col">
@@ -833,7 +842,7 @@
                         <th>Transmit hold count{{template "field-info" (index $d "stp-hold-count")}}</th>
                         <td>
                           <input class="cfg-input cfg-input-sm" type="number" name="stp-transmit-hold-count"
-                                 value="{{if and .Bridge .Bridge.STP.TransmitHoldCount}}{{.Bridge.STP.TransmitHoldCount}}{{else}}6{{end}}"
+                                 value="{{if and .Bridge .Bridge.STP .Bridge.STP.TransmitHoldCount}}{{.Bridge.STP.TransmitHoldCount}}{{else}}6{{end}}"
                                  min="1" max="10">
                         </td>
                         <td class="cfg-reset-col">
@@ -847,7 +856,7 @@
                         <th>Max hops{{template "field-info" (index $d "stp-max-hops")}}</th>
                         <td>
                           <input class="cfg-input cfg-input-sm" type="number" name="stp-max-hops"
-                                 value="{{if and .Bridge .Bridge.STP.MaxHops}}{{.Bridge.STP.MaxHops}}{{else}}20{{end}}"
+                                 value="{{if and .Bridge .Bridge.STP .Bridge.STP.MaxHops}}{{.Bridge.STP.MaxHops}}{{else}}20{{end}}"
                                  min="1" max="255">
                         </td>
                         <td class="cfg-reset-col">
@@ -865,8 +874,7 @@
                   </details>
                 </form>
 
-                {{/* Multicast Snooping — parallel STP layout. YANG
-                     defaults inline: querier=auto, query-interval=125. */}}
+                {{if not .BridgeIs8021Q}}
                 <form hx-post="/configure/interfaces/{{.Name}}/bridge/multicast" hx-swap="none">
                   <details style="margin-top:0.5rem">
                     <summary style="cursor:pointer;font-size:0.9em;color:var(--text-muted);padding:0.25rem 0">
@@ -877,7 +885,7 @@
                         <th>Snooping{{template "field-info" (index $d "mc-snoop")}}</th>
                         <td>
                           <label><input type="checkbox" name="snooping"
-                                 {{if or (not .Bridge) (not .Bridge.Multicast) (not .Bridge.Multicast.Snooping) (deref .Bridge.Multicast.Snooping)}}checked{{end}}>
+                                 {{if and .Bridge .Bridge.Multicast (or (not .Bridge.Multicast.Snooping) (deref .Bridge.Multicast.Snooping))}}checked{{end}}>
                                  Enable IGMP/MLD snooping</label>
                         </td>
                         <td class="cfg-reset-col">
@@ -925,6 +933,7 @@
                     </div>
                   </details>
                 </form>
+                {{end}}
 
                 {{/* 802.1Q VLANs — matrix layout: rows = VLAN, columns
                      = bridge ports + self, cells = U/T/-. Click VID to
