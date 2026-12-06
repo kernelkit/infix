@@ -4,7 +4,6 @@ package handlers
 
 import (
 	"fmt"
-	"net/url"
 	"sort"
 	"strings"
 
@@ -71,7 +70,7 @@ func (w *ifaceRefs) walk(path, entry, iface string, obj map[string]any) {
 			vals, _ := child.([]any)
 			for _, v := range vals {
 				if v == w.name {
-					w.removes = append(w.removes, p+"="+url.PathEscape(w.name))
+					w.removes = append(w.removes, p+"="+restconf.EscapeKey(w.name))
 				}
 			}
 		case "leaf":
@@ -86,7 +85,7 @@ func (w *ifaceRefs) walk(path, entry, iface string, obj map[string]any) {
 func (w *ifaceRefs) keys(node *schema.Node, m map[string]any) string {
 	vals := make([]string, 0, len(node.Keys))
 	for _, k := range node.Keys {
-		vals = append(vals, url.PathEscape(fmt.Sprint(m[k])))
+		vals = append(vals, restconf.EscapeKey(fmt.Sprint(m[k])))
 	}
 	return strings.Join(vals, ",")
 }

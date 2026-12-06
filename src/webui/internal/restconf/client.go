@@ -431,10 +431,11 @@ func escapeZoneID(rawURL string) string {
 	return rawURL
 }
 
+// keyEscaper encodes the reserved characters url.PathEscape leaves alone.
+var keyEscaper = strings.NewReplacer("$", "%24", "&", "%26", "+", "%2B", ":", "%3A", "=", "%3D", "@", "%40")
+
 // EscapeKey percent-encodes a RESTCONF list-key value for use in a URL path.
-// url.PathEscape leaves ':' unescaped, but rousette parses ':' in a path
-// segment as the module:node separator — so an IPv6 key like 2001:db8::1 must
-// have its colons encoded or the request fails with a URI "Syntax error".
+// rousette refuses every RFC 3986 reserved character in a key value.
 func EscapeKey(s string) string {
-	return strings.ReplaceAll(url.PathEscape(s), ":", "%3A")
+	return keyEscaper.Replace(url.PathEscape(s))
 }
