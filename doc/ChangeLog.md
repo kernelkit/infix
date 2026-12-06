@@ -15,6 +15,7 @@ All notable changes to the project are documented in this file.
 
 ### Changes
 
+- Upgrade Linux kernel to 6.18.67 (LTS)
 - Upgrade Buildroot to 2025.02.20 (LTS)
 - Upgrade Linux kernel to 6.18.66 (LTS)
 - Upgrade firewalld to 2.3.4
