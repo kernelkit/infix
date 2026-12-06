@@ -29,7 +29,6 @@ jobs:
     with:
       name: "infix"
       target: "x86_64"
-      release: "latest"
 
   publish:
     name: Publish Weekly Build
