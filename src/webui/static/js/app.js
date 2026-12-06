@@ -2924,6 +2924,7 @@ function renderCfgLog() {
     var sel = window.getSelection && window.getSelection();
     if (sel && sel.toString()) return true;
     if (document.querySelector('dialog[open]')) return true;
+    if (document.querySelector('#content .htmx-request')) return true;
     if (document.body.classList.contains('sidebar-open')) return true;
     var menuBtn = document.getElementById('user-menu-btn');
     if (menuBtn && menuBtn.getAttribute('aria-expanded') === 'true') return true;
@@ -2943,6 +2944,14 @@ function renderCfgLog() {
       htmx.trigger(document.body, 'refreshed');
       done();
     }, done);
+  }
+
+  // The refresh leaves an element with data-refresh-keep as it is, e.g. the
+  // result of a scan the user started.
+  if (window.Idiomorph) {
+    Idiomorph.defaults.callbacks.beforeNodeMorphed = function(oldNode) {
+      return !(oldNode.nodeType === 1 && oldNode.hasAttribute('data-refresh-keep'));
+    };
   }
 
   // Toggles the user opened or closed, e.g. a bridge or an mDNS host,

@@ -28,7 +28,7 @@
         {{if .CPU.SoC}}<tr><th>SoC</th><td>{{.CPU.SoC}}</td></tr>{{end}}
         {{range .CPU.Clusters}}<tr><th>Cores</th><td>{{.}}</td></tr>{{end}}
       </table>
-      <div id="hw-locate-result" hx-preserve="true"></div>
+      <div id="hw-locate-result" data-refresh-keep></div>
     </div>
   </div>
   {{end}}

@@ -31,14 +31,14 @@
 <div class="info-grid wifi-radio-grid">
   <section class="info-card">
     <div class="card-header">Channel Survey</div>
-    <div id="wifi-survey-{{.Name}}" hx-preserve="true">
+    <div id="wifi-survey-{{.Name}}" data-refresh-keep>
       {{template "wifi-survey" .Survey}}
     </div>
   </section>
 
   <section class="info-card">
     <div class="card-header">Networks</div>
-    <div id="wifi-scan-{{.Name}}" hx-preserve="true">
+    <div id="wifi-scan-{{.Name}}" data-refresh-keep>
       {{template "wifi-scan" .Scan}}
     </div>
   </section>
