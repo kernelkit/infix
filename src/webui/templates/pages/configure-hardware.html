@@ -185,7 +185,7 @@
       <th>Band{{template "field-info" .DescBand}}</th>
       <td>
         <select class="cfg-input cfg-input-sm" name="band">
-          <option value=""></option>
+          <option value="">— auto (station only) —</option>
           {{$selectedBand := .Band}}
           {{range .BandOptions}}<option value="{{.Value}}" {{if eq .Value $selectedBand}}selected{{end}}>{{.Label}}</option>{{end}}
         </select>
