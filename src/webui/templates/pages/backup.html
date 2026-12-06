@@ -32,7 +32,7 @@
             hx-confirm="Apply this configuration to the running system?"
             hx-headers='{"X-CSRF-Token": "{{.CsrfToken}}"}'>
         <div class="sc-dt-row">
-          <input type="file" name="config" accept=".json" required class="cfg-input">
+          <input type="file" name="config" accept=".cfg,.json" required class="cfg-input">
         </div>
         <label class="sc-restore-label">
           <input type="checkbox" name="save-to-startup" id="restore-startup-cb">
