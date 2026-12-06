@@ -2176,6 +2176,51 @@ details[open] > .cfg-multi-summary {
 .survey-hint { font-size: 0.8rem; color: var(--fg-muted); margin-bottom: 1rem; }
 
 /* WiFi */
+/* One panel per radio: its details, scans and interfaces. */
+.wifi-radio {
+  container-type: inline-size;
+  margin-bottom: 2rem;
+  padding: 1rem 1.25rem 0.25rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--radius);
+}
+.wifi-radio-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.wifi-radio-title h2 { font-size: 1.15rem; font-weight: 600; color: var(--fg); }
+.wifi-radio-summary { font-size: 0.85rem; color: var(--fg-muted); }
+.wifi-radio > .info-card { margin-bottom: 1.5rem; }
+
+.wifi-radio-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+.wifi-radio-facts dt {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--fg-muted);
+}
+.wifi-radio-facts dd { margin: 0.15rem 0 0; font-size: 0.9rem; }
+
+/* The two scans side by side when the panel has room for both. */
+.wifi-radio-grid { grid-template-columns: minmax(0, 1fr); align-items: start; }
+@container (min-width: 1200px) {
+  .wifi-radio-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.wifi-bssid {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--fg-muted);
+}
+
 .wifi-radio-header {
   display: flex;
   justify-content: space-between;
