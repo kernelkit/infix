@@ -430,9 +430,11 @@
                                   data-edit-form="{{$radioFormID}}"
                                   data-edit-source="{{$radioPickerID}}"
                                   data-show="{{$radioFormID}}">Edit</button>
+                          {{if $.WizardAvailableRadios}}
                           <button type="button" class="btn btn-secondary btn-sm"
                                   data-add-form="{{$radioFormID}}"
                                   data-show="{{$radioFormID}}">+ New</button>
+                          {{end}}
                         </div>
                         <div id="{{$radioFormID}}" hidden class="ks-create-form" data-wifi-caps="{{$.WizardRadioCaps}}">
                           <input type="hidden" name="picker-id" value="{{$radioPickerID}}">
@@ -1684,9 +1686,11 @@
                         data-edit-form="add-wifi-radio-form"
                         data-edit-source="add-iface-wifi-radio"
                         data-show="add-wifi-radio-form">Edit</button>
+                {{if .WizardAvailableRadios}}
                 <button type="button" class="btn btn-secondary btn-sm"
                         data-add-form="add-wifi-radio-form"
                         data-show="add-wifi-radio-form">+ New</button>
+                {{end}}
               </div>
               <div id="add-wifi-radio-form" hidden class="ks-create-form" data-wifi-caps="{{.WizardRadioCaps}}">
                 <table class="info-table info-table-sub">
