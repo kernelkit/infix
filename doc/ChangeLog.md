@@ -6,6 +6,15 @@ All notable changes to the project are documented in this file.
 [v26.12.0][UNRELEASED]
 -------------------------
 
+> [!IMPORTANT]
+> This release includes **breaking changes** for containers.  A
+> container network of type `bridge`, i.e., the bridge interface itself
+> with its subnets, and the published ports of a container are removed
+> from the configuration on upgrade.  The containers that used the
+> bridge come up without that connection until it is set up again, see
+> [Container Behind a Bridge][ctrbridge].  Containers using an interface
+> of their own, e.g., one end of a VETH pair, are not affected.
+
 ### Changes
 
 - WebUI: the listen port, private key and peers of a WireGuard interface
@@ -13,6 +22,32 @@ All notable changes to the project are documented in this file.
 - RESTCONF: a change that fails validation is now answered with the
   reason, not only "Validation failed"
 - A loopback interface other than `lo` is now refused when configured
+- Containers are now run directly by the `crun` OCI runtime, supervised
+  by the system's service manager, instead of podman.  A container runs
+  from a single read-only image file in the Singularity Image Format
+  (SIF), which is never unpacked: an image embedded in the Infix image,
+  `/lib/oci/NAME.sif`, a SIF image fetched from a URL, or a Docker (OCI)
+  image from a registry or an archive, which is converted to a SIF
+  image when fetched.  A container with a large image no longer slows
+  down booting, and a container removed from the configuration leaves
+  nothing behind on disk except its named volumes.  An image
+  configuration naming an archive in `/lib/oci` keeps working.
+- A container can run without an image.  It then runs the software of
+  Infix itself, from the system image, e.g., a second web server or DNS
+  and DHCP server with a configuration of its own as a content mount,
+  see [Containers Without an Image][ctrsystem]
+  The `ixcont` tool replaces `podman` in the shell.  The admin-exec
+  commands `container remove` and `container save`, and the port,
+  detach and checksum options of `container run` and `container load`
+  are gone, see [Containers][containers]
+- The network outside a container is set up like for any other
+  interface.  An interface declared a `container-network` is moved into
+  the container that lists it, with its addresses and the container's
+  routes, and that is all.  The container bridge that created VETH
+  pairs, handed out addresses and masqueraded on its own is gone, as
+  are published ports: use a regular bridge with VETH pairs, IP
+  forwarding on the interfaces, and port forwarding and masquerading in
+  the firewall, see [Container Behind a Bridge][ctrbridge]
 
 ### Fixes
 
@@ -36,6 +71,10 @@ All notable changes to the project are documented in this file.
   version is shown as pending until the reboot
 - WebUI: saving in Edit all only writes the settings that were changed,
   and adding the first entry of a list no longer fails
+
+[containers]: https://www.kernelkit.org/infix/latest/container/
+[ctrbridge]: https://www.kernelkit.org/infix/latest/container/#container-behind-a-bridge
+[ctrsystem]: https://www.kernelkit.org/infix/latest/container/#containers-without-an-image
 
 [v26.11.0][] - 2026-11-30
 -------------------------
