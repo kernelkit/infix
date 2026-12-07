@@ -1944,6 +1944,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Upgrading">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#uploading-a-bundle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Uploading a Bundle
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2702,6 +2719,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Upgrading">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#uploading-a-bundle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Uploading a Bundle
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3062,6 +3096,40 @@ admin@example:/&gt;
 now the preferred boot source.</p>
 <p>To upgrade the remaining partition (<code>primary</code>), run the <code>upgrade URL</code>
 command again, and (optionally) reboot.</p>
+<h3 id="uploading-a-bundle">Uploading a Bundle<a class="headerlink" href="#uploading-a-bundle" title="Permanent link">¶</a></h3>
+<p>When the device cannot reach a file server, a management station can
+send the bundle to the device instead.  Ask for an upload token with
+the <code>request-upload</code> RPC, over NETCONF or RESTCONF, send the bundle
+with an HTTPS <code>PUT</code> to <code>/upload/&lt;token&gt;</code>, then install it with the
+same token as the <code>upload-token</code> of <code>install-bundle</code>.</p>
+<p>The upload itself needs no login, the token is the permission.  Anyone
+who has it can send a bundle, so treat it like a password.  It stops
+working when the bundle is installed, when a new token is requested, or
+after five minutes unless an upload is in progress.  A request for a
+token is refused while an upload or an installation is in progress.</p>
+<p>The upload uses the same port and access rules as RESTCONF, which has
+to be <a href="../management/#enabledisable-restconf-service">enabled</a>.</p>
+<p>This script uploads and installs a bundle with <code>curl</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="ch">#!/bin/sh</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nv">host</span><span class="o">=</span>https://example.local
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>post<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span>curl<span class="w"> </span>-kfsS<span class="w"> </span>-u<span class="w"> </span>admin:admin<span class="w"> </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/yang-data+json"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">         </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$host</span><span class="s2">/restconf/operations/infix-system:</span><span class="nv">$1</span><span class="s2">"</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="o">}</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="nv">token</span><span class="o">=</span><span class="k">$(</span>post<span class="w"> </span>request-upload<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-n<span class="w"> </span><span class="s1">'s/.*"token": *"\([0-9a-f-]*\)".*/\1/p'</span><span class="k">)</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>curl<span class="w"> </span>-kfsS<span class="w"> </span>-T<span class="w"> </span>infix-x86_64.pkg<span class="w"> </span><span class="s2">"</span><span class="nv">$host</span><span class="s2">/upload/</span><span class="nv">$token</span><span class="s2">"</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">exit</span><span class="w"> </span><span class="m">1</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>post<span class="w"> </span>install-bundle<span class="w"> </span>-d<span class="w"> </span><span class="s2">"{\"infix-system:input\":{\"upload-token\":\"</span><span class="nv">$token</span><span class="s2">\"}}"</span>
+</code></pre></div>
+<p>Follow the installation in the operational data under
+<code>/system-state/software/installer</code>, as for an upgrade from a URL.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The device keeps the upload on disk until it is installed.  A device
+without persistent storage for <code>/var</code> keeps it in memory instead, and
+then needs free memory for the whole bundle.  A bundle can be at most
+1 GiB.</p>
+</div>
 <h2 id="unattended-software-updates">Unattended Software Updates<a class="headerlink" href="#unattended-software-updates" title="Permanent link">¶</a></h2>
 <p>The system can check for new releases and install them on its own, on a
 <a href="../schedule/">schedule</a>.  Two features share one update source:</p>
@@ -3137,9 +3205,9 @@ RESTCONF as well.  It returns the latest release and the bundle URL for
 this platform, and fails when no update source is configured or the
 feed cannot be read.</p>
 <p>The log has the details:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>admin@example:~$<span class="w"> </span>grep<span class="w"> </span>unattended-update<span class="w"> </span>/var/log/messages
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>unattended-update:<span class="w"> </span>Installing<span class="w"> </span>v26.08.1<span class="w"> </span>from<span class="w"> </span>https://.../infix-aarch64-v26.08.1.pkg<span class="w"> </span><span class="o">(</span>running<span class="w"> </span>v26.05.0<span class="o">)</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>unattended-update:<span class="w"> </span>Installed<span class="w"> </span>v26.08.1<span class="p">;</span><span class="w"> </span>reboot<span class="w"> </span>to<span class="w"> </span>activate<span class="w"> </span>the<span class="w"> </span>new<span class="w"> </span>image
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>admin@example:~$<span class="w"> </span>grep<span class="w"> </span>unattended-update<span class="w"> </span>/var/log/messages
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>unattended-update:<span class="w"> </span>Installing<span class="w"> </span>v26.08.1<span class="w"> </span>from<span class="w"> </span>https://.../infix-aarch64-v26.08.1.pkg<span class="w"> </span><span class="o">(</span>running<span class="w"> </span>v26.05.0<span class="o">)</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>unattended-update:<span class="w"> </span>Installed<span class="w"> </span>v26.08.1<span class="p">;</span><span class="w"> </span>reboot<span class="w"> </span>to<span class="w"> </span>activate<span class="w"> </span>the<span class="w"> </span>new<span class="w"> </span>image
 </code></pre></div>
 <table>
 <thead>
@@ -3204,7 +3272,7 @@ Python's <code>http.server</code> does not.</p>
 its release page as <code>&lt;base&gt;/releases/tag/&lt;tag&gt;</code>, and that URL is all the
 device needs: the last path segment is the tag, the rest is the base
 from which the bundle is fetched by convention:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>&lt;base&gt;/releases/download/&lt;tag&gt;/&lt;image-id&gt;-&lt;tag&gt;.pkg
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>&lt;base&gt;/releases/download/&lt;tag&gt;/&lt;image-id&gt;-&lt;tag&gt;.pkg
 </code></pre></div>
 <p>where <code>&lt;image-id&gt;</code> is the running system's <code>IMAGE_ID</code>, e.g.
 <code>infix-aarch64</code>.  The tag goes verbatim into the filename, and a tag
@@ -3213,32 +3281,32 @@ release page itself does not have to exist, its URL only provides the
 tag, the download base, and a link in the update notice.</p>
 <p>An Atom feed has one <code>&lt;entry&gt;</code> per release, each with a <code>&lt;link&gt;</code> whose
 <code>href</code> is the release page:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="cp">&lt;?xml version="1.0" encoding="utf-8"?&gt;</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nt">&lt;feed</span><span class="w"> </span><span class="na">xmlns=</span><span class="s">"http://www.w3.org/2005/Atom"</span><span class="nt">&gt;</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">&lt;title&gt;</span>Example<span class="w"> </span>Infix<span class="w"> </span>releases<span class="nt">&lt;/title&gt;</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">&lt;entry&gt;</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nt">&lt;title&gt;</span>v26.08.1<span class="nt">&lt;/title&gt;</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nt">&lt;updated&gt;</span>2026-08-20T10:00:00Z<span class="nt">&lt;/updated&gt;</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="nt">&lt;link</span><span class="w"> </span><span class="na">href=</span><span class="s">"https://releases.example.com/infix/releases/tag/v26.08.1"</span><span class="nt">/&gt;</span>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="nt">&lt;/entry&gt;</span>
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">  </span><span class="nt">&lt;entry&gt;</span>
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">    </span><span class="nt">&lt;title&gt;</span>v26.05.0<span class="nt">&lt;/title&gt;</span>
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">    </span><span class="nt">&lt;updated&gt;</span>2026-05-14T10:00:00Z<span class="nt">&lt;/updated&gt;</span>
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">    </span><span class="nt">&lt;link</span><span class="w"> </span><span class="na">href=</span><span class="s">"https://releases.example.com/infix/releases/tag/v26.05.0"</span><span class="nt">/&gt;</span>
-<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">  </span><span class="nt">&lt;/entry&gt;</span>
-<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="nt">&lt;/feed&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="cp">&lt;?xml version="1.0" encoding="utf-8"?&gt;</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nt">&lt;feed</span><span class="w"> </span><span class="na">xmlns=</span><span class="s">"http://www.w3.org/2005/Atom"</span><span class="nt">&gt;</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nt">&lt;title&gt;</span>Example<span class="w"> </span>Infix<span class="w"> </span>releases<span class="nt">&lt;/title&gt;</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nt">&lt;entry&gt;</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="nt">&lt;title&gt;</span>v26.08.1<span class="nt">&lt;/title&gt;</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="nt">&lt;updated&gt;</span>2026-08-20T10:00:00Z<span class="nt">&lt;/updated&gt;</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="nt">&lt;link</span><span class="w"> </span><span class="na">href=</span><span class="s">"https://releases.example.com/infix/releases/tag/v26.08.1"</span><span class="nt">/&gt;</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span><span class="nt">&lt;/entry&gt;</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">  </span><span class="nt">&lt;entry&gt;</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">    </span><span class="nt">&lt;title&gt;</span>v26.05.0<span class="nt">&lt;/title&gt;</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">    </span><span class="nt">&lt;updated&gt;</span>2026-05-14T10:00:00Z<span class="nt">&lt;/updated&gt;</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">    </span><span class="nt">&lt;link</span><span class="w"> </span><span class="na">href=</span><span class="s">"https://releases.example.com/infix/releases/tag/v26.05.0"</span><span class="nt">/&gt;</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">  </span><span class="nt">&lt;/entry&gt;</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="nt">&lt;/feed&gt;</span>
 </code></pre></div>
 <p>An RSS 2.0 feed carries the same URL as the text of each <code>&lt;item&gt;</code>
 element's <code>&lt;link&gt;</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="cp">&lt;?xml version="1.0"?&gt;</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nt">&lt;rss</span><span class="w"> </span><span class="na">version=</span><span class="s">"2.0"</span><span class="nt">&gt;</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nt">&lt;channel&gt;</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nt">&lt;item&gt;</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">      </span><span class="nt">&lt;title&gt;</span>v26.08.1<span class="nt">&lt;/title&gt;</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">      </span><span class="nt">&lt;link&gt;</span>https://releases.example.com/infix/releases/tag/v26.08.1<span class="nt">&lt;/link&gt;</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="nt">&lt;/item&gt;</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span><span class="nt">&lt;/channel&gt;</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="nt">&lt;/rss&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="cp">&lt;?xml version="1.0"?&gt;</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nt">&lt;rss</span><span class="w"> </span><span class="na">version=</span><span class="s">"2.0"</span><span class="nt">&gt;</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nt">&lt;channel&gt;</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nt">&lt;item&gt;</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">      </span><span class="nt">&lt;title&gt;</span>v26.08.1<span class="nt">&lt;/title&gt;</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">      </span><span class="nt">&lt;link&gt;</span>https://releases.example.com/infix/releases/tag/v26.08.1<span class="nt">&lt;/link&gt;</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="nt">&lt;/item&gt;</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span><span class="nt">&lt;/channel&gt;</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="nt">&lt;/rss&gt;</span>
 </code></pre></div>
 <p>Atom is tried first.  When no entry has a <code>link</code> with an <code>href</code>, the
 URLs are read from the text of each RSS item's <code>link</code> instead.  Either
@@ -3248,13 +3316,13 @@ way the first entry that passes the pre-release filter wins.</p>
 files out to match and name the feed whatever <code>update-url</code> points at.
 A device looks only for its own <code>IMAGE_ID</code>, so one feed can serve
 several platforms, with one bundle each per release:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>infix/
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>├── releases.atom
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>└── releases
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    └── download
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>        └── v26.08.1
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>            ├── infix-aarch64-v26.08.1.pkg
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>            └── infix-x86_64-v26.08.1.pkg
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>infix/
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>├── releases.atom
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>└── releases
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    └── download
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>        └── v26.08.1
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>            ├── infix-aarch64-v26.08.1.pkg
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>            └── infix-x86_64-v26.08.1.pkg
 </code></pre></div>
 <p>Then point the device at the feed:</p>
 <pre class="cli"><code>admin@example:/&gt; <b>configure system</b>
