@@ -1,7 +1,7 @@
 From ea4de2037af972da1bcd974f900e63d19370479b Mon Sep 17 00:00:00 2001
 From: Iker Pedrosa <ikerpedrosam@gmail.com>
 Date: Mon, 11 May 2026 10:53:57 +0200
-Subject: [PATCH 093/161] mmc: sdhci-of-k1: enable essential clock
+Subject: [PATCH 093/162] mmc: sdhci-of-k1: enable essential clock
  infrastructure for SD operation
 
 Ensure SD card pins receive clock signals by enabling pad clock

@@ -1,7 +1,7 @@
 From ae414ab7dfd08bb7505afe1888b7058b7e5d3a7c Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Tue, 21 Nov 2023 20:15:24 +0100
-Subject: [PATCH 002/161] net: phy: marvell10g: Fix power-up when strapped to
+Subject: [PATCH 002/162] net: phy: marvell10g: Fix power-up when strapped to
  start powered down
 
 On devices which are hardware strapped to start powered down (PDSTATE

@@ -1,7 +1,7 @@
 From da02ce539b439aac9236364e41f28535d203abe9 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 13 Oct 2026 16:42:51 +0200
-Subject: [PATCH 119/161] net: phy: micrel: lan8814: reset DSP on stuck forced
+Subject: [PATCH 119/162] net: phy: micrel: lan8814: reset DSP on stuck forced
  100BASE-TX
 
 With the speed forced to 100 Mbps, the LAN8814 DSP can fail to train on

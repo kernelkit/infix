@@ -1,7 +1,7 @@
 From 0365256aad5e678994e376f30c8e716ec5252d34 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 14 Oct 2026 11:01:01 +0200
-Subject: [PATCH 120/161] net: sparx5: take a port's MAC address from the
+Subject: [PATCH 120/162] net: sparx5: take a port's MAC address from the
  device tree
 
 Every port gets the switch base address plus its port number plus one,

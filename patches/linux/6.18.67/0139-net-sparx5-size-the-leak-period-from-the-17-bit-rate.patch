@@ -1,7 +1,7 @@
 From 90e6c87db71e5a4e170485798c2ef7c376108a30 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Fri, 6 Nov 2026 09:25:22 +0100
-Subject: [PATCH 139/161] net: sparx5: size the leak period from the 17-bit
+Subject: [PATCH 139/162] net: sparx5: size the leak period from the 17-bit
  rate field
 
 A credit-based shaper on a LAN969x queue lets three times its idle

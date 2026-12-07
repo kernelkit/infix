@@ -1,7 +1,7 @@
 From 15a7e834483d33badc1c35cac2208efadd25d9b9 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Sat, 24 Oct 2026 20:25:58 +0200
-Subject: [PATCH 105/161] usb: probe EHCI, OHCI platform controllers
+Subject: [PATCH 105/162] usb: probe EHCI, OHCI platform controllers
  synchronously
 
 On SoCs with more than one EHCI/OHCI pair, e.g. RK3568, asynchronous

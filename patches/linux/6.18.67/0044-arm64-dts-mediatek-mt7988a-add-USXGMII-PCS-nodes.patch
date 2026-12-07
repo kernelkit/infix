@@ -1,7 +1,7 @@
 From d15e3896f5e9598d81cb5b3bba6fb3e08060279a Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Mon, 6 Apr 2026 14:15:56 +0200
-Subject: [PATCH 044/161] arm64: dts: mediatek: mt7988a: add USXGMII PCS nodes
+Subject: [PATCH 044/162] arm64: dts: mediatek: mt7988a: add USXGMII PCS nodes
 
 Add device nodes for the two USXGMII subsystem blocks (usxgmiisys0 at
 0x10080000 and usxgmiisys1 at 0x10081000), each referencing its clock,

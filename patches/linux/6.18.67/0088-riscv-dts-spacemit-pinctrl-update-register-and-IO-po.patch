@@ -1,7 +1,7 @@
 From bad994733d26fab4d333dd9fc0d17b8439606281 Mon Sep 17 00:00:00 2001
 From: Troy Mitchell <troy.mitchell@linux.spacemit.com>
 Date: Thu, 8 Jan 2026 14:42:40 +0800
-Subject: [PATCH 088/161] riscv: dts: spacemit: pinctrl: update register and IO
+Subject: [PATCH 088/162] riscv: dts: spacemit: pinctrl: update register and IO
  power
 
 Change the size of the reg register to 0x1000 to match the hardware.

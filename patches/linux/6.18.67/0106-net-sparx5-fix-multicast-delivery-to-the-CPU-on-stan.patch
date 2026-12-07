@@ -1,7 +1,7 @@
 From 01d9a7267c0e3c35348e03addeafa9a3bf8f39ae Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 7 Oct 2026 17:30:17 +0200
-Subject: [PATCH 106/161] net: sparx5: fix multicast delivery to the CPU on
+Subject: [PATCH 106/162] net: sparx5: fix multicast delivery to the CPU on
  standalone ports
 
 A standalone port stops receiving a multicast group as soon as any

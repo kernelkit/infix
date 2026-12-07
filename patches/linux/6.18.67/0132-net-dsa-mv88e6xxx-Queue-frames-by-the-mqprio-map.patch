@@ -1,7 +1,7 @@
 From 17105ee1461f2361de550fe7e1af47d9e274a0e9 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 9 Sep 2026 18:31:30 +0200
-Subject: [PATCH 132/161] net: dsa: mv88e6xxx: Queue frames by the mqprio map
+Subject: [PATCH 132/162] net: dsa: mv88e6xxx: Queue frames by the mqprio map
 
 The mqprio offload only sets the netdev traffic class layout.  The
 ingress tables assign the queue priority (QPri) equal to the frame

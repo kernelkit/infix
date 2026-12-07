@@ -1,7 +1,7 @@
 From a66285cf60175a10de1297b51c237de4d6226ed6 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 13 Oct 2026 16:27:50 +0200
-Subject: [PATCH 116/161] net: phy: micrel: lan8814: restart stuck
+Subject: [PATCH 116/162] net: phy: micrel: lan8814: restart stuck
  autonegotiation
 
 The LAN8814 autonegotiation state machine can get stuck decoding valid

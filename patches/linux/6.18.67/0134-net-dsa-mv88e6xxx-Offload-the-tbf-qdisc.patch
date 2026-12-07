@@ -1,7 +1,7 @@
 From 0ab4c655f838cfde6285fdcdefa0ee731186fc65 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 17 Sep 2026 17:09:02 +0200
-Subject: [PATCH 134/161] net: dsa: mv88e6xxx: Offload the tbf qdisc
+Subject: [PATCH 134/162] net: dsa: mv88e6xxx: Offload the tbf qdisc
 
 A tbf qdisc on a switch port shapes only what the CPU sends; frames
 switched between ports never pass the qdisc.  The chip has an egress

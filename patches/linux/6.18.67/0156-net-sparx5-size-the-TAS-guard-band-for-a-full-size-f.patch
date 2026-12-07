@@ -1,7 +1,7 @@
 From a099cfca7181f0a6633ec4f8dfc7cbc266b021f8 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 10 Nov 2026 16:58:29 +0100
-Subject: [PATCH 156/161] net: sparx5: size the TAS guard band for a full-size
+Subject: [PATCH 156/162] net: sparx5: size the TAS guard band for a full-size
  frame
 
 IEEE 802.1Q-2022 8.6.8.4 holds back a frame that cannot finish before

@@ -1,7 +1,7 @@
 From 7bd1970a21d7be942e00ca5e250992bfc15fcc61 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 5 Nov 2026 15:08:36 +0100
-Subject: [PATCH 150/161] net: sparx5: rewrite PCP and DSCP whatever the port
+Subject: [PATCH 150/162] net: sparx5: rewrite PCP and DSCP whatever the port
  trusts
 
 PCP rewrite was only enabled on a port that trusts PCP, DSCP rewrite

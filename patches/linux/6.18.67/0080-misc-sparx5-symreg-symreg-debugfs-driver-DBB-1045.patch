@@ -1,7 +1,7 @@
 From 2f1542d5a17dc9a86e7d51a328a92e037271f581 Mon Sep 17 00:00:00 2001
 From: Steen Hegelund <steen.hegelund@microchip.com>
 Date: Wed, 21 Jan 2026 10:09:45 +0100
-Subject: [PATCH 080/161] misc: sparx5-symreg; symreg debugfs driver (DBB-1045)
+Subject: [PATCH 080/162] misc: sparx5-symreg; symreg debugfs driver (DBB-1045)
 
 Expose the switch register space of Microchip Sparx5 family SoCs
 through /sys/kernel/debug/symreg/mem, for the symreg tool, which

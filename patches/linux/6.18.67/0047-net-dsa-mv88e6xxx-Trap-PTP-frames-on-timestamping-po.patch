@@ -1,7 +1,7 @@
 From 451da8bd75d4279ed47f3da59dbb5e6c7111aa6f Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Fri, 17 Apr 2026 09:13:04 +0000
-Subject: [PATCH 047/161] net: dsa: mv88e6xxx: Trap PTP frames on timestamping
+Subject: [PATCH 047/162] net: dsa: mv88e6xxx: Trap PTP frames on timestamping
  ports, on 6393X
 
 Similar to the Peridot (6390), the designation of PTP frames as

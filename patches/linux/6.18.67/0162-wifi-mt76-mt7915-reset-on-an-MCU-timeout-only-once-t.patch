@@ -1,0 +1,44 @@
+From 2c0ed5b7f0358975aa8e3659faaa88925778983e Mon Sep 17 00:00:00 2001
+From: Felix Fietkau <nbd@nbd.name>
+Date: Wed, 25 Nov 2026 18:36:09 +0100
+Subject: [PATCH 162/162] wifi: mt76: mt7915: reset on an MCU timeout only once
+ the hw is registered
+
+mt7915_mcu_parse_response() queues reset_work on every MCU timeout, also
+while mt7915_register_device() has not registered the hw yet. The work
+runs in parallel with the probe. The probe fails on the timeout and
+frees the device.
+
+mt7915_mac_full_reset() ends with ieee80211_restart_hw() on a hw that
+was never registered. ieee80211_restart_work() then flushes a NULL
+local->workqueue or uses the local that ieee80211_free_hw() freed: an
+oops after the failed probe. Any command of mt7915_init_hardware()
+without an answer gets there, from the PCIe and the WMAC probe alike.
+
+Only start the reset once recovery.hw_init_done is set, as
+mt7915_reset() and mt792x_reset() do. Before that, leave MT76_MCU_RESET
+clear, so that a timeout fails its command like any other error. A
+device whose probe goes on after a failed command can then still be
+reset after its registration.
+
+Fixes: 10f73bb3938f ("wifi: mt76: mt7915: reset the device after MCU timeout")
+Link: https://patch.msgid.link/20261125173616.3776951-11-nbd@nbd.name
+Signed-off-by: Felix Fietkau <nbd@nbd.name>
+---
+ drivers/net/wireless/mediatek/mt76/mt7915/mcu.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/net/wireless/mediatek/mt76/mt7915/mcu.c b/drivers/net/wireless/mediatek/mt76/mt7915/mcu.c
+index 1ecce494bb09..b0f5034c8789 100644
+--- a/drivers/net/wireless/mediatek/mt76/mt7915/mcu.c
++++ b/drivers/net/wireless/mediatek/mt76/mt7915/mcu.c
+@@ -165,7 +165,8 @@ mt7915_mcu_parse_response(struct mt76_dev *mdev, int cmd,
+ 		dev_err(mdev->dev, "Message %08x (seq %d) timeout\n",
+ 			cmd, seq);
+ 
+-		if (!test_and_set_bit(MT76_MCU_RESET, &dev->mphy.state)) {
++		if (dev->recovery.hw_init_done &&
++		    !test_and_set_bit(MT76_MCU_RESET, &dev->mphy.state)) {
+ 			dev->recovery.restart = true;
+ 			wake_up(&dev->mt76.mcu.wait);
+ 			queue_work(dev->mt76.wq, &dev->reset_work);
