@@ -13,6 +13,8 @@ All notable changes to the project are documented in this file.
 - RESTCONF: a change that fails validation is now answered with the
   reason, not only "Validation failed"
 - A loopback interface other than `lo` is now refused when configured
+- Upgrade from a bundle uploaded to the device over HTTPS, with a token
+  from the new `infix-system:request-upload` RPC, see [Upgrading][upgrade-upload]
 
 ### Fixes
 
@@ -36,6 +38,8 @@ All notable changes to the project are documented in this file.
   version is shown as pending until the reboot
 - WebUI: saving in Edit all only writes the settings that were changed,
   and adding the first entry of a list no longer fails
+
+[upgrade-upload]: https://www.kernelkit.org/infix/latest/upgrade/#uploading-a-bundle
 
 [v26.11.0][] - 2026-11-30
 -------------------------

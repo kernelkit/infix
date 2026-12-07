@@ -38,6 +38,11 @@ module infix-system {
   contact      "kernelkit@googlegroups.com";
   description  "Infix augments and deviations to ietf-system.";
 
+  revision 2026-12-02 {
+    description "Add the request-upload RPC (see submodule).";
+    reference "internal";
+  }
+
   revision 2026-11-09 {
     description "Explain a rejected hostname in words instead of the pattern.
                  Add the whoami RPC.";

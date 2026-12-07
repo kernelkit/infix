@@ -24,6 +24,12 @@ submodule infix-system-software {
   contact      "kernelkit@googlegroups.com";
   description  "Software status and upgrade.";
 
+  revision 2026-12-02 {
+    description "Add the request-upload RPC, and the upload-token source
+                 to install-bundle.";
+    reference "Internal";
+  }
+
   revision 2026-10-01 {
     description "Add the check-update RPC, and bundle-url to the update
                  operational data.";
@@ -343,18 +349,45 @@ submodule infix-system-software {
     }
   }
 
+  rpc request-upload {
+    nacm:default-deny-all;
+    description "Request a token for uploading a software bundle.
+
+       Send the bundle with an HTTP PUT to /upload/<token> on the
+       device, then call install-bundle with the token.  The
+       token itself grants the upload, no other credentials are needed,
+       so keep it secret.  It is valid until the bundle is installed, a
+       new token is requested, or for five minutes if no upload is in
+       progress.  A new token discards the earlier upload, and is
+       refused while an upload or an installation is in progress.  A
+       bundle can be at most 1 GiB.";
+    output {
+      leaf token {
+        type yang:uuid;
+        description "Last part of the path to send the bundle to.";
+      }
+    }
+  }
+
   rpc install-bundle {
     nacm:default-deny-all;
      description
        "Upgrade the system's software by installing the specified bundle.";
      input {
-       leaf url {
-         type string;
+       choice source {
          mandatory true;
-         description
-           "The location of the software bundle, specified as a Uniform
-           Resource Locator (URL).  Currently supported protocols include
-           FTP, HTTP(S) and SCP.";
+         description "Where to find the software bundle.";
+         leaf url {
+           type string;
+           description
+             "The location of the software bundle, specified as a Uniform
+             Resource Locator (URL).  Currently supported protocols include
+             FTP, HTTP(S) and SCP.";
+         }
+         leaf upload-token {
+           type yang:uuid;
+           description "Install the bundle sent with this token from request-upload.";
+         }
        }
      }
   }

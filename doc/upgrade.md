@@ -194,6 +194,47 @@ now the preferred boot source.
 To upgrade the remaining partition (`primary`), run the `upgrade URL`
 command again, and (optionally) reboot.
 
+### Uploading a Bundle
+
+When the device cannot reach a file server, a management station can
+send the bundle to the device instead.  Ask for an upload token with
+the `request-upload` RPC, over NETCONF or RESTCONF, send the bundle
+with an HTTPS `PUT` to `/upload/<token>`, then install it with the
+same token as the `upload-token` of `install-bundle`.
+
+The upload itself needs no login, the token is the permission.  Anyone
+who has it can send a bundle, so treat it like a password.  It stops
+working when the bundle is installed, when a new token is requested, or
+after five minutes unless an upload is in progress.  A request for a
+token is refused while an upload or an installation is in progress.
+
+The upload uses the same port and access rules as RESTCONF, which has
+to be [enabled](management.md#enabledisable-restconf-service).
+
+This script uploads and installs a bundle with `curl`:
+
+```bash
+#!/bin/sh
+host=https://example.local
+post() {
+    curl -kfsS -u admin:admin -H "Content-Type: application/yang-data+json" \
+         -X POST "$@" "$host/restconf/operations/infix-system:$1"
+}
+
+token=$(post request-upload | sed -n 's/.*"token": *"\([0-9a-f-]*\)".*/\1/p')
+curl -kfsS -T infix-x86_64.pkg "$host/upload/$token" || exit 1
+post install-bundle -d "{\"infix-system:input\":{\"upload-token\":\"$token\"}}"
+```
+
+Follow the installation in the operational data under
+`/system-state/software/installer`, as for an upgrade from a URL.
+
+> [!NOTE]
+> The device keeps the upload on disk until it is installed.  A device
+> without persistent storage for `/var` keeps it in memory instead, and
+> then needs free memory for the whole bundle.  A bundle can be at most
+> 1 GiB.
+
 ## Unattended Software Updates
 
 The system can check for new releases and install them on its own, on a

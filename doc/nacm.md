@@ -221,6 +221,7 @@ The following RPCs are annotated and need an explicit permit:
 - `ietf-system:set-current-datetime` ([ietf-system][3])
 - `infix-system:support-collect`
 - `infix-system-software:install-bundle`
+- `infix-system-software:request-upload`
 - `infix-system-software:set-boot-order`
 - `infix-syslog:log`
 
