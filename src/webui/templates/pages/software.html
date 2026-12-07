@@ -11,6 +11,10 @@
 <div class="alert alert-info">{{.Message}}</div>
 {{end}}
 
+{{with .NextSlot}}
+<div class="alert alert-info">{{if .Version}}{{.Version}}{{else}}A new version{{end}} is installed on the {{.Name}} partition and starts at the next reboot.</div>
+{{end}}
+
 {{range .OtherSlots}}
 <div class="alert alert-info">The {{.Name}} partition is out of date ({{if .Version}}{{.Version}}{{else}}unknown{{end}}).  Install {{$.BootedVersion}} again to update it.</div>
 {{end}}
@@ -55,7 +59,7 @@
       {{end}}
     </div>
     {{else}}
-    <p class="empty-message">No software information available.</p>
+    <p class="empty-message">{{if and .Installer .Installer.Active}}Partition details return when the installation is done.{{else}}No software information available.{{end}}</p>
     {{end}}
   </section>
 
@@ -65,7 +69,8 @@
       <p class="sw-help-text">
         Fetch a <code>.pkg</code> software bundle from a URL and install directly.
       </p>
-      <form hx-post="/software/install" hx-swap="none" class="software-form">
+      <form hx-post="/software/install" hx-swap="none" class="software-form"
+            hx-confirm="Install software bundle from this URL?">
         <input type="hidden" name="csrf" value="{{.CsrfToken}}">
         <div class="form-group">
           <label for="sw-url">Software Bundle URL (.pkg)</label>
@@ -78,7 +83,6 @@
           Reboot after successful upgrade
         </label>
         <button type="submit" class="btn btn-primary"
-                hx-confirm="Install software bundle from this URL?"
                 {{if .Installer}}{{if .Installer.Active}}disabled{{end}}{{end}}>Install</button>
       </form>
     </div>

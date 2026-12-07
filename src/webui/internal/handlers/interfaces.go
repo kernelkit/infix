@@ -9,7 +9,6 @@ import (
 	"log"
 	"math"
 	"net/http"
-	"net/url"
 	"slices"
 	"sort"
 	"strconv"
@@ -293,6 +292,7 @@ type wifiStationJSON struct {
 	BSSID          string       `json:"bssid"`
 	Standard       string       `json:"standard"`
 	Security       *wifiSecJSON `json:"security"`
+	WDS            bool         `json:"wds"`
 	SignalStrength *int         `json:"signal-strength"`
 	RxSpeed        yangInt64    `json:"rx-speed"`
 	TxSpeed        yangInt64    `json:"tx-speed"`
@@ -324,9 +324,26 @@ type surveyChanJSON struct {
 }
 
 type wireGuardJSON struct {
+	ListenPort *uint16          `json:"listen-port,omitempty"`
+	PrivateKey string           `json:"private-key,omitempty"`
+	Peers      []wgPeersCfgJSON `json:"peers,omitempty"`
 	PeerStatus *struct {
 		Peer []wgPeerJSON `json:"peer"`
 	} `json:"peer-status"`
+}
+
+// wgPeersCfgJSON is the configuration shared by the peers of one public
+// key bag.
+type wgPeersCfgJSON struct {
+	PublicKeyBag        string   `json:"public-key-bag"`
+	Endpoint            string   `json:"endpoint,omitempty"`
+	EndpointPort        *uint16  `json:"endpoint-port,omitempty"`
+	AllowedIPs          []string `json:"allowed-ips,omitempty"`
+	PersistentKeepalive *uint16  `json:"persistent-keepalive,omitempty"`
+	PresharedKey        string   `json:"preshared-key,omitempty"`
+	Peer                []struct {
+		PublicKey string `json:"public-key"`
+	} `json:"peer,omitempty"`
 }
 
 type wgPeerJSON struct {
@@ -984,7 +1001,7 @@ func (h *InterfacesHandler) ethFrameStats(r *http.Request, name string) []kvEntr
 		} `json:"infix-ethernet-interface:output"`
 	}
 
-	path := "/data/ietf-interfaces:interfaces/interface=" + url.PathEscape(name) +
+	path := "/data/ietf-interfaces:interfaces/interface=" + restconf.EscapeKey(name) +
 		"/ieee802-ethernet-interface:ethernet/infix-ethernet-interface:get-statistics"
 	if err := h.RC.CallRPC(r.Context(), path, nil, &reply); err != nil {
 		log.Printf("interface %s: get-statistics: %v", name, err)
@@ -1145,8 +1162,8 @@ func buildWifiStaEntry(s wifiStaJSON) wifiStaEntry {
 		TxPkts:  formatCount(int64(s.TxPackets)),
 		RxBytes: humanBytes(int64(s.RxBytes)),
 		TxBytes: humanBytes(int64(s.TxBytes)),
-		RxSpeed: fmt.Sprintf("%.1f Mbps", float64(s.RxSpeed)/10),
-		TxSpeed: fmt.Sprintf("%.1f Mbps", float64(s.TxSpeed)/10),
+		RxSpeed: wifiSpeed(s.RxSpeed),
+		TxSpeed: wifiSpeed(s.TxSpeed),
 	}
 	if s.SignalStrength != nil {
 		e.Signal = fmt.Sprintf("%d dBm", *s.SignalStrength)

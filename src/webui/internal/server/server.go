@@ -204,7 +204,7 @@ func New(
 	if err != nil {
 		return nil, err
 	}
-	yangFuncs := template.FuncMap{"stripPrefix": schema.StripModulePrefix}
+	yangFuncs := template.FuncMap{"stripPrefix": schema.StripModulePrefix, "sameIdentity": schema.SameIdentity}
 	yangFragTmpl, err := template.New("frag").Funcs(yangFuncs).ParseFS(templateFS,
 		"fragments/yang-tree-node.html",
 		"fragments/yang-node-detail.html",
@@ -332,6 +332,7 @@ func New(
 	mux.HandleFunc("POST /software/upload",      sys.SoftwareUpload)
 	mux.HandleFunc("POST /software/boot-order",  sys.SetBootOrder)
 	mux.HandleFunc("POST /reboot", sys.Reboot) // kept for software page "Reboot to activate"
+	mux.HandleFunc("GET /device-status", sys.DeviceStatus)
 	mux.HandleFunc("GET /config", sys.DownloadConfig)
 	mux.HandleFunc("GET /maintenance/logs",                    adminOnly(logs.Overview))
 	mux.HandleFunc("GET /maintenance/logs/{name}",             adminOnly(logs.Fragment))
@@ -439,6 +440,9 @@ func New(
 	mux.HandleFunc("POST /configure/interfaces/{name}/bridge/vlans",     cfgIf.AddVLAN)
 	mux.HandleFunc("POST /configure/interfaces/{name}/bridge/vlans/{vid}", cfgIf.SaveVLAN)
 	mux.HandleFunc("DELETE /configure/interfaces/{name}/bridge/vlans/{vid}", cfgIf.DeleteVLAN)
+	mux.HandleFunc("POST /configure/interfaces/{name}/wireguard",        cfgIf.SaveWireGuard)
+	mux.HandleFunc("POST /configure/interfaces/{name}/wireguard/peers",  cfgIf.AddWireGuardPeer)
+	mux.HandleFunc("DELETE /configure/interfaces/{name}/wireguard/peers/{bag}", cfgIf.DeleteWireGuardPeer)
 	mux.HandleFunc("POST /configure/interfaces/{name}/lag",              cfgIf.SaveLAG)
 	mux.HandleFunc("POST /configure/interfaces/{name}/lag/members",      cfgIf.SaveLAGMembers)
 	mux.HandleFunc("POST /configure/interfaces/{name}/lag-port",         cfgIf.SaveLagPort)

@@ -14,7 +14,6 @@ import (
 	"html/template"
 	"log"
 	"net/http"
-	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -32,7 +31,7 @@ const ifaceCandPath = candidatePath + ifaceRoot
 type bridgeCfgJSON struct {
 	IEEEGroupFwd []string             `json:"ieee-group-forward"`
 	VLANs        *vlanFilterCfgJSON   `json:"vlans"` // non-nil means 802.1Q mode
-	STP          bridgeSTPCfgJSON     `json:"stp"`
+	STP          *bridgeSTPCfgJSON    `json:"stp"`
 	Multicast    *bridgeMulticastJSON `json:"multicast"`
 }
 
@@ -107,6 +106,8 @@ type cfgIfaceRow struct {
 	IsLagPort       bool
 	IsVlan          bool
 	IsWifi          bool
+	IsWireGuard     bool
+	WGPublicKey     string // public half of the interface's private key, for its peers
 	WifiMode        string // "station", "access-point" or "mesh-point" once known
 	HasIP           bool   // can carry IP addresses
 	// ParentBridgeIs8021Q says whether the bridge this port is attached
@@ -225,6 +226,8 @@ type cfgIfacePageData struct {
 	// PSKKeys is the keystore symmetric-keys list for the WiFi security
 	// secret picker (mirrors WizardSymKeys without the cleartext).
 	PSKKeys []symKeyEntry
+	// WGBags names the truststore public key bags a WireGuard peer can use.
+	WGBags []string
 	Error   string
 }
 
@@ -265,6 +268,7 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 			"enabled":         schema.DescriptionOf(mgr, ifPath+"/enabled"),
 			"mac":             descOr(mgr, ifPath+"/infix-interfaces:custom-phys-address/static", "Override the interface's default physical (MAC) address with a static unicast value."),
 			"bridge-type":     descOr(mgr, ifPath+bPath+"/vlans", "Presence of bridge/vlans switches the bridge into IEEE 802.1Q VLAN-filtering mode. Pick this if downstream ports need PVID and tagged/untagged membership."),
+			"stp":             schema.DescriptionOf(mgr, ifPath+bPath+"/stp"),
 			"stp-force":       schema.DescriptionOf(mgr, ifPath+bPath+"/stp/force-protocol"),
 			"stp-hello":       schema.DescriptionOf(mgr, ifPath+bPath+"/stp/hello-time"),
 			"stp-fwd-delay":   schema.DescriptionOf(mgr, ifPath+bPath+"/stp/forward-delay"),
@@ -306,6 +310,12 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 			"wifi-country":       schema.DescriptionOf(mgr, hwWiFiCountryPath),
 			"wg-key":             descOr(mgr, ifPath+"/infix-interfaces:wireguard/private-key", "Reference to the WireGuard private key (X25519/Curve25519) stored in the keystore."),
 			"wg-port":            descOr(mgr, ifPath+"/infix-interfaces:wireguard/listen-port", "Local UDP port to listen on for incoming WireGuard traffic (default 51820)."),
+			"wg-bag":             schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:wireguard/peers/public-key-bag"),
+			"wg-endpoint":        schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:wireguard/peers/endpoint"),
+			"wg-endpoint-port":   schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:wireguard/peers/endpoint-port"),
+			"wg-allowed-ips":     schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:wireguard/peers/allowed-ips"),
+			"wg-keepalive":       schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:wireguard/peers/persistent-keepalive"),
+			"wg-psk":             schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:wireguard/peers/preshared-key"),
 			"wifi-radio":         descOr(mgr, ifPath+"/infix-interfaces:wifi/radio", "Parent WiFi radio (hardware component, class=wifi). Configure the radio's band, channel, and country code in Configure › Hardware first."),
 			"wifi-mode":          "Station (client) connects to an existing AP. Access Point creates a network that clients join. Mesh Point forms an 802.11s peer-to-peer link with other mesh points. One Station or Mesh Point per radio; multiple APs per radio supported. AP and Mesh Point cannot share a radio.",
 			"wifi-mesh-id":       descOr(mgr, ifPath+"/infix-interfaces:wifi/mesh-point/mesh-id", "Mesh network identifier (1–32 characters). All mesh points that should form one mesh must use the same mesh ID."),
@@ -450,6 +460,14 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 		}()
 	}
 	go func() { defer wg.Done(); operErr = h.RC.Get(ctx, "/data/ietf-interfaces:interfaces", &operWrap) }()
+	var bags truststoreBagsWrapper
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		if err := h.RC.Get(ctx, truststoreBagsPath, &bags); err != nil && !restconf.IsNotFound(err) && !restconf.IsDataMissing(err) {
+			log.Printf("configure interfaces: truststore fetch: %v", err)
+		}
+	}()
 	go func() {
 		defer wg.Done()
 		// Candidate first, /data/ on 404 — so uncommitted keystore
@@ -526,9 +544,20 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 	data.WizardCountryApplied = hw.wifiCountryCode()
 
 	data.Interfaces = h.buildRows(ifaces, operWrap.Interfaces.Interface, profiles)
+	for _, b := range bags.Truststore.PublicKeyBags.PublicKeyBag {
+		data.WGBags = append(data.WGBags, b.Name)
+	}
+	sort.Strings(data.WGBags)
+	pub := make(map[string]string)
+	for _, k := range ks.Keystore.AsymmetricKeys.AsymmetricKey {
+		pub[k.Name] = k.PublicKey
+	}
 	// Copy page-level descriptions + DHCP option enums onto each row so the
 	// IPv4/IPv6 blocks render standalone (see cfgIfaceRow.Desc).
 	for i := range data.Interfaces {
+		if row := &data.Interfaces[i]; row.WireGuard != nil {
+			row.WGPublicKey = pub[row.WireGuard.PrivateKey]
+		}
 		data.Interfaces[i].Desc = data.Desc
 		data.Interfaces[i].DHCPv4Options = data.DHCPv4Options
 		data.Interfaces[i].DHCPv6Options = data.DHCPv6Options
@@ -614,6 +643,11 @@ func (h *ConfigureInterfacesHandler) CreateInterface(w http.ResponseWriter, r *h
 		"name":    name,
 		"type":    ifType,
 		"enabled": true,
+	}
+
+	if typeSlug(ifType) == "loopback" {
+		renderSaveError(w, fmt.Errorf("a loopback interface cannot be added, use a dummy interface instead"))
+		return
 	}
 
 	switch typeSlug(ifType) {
@@ -888,7 +922,7 @@ func (h *ConfigureInterfacesHandler) WizardCreateSymKey(w http.ResponseWriter, r
 			"cleartext-symmetric-key": base64.StdEncoding.EncodeToString([]byte(value)),
 		}},
 	}
-	path := keystoreCandPath + "/symmetric-keys/symmetric-key=" + url.PathEscape(name)
+	path := keystoreCandPath + "/symmetric-keys/symmetric-key=" + restconf.EscapeKey(name)
 	if err := h.RC.Put(r.Context(), path, body); err != nil {
 		log.Printf("wizard create sym key %q: %v", name, err)
 		renderSaveError(w, err)
@@ -996,7 +1030,7 @@ func (h *ConfigureInterfacesHandler) putWGKey(ctx context.Context, name string, 
 		"public-key":            base64.StdEncoding.EncodeToString(priv.PublicKey().Bytes()),
 	}
 	body := map[string]any{"ietf-keystore:asymmetric-key": []map[string]any{keyBody}}
-	path := keystoreCandPath + "/asymmetric-keys/asymmetric-key=" + url.PathEscape(name)
+	path := keystoreCandPath + "/asymmetric-keys/asymmetric-key=" + restconf.EscapeKey(name)
 	return h.RC.Put(ctx, path, body)
 }
 
@@ -1124,7 +1158,7 @@ func (h *ConfigureInterfacesHandler) WizardCreateRadio(w http.ResponseWriter, r 
 		"infix-hardware:wifi-radio": radio,
 	}
 	body := map[string]any{"ietf-hardware:component": []map[string]any{comp}}
-	path := candidatePath + "/ietf-hardware:hardware/component=" + url.PathEscape(name)
+	path := candidatePath + "/ietf-hardware:hardware/component=" + restconf.EscapeKey(name)
 	if err := h.RC.Put(r.Context(), path, body); err != nil {
 		log.Printf("wizard create radio %q: %v", name, err)
 		renderSaveError(w, err)
@@ -1249,14 +1283,16 @@ func (h *ConfigureInterfacesHandler) SaveGeneral(w http.ResponseWriter, r *http.
 	enabled := r.FormValue("enabled") != "false"
 	// A list element is merged as a single-element array, not a bare
 	// object, which fails YANG validation (LY_EVALID).
-	body := map[string]any{
-		"ietf-interfaces:interface": []map[string]any{{
-			"name":        name,
-			"enabled":     enabled,
-			"description": strings.TrimSpace(r.FormValue("description")),
-		}},
+	entry := map[string]any{"name": name, "enabled": enabled}
+	desc := strings.TrimSpace(r.FormValue("description"))
+	if desc != "" {
+		entry["description"] = desc
 	}
+	body := map[string]any{"ietf-interfaces:interface": []map[string]any{entry}}
 	p := restconf.NewYangPatch(candidatePath).Merge(ifaceTarget(name), body)
+	if desc == "" {
+		p.Remove(ifaceTarget(name) + "/description")
+	}
 
 	macTarget := ifaceTarget(name) + "/infix-interfaces:custom-phys-address"
 	if mac := strings.TrimSpace(r.FormValue("mac")); mac != "" {
@@ -1272,7 +1308,7 @@ func (h *ConfigureInterfacesHandler) SaveGeneral(w http.ResponseWriter, r *http.
 		return
 	}
 
-	renderSaved(w, "Saved")
+	renderSaved(w, "Staged")
 }
 
 // AddIPv4 adds an IPv4 address to an interface.
@@ -1369,7 +1405,7 @@ func (h *ConfigureInterfacesHandler) SaveEthernet(w http.ResponseWriter, r *http
 		return
 	}
 
-	renderSaved(w, "Ethernet saved")
+	renderSaved(w, "Ethernet staged")
 }
 
 // ResetEthernetAdvertised clears the advertised-pmd-types leaf-list while
@@ -1433,7 +1469,7 @@ func (h *ConfigureInterfacesHandler) SaveBridgePort(w http.ResponseWriter, r *ht
 		renderSaveError(w, err)
 		return
 	}
-	renderSavedRedirect(w, "Bridge port saved", "/configure/interfaces")
+	renderSavedRedirect(w, "Bridge port staged", "/configure/interfaces")
 }
 
 // buildBridgePortBody assembles the bridge-port augment from form
@@ -1587,7 +1623,7 @@ func (h *ConfigureInterfacesHandler) SaveBridge(w http.ResponseWriter, r *http.R
 	}
 
 	// The VLAN editor lists the bridge ports, so the page is rendered again
-	renderSavedRedirect(w, "Bridge saved", "/configure/interfaces")
+	renderSavedRedirect(w, "Bridge staged", "/configure/interfaces")
 }
 
 // AddVLAN creates a new VLAN on an ieee8021q bridge.
@@ -1654,7 +1690,7 @@ func (h *ConfigureInterfacesHandler) SaveVLAN(w http.ResponseWriter, r *http.Req
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "VLAN saved")
+	renderSaved(w, "VLAN staged")
 }
 
 // DeleteVLAN removes a VLAN from an ieee8021q bridge.
@@ -1692,12 +1728,11 @@ func (h *ConfigureInterfacesHandler) SaveLagPort(w http.ResponseWriter, r *http.
 		renderSaveError(w, err)
 		return
 	}
-	renderSavedRedirect(w, "LAG port saved", "/configure/interfaces")
+	renderSavedRedirect(w, "LAG port staged", "/configure/interfaces")
 }
 
-// SaveBridgeSTP PATCHes the bridge STP container. Split out from
-// SaveBridge so the STP fold-out can carry its own Save button (the
-// matching pattern the bridge-type radios stay outside).
+// SaveBridgeSTP turns STP on with the form's settings, or off.  The stp
+// container is a presence container, its existence is what enables STP.
 // POST /configure/interfaces/{name}/bridge/stp
 func (h *ConfigureInterfacesHandler) SaveBridgeSTP(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
@@ -1705,34 +1740,43 @@ func (h *ConfigureInterfacesHandler) SaveBridgeSTP(w http.ResponseWriter, r *htt
 		return
 	}
 	name := r.PathValue("name")
-	stp := map[string]any{}
-	if v := r.FormValue("stp-force-protocol"); v != "" {
-		stp["force-protocol"] = v
-	}
-	for _, pair := range []struct{ form, yang string }{
-		{"stp-hello-time", "hello-time"},
-		{"stp-forward-delay", "forward-delay"},
-		{"stp-max-age", "max-age"},
-		{"stp-transmit-hold-count", "transmit-hold-count"},
-		{"stp-max-hops", "max-hops"},
-	} {
-		if v, err := strconv.Atoi(r.FormValue(pair.form)); err == nil {
-			stp[pair.yang] = v
+	target := ifaceTarget(name) + "/infix-interfaces:bridge"
+	p := restconf.NewYangPatch(candidatePath)
+	msg := "STP disabled"
+	if r.FormValue("stp-enabled") == "on" {
+		stp := map[string]any{}
+		if v := r.FormValue("stp-force-protocol"); v != "" {
+			stp["force-protocol"] = v
 		}
+		for _, pair := range []struct{ form, yang string }{
+			{"stp-hello-time", "hello-time"},
+			{"stp-forward-delay", "forward-delay"},
+			{"stp-max-age", "max-age"},
+			{"stp-transmit-hold-count", "transmit-hold-count"},
+			{"stp-max-hops", "max-hops"},
+		} {
+			if v, err := strconv.Atoi(r.FormValue(pair.form)); err == nil {
+				stp[pair.yang] = v
+			}
+		}
+		p.Merge(target, map[string]any{"infix-interfaces:bridge": map[string]any{"stp": stp}})
+		msg = "STP staged"
+	} else {
+		p.Remove(target + "/stp")
 	}
-	body := map[string]any{"infix-interfaces:stp": stp}
-	path := ifacePath(name) + "/infix-interfaces:bridge/stp"
-	if err := h.RC.Patch(r.Context(), path, body); err != nil {
+	if err := h.RC.YangPatch(r.Context(), p); err != nil {
 		log.Printf("configure interfaces %s bridge stp: %v", name, err)
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "STP saved")
+	renderSaved(w, msg)
 }
 
-// SaveBridgeMulticast PATCHes the bridge multicast snooping container.
-// Snooping toggle + querier mode are first-class fields; query-interval
-// is the one advanced timing knob exposed for now.
+// SaveBridgeMulticast stages the multicast snooping settings of an 802.1D
+// bridge.  The multicast container is a presence container in the 802.1D
+// case of the bridge type choice, so it is merged from the bridge, and an
+// 802.1Q bridge is refused: merging it there would switch the bridge type
+// and drop its VLANs.
 // POST /configure/interfaces/{name}/bridge/multicast
 func (h *ConfigureInterfacesHandler) SaveBridgeMulticast(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
@@ -1740,6 +1784,16 @@ func (h *ConfigureInterfacesHandler) SaveBridgeMulticast(w http.ResponseWriter, 
 		return
 	}
 	name := r.PathValue("name")
+	var vlans map[string]any
+	err := h.RC.Get(r.Context(), ifacePath(name)+"/infix-interfaces:bridge/vlans", &vlans)
+	if err == nil {
+		renderSaveError(w, fmt.Errorf("%s is an 802.1Q bridge, multicast snooping is set per VLAN", name))
+		return
+	}
+	if !restconf.IsNotFound(err) {
+		renderSaveError(w, err)
+		return
+	}
 	mc := map[string]any{
 		"snooping": r.FormValue("snooping") == "on",
 	}
@@ -1749,14 +1803,15 @@ func (h *ConfigureInterfacesHandler) SaveBridgeMulticast(w http.ResponseWriter, 
 	if v, err := strconv.Atoi(r.FormValue("query-interval")); err == nil && v > 0 {
 		mc["query-interval"] = v
 	}
-	body := map[string]any{"infix-interfaces:multicast": mc}
-	path := ifacePath(name) + "/infix-interfaces:bridge/multicast"
-	if err := h.RC.Patch(r.Context(), path, body); err != nil {
+	p := restconf.NewYangPatch(candidatePath)
+	p.Merge(ifaceTarget(name)+"/infix-interfaces:bridge",
+		map[string]any{"infix-interfaces:bridge": map[string]any{"multicast": mc}})
+	if err := h.RC.YangPatch(r.Context(), p); err != nil {
 		log.Printf("configure interfaces %s bridge multicast: %v", name, err)
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "Multicast saved")
+	renderSaved(w, "Multicast staged")
 }
 
 // SaveWifi replaces the interface's wifi container whole (radio plus the
@@ -1850,7 +1905,7 @@ func (h *ConfigureInterfacesHandler) SaveWifi(w http.ResponseWriter, r *http.Req
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "WiFi saved")
+	renderSaved(w, "WiFi staged")
 }
 
 // wifiMeshPointFromForm builds the mesh-point container from the wizard
@@ -1953,23 +2008,31 @@ func (h *ConfigureInterfacesHandler) SaveLAG(w http.ResponseWriter, r *http.Requ
 	if hash := r.FormValue("hash"); hash != "" {
 		lag["hash"] = hash
 	}
+	target := ifaceTarget(name) + "/infix-interfaces:lag"
+	p := restconf.NewYangPatch(candidatePath)
 	if r.FormValue("mode") == "lacp" {
-		lacp := map[string]any{
-			"mode": r.FormValue("lacp-mode"),
-			"rate": r.FormValue("lacp-rate"),
+		lacp := map[string]any{}
+		if v := r.FormValue("lacp-mode"); v != "" {
+			lacp["mode"] = v
+		}
+		if v := r.FormValue("lacp-rate"); v != "" {
+			lacp["rate"] = v
 		}
 		if v, err := strconv.Atoi(r.FormValue("lacp-system-priority")); err == nil {
 			lacp["system-priority"] = v
 		}
 		lag["lacp"] = lacp
 	}
-	body := map[string]any{"infix-interfaces:lag": lag}
-	if err := h.RC.Patch(r.Context(), ifacePath(name)+"/infix-interfaces:lag", body); err != nil {
+	p.Merge(target, map[string]any{"infix-interfaces:lag": lag})
+	if r.FormValue("mode") == "lacp" && r.FormValue("lacp-mode") == "" {
+		p.Remove(target + "/lacp/mode")
+	}
+	if err := h.RC.YangPatch(r.Context(), p); err != nil {
 		log.Printf("configure interfaces %s lag: %v", name, err)
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "LAG saved")
+	renderSaved(w, "LAG staged")
 }
 
 // SaveLAGMembers performs a diff-and-write to set the LAG's member ports.
@@ -1982,7 +2045,7 @@ func (h *ConfigureInterfacesHandler) SaveLAGMembers(w http.ResponseWriter, r *ht
 	h.saveMembersDiff(w, r, r.PathValue("name"), "lag",
 		func(iface ifaceJSON, master string) bool {
 			return iface.LagPort != nil && iface.LagPort.LAG == master
-		}, "LAG members saved")
+		}, "LAG members staged")
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -1994,7 +2057,7 @@ func ifacePath(name string) string {
 // ifaceTarget is the interface's path relative to the datastore, the form
 // a YangPatch edit on the candidate takes.
 func ifaceTarget(name string) string {
-	return ifaceRoot + "/interface=" + url.PathEscape(name)
+	return ifaceRoot + "/interface=" + restconf.EscapeKey(name)
 }
 
 // indexWifiRadios picks WiFi radio components out of the hardware
@@ -2169,6 +2232,7 @@ func (h *ConfigureInterfacesHandler) buildRows(ifaces []ifaceJSON, oper []ifaceJ
 			IsLagPort:    iface.LagPort != nil,
 			IsVlan:       slug == "vlan",
 			IsWifi:       slug == "wifi",
+			IsWireGuard:  slug == "wireguard",
 		}
 		if iface.WiFi != nil {
 			switch {
@@ -2317,9 +2381,18 @@ func portCandidatesFor(masterName string, ifaces []ifaceJSON, memberOf map[strin
 			continue
 		}
 		m := memberOf[iface.Name]
-		if m.master == "" || m.master == masterName {
+		if m.master == masterName && masterName != "" {
 			out = append(out, iface.Name)
+			continue
 		}
+		if m.master != "" {
+			continue
+		}
+		// A station is a port only with 4-address mode
+		if w := iface.WiFi; w != nil && w.Station != nil && !w.Station.WDS {
+			continue
+		}
+		out = append(out, iface.Name)
 	}
 	sort.Strings(out)
 	return out
@@ -2433,10 +2506,10 @@ func (h *ConfigureInterfacesHandler) saveIPSettings(w http.ResponseWriter, r *ht
 	// without collapsing the page.  fragName empty → fall back to a toast
 	// (e.g. families whose block fragment isn't wired up yet).
 	if fragName != "" {
-		h.renderIPBlock(w, r, name, family, fragName, family+" settings saved")
+		h.renderIPBlock(w, r, name, family, fragName, family+" settings staged")
 		return
 	}
-	renderSaved(w, family+" settings saved")
+	renderSaved(w, family+" settings staged")
 }
 
 // renderIPBlock re-renders one interface's IPv4/IPv6 block fragment from the
@@ -2512,7 +2585,7 @@ func (h *ConfigureInterfacesHandler) SaveIPv4DHCPSettings(w http.ResponseWriter,
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "DHCP settings saved")
+	renderSaved(w, "DHCP settings staged")
 }
 
 func (h *ConfigureInterfacesHandler) addDHCPOption(w http.ResponseWriter, r *http.Request, ipPath, bodyKey string) {
@@ -2530,7 +2603,7 @@ func (h *ConfigureInterfacesHandler) addDHCPOption(w http.ResponseWriter, r *htt
 	if v := strings.TrimSpace(r.FormValue("value")); v != "" {
 		entry["value"] = v
 	}
-	path := ifacePath(name) + "/" + ipPath + "/option=" + url.PathEscape(id)
+	path := ifacePath(name) + "/" + ipPath + "/option=" + restconf.EscapeKey(id)
 	if err := h.RC.Put(r.Context(), path, map[string]any{bodyKey: []map[string]any{entry}}); err != nil {
 		log.Printf("configure interfaces dhcp option add %q/%q: %v", name, id, err)
 		renderSaveError(w, err)
@@ -2542,7 +2615,7 @@ func (h *ConfigureInterfacesHandler) addDHCPOption(w http.ResponseWriter, r *htt
 func (h *ConfigureInterfacesHandler) deleteDHCPOption(w http.ResponseWriter, r *http.Request, ipPath string) {
 	name := r.PathValue("name")
 	id := r.PathValue("id")
-	path := ifacePath(name) + "/" + ipPath + "/option=" + url.PathEscape(id)
+	path := ifacePath(name) + "/" + ipPath + "/option=" + restconf.EscapeKey(id)
 	if err := h.RC.Delete(r.Context(), path); err != nil {
 		log.Printf("configure interfaces dhcp option delete %q/%q: %v", name, id, err)
 		renderSaveError(w, err)
@@ -2583,7 +2656,7 @@ func (h *ConfigureInterfacesHandler) SaveIPv6DHCPSettings(w http.ResponseWriter,
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "DHCPv6 settings saved")
+	renderSaved(w, "DHCPv6 settings staged")
 }
 
 func (h *ConfigureInterfacesHandler) AddIPv6DHCPOption(w http.ResponseWriter, r *http.Request) {
@@ -2622,10 +2695,8 @@ func typeOrder(slug string) int {
 		return 2
 	case "vlan":
 		return 3
-	case "loopback":
-		return 4
 	default:
-		return 5
+		return 4
 	}
 }
 
@@ -2725,6 +2796,9 @@ func buildIfaceTypeList(mgr *schema.Manager) []ifaceTypeOption {
 	names := mgr.IdentitiesOf("infix-interface-type")
 	opts := make([]ifaceTypeOption, 0, len(names))
 	for _, name := range names {
+		if name == "loopback" {
+			continue // the kernel has exactly one, it cannot be created
+		}
 		opts = append(opts, ifaceTypeOption{
 			Slug:  name,
 			Value: ifTypePrefix + name,
@@ -2753,7 +2827,6 @@ func buildWizardNames(taken map[string]bool) map[string]string {
 		"lag":       nextFreeName("lag", taken),
 		"vlan":      nextFreeName("vlan", taken),
 		"dummy":     nextFreeName("dummy", taken),
-		"loopback":  nextFreeName("lo", taken),
 		"veth":      vethA,
 		"veth-peer": vethB,
 		"wireguard": nextFreeName("wg", taken),

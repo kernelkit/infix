@@ -59,6 +59,8 @@
     }
 
     function show() {
+      // The reboot page waits for the device itself.
+      if (document.querySelector('.reboot-overlay')) return;
       banner.hidden = false;
       if (tickerId !== null) return;
       firstFailureMs = Date.now();
@@ -133,27 +135,41 @@
     overlay.dataset.init = 'true';
 
     var status = overlay.querySelector('#reboot-status');
+    if (!status) return;
 
-    // Hard cap: redirect home after 60 s regardless of poll outcome.
-    setTimeout(function () { window.location.replace('/'); }, 60000);
-
-    // Wait 4 s for the device to shut down, then start polling for it to come back.
-    // This avoids the race where a fast reboot never shows as "down" on the 1 s poll.
-    setTimeout(function () {
-      if (status) status.textContent = 'Waiting for device to come back\u2026';
-      function poll() {
-        fetch('/device-status').then(function (r) {
-          if (r.ok) {
-            window.location.replace('/');
-          } else {
-            setTimeout(poll, 2000);
-          }
-        }).catch(function () {
-          setTimeout(poll, 2000);
-        });
+    // Leave only once the device has gone down and answers again, a poll
+    // that still reaches it before it shuts down proves nothing.
+    var started = Date.now();
+    var down = false;
+    function retry() {
+      if (down && Date.now() - started > 60000) {
+        status.textContent = 'The device has not come back yet, still waiting\u2026';
       }
-      poll();
-    }, 8000);
+      setTimeout(poll, 2000);
+    }
+    function poll() {
+      // A device that vanished mid-request may never answer or reset it.
+      var ctl = new AbortController();
+      var t = setTimeout(function () { ctl.abort(); }, 4000);
+      fetch('/device-status', { cache: 'no-store', signal: ctl.signal }).then(function (r) {
+        clearTimeout(t);
+        if (!r.ok) {
+          down = true;
+          status.textContent = 'Waiting for device to come back\u2026';
+          retry();
+        } else if (down) {
+          window.location.replace('/');
+        } else {
+          retry();
+        }
+      }).catch(function () {
+        clearTimeout(t);
+        down = true;
+        status.textContent = 'Waiting for device to come back\u2026';
+        retry();
+      });
+    }
+    poll();
   }
 
   function initDynamicUI(root) {
@@ -445,6 +461,22 @@
     if (!cb || cb.dataset.init) return;
     cb.dataset.init = 'true';
     cb.addEventListener('change', function () { window.scRestoreCheckbox(cb); });
+
+    var file = cb.form && cb.form.querySelector('input[type=file][name=config]');
+    if (!file) return;
+    file.addEventListener('change', function () {
+      file.setCustomValidity('');
+      var f = file.files[0];
+      if (!f) return;
+      f.text().then(function (text) {
+        try {
+          JSON.parse(text);
+        } catch (e) {
+          file.setCustomValidity(f.name + ' is not a JSON configuration file.');
+          file.reportValidity();
+        }
+      });
+    });
   }
 
   // ─── Software: boot order drag-and-drop ──────────────────────────────────
@@ -1734,10 +1766,11 @@ function markActiveOpt(cls, attr, value) {
     menu.addEventListener('pointerenter', function(e) { if (e.pointerType === 'mouse') setExpanded(true); });
     menu.addEventListener('pointerleave', function(e) { if (e.pointerType === 'mouse') setExpanded(false); });
 
-    // Click/tap: toggle (primary interaction on touch devices)
+    // Click/tap: toggle (primary interaction on touch devices), a mouse
+    // has already opened it by hovering
     btn.addEventListener('click', function(e) {
       e.stopPropagation();
-      setExpanded(btn.getAttribute('aria-expanded') !== 'true');
+      setExpanded(e.pointerType === 'mouse' || btn.getAttribute('aria-expanded') !== 'true');
     });
 
     // Close when clicking outside (touch: tap outside), or on a choice
@@ -2422,9 +2455,12 @@ function renderCfgLog() {
 // what running-config holds that startup-config does not, one tab each.  A
 // tab exists only while its diff does.  With changes the pane is open unless
 // the user hid it (localStorage); without, it stays away until asked for.
-// The activity log shares the pane, and takes it over while asked for.
+// Where it covers the content instead of sitting beside it, it opens only
+// when asked for.  The activity log shares the pane, and takes it over
+// while asked for.
 (function() {
   var LS_KEY = 'changes-pane';
+  var overlay = window.matchMedia('(max-width: 1280px)');
   var SS_KEY = 'changes-has';
   var has = false;      // a diff exists
   var asked = false;    // opened by hand while there were no changes
@@ -2437,7 +2473,7 @@ function renderCfgLog() {
   }
 
   function applyOpen() {
-    var open = log || (has ? wantOpen() : asked);
+    var open = log || asked || (has && !overlay.matches && wantOpen());
     document.body.classList.toggle('changes-open', open);
     document.body.classList.toggle('changes-log', log);
     var list = document.getElementById('cfg-log-panel');
@@ -2499,6 +2535,11 @@ function renderCfgLog() {
     if (e.target && e.target.id === 'changes-body') sync();
   });
 
+  overlay.addEventListener('change', function() {
+    asked = false;
+    applyOpen();
+  });
+
   document.addEventListener('click', function(e) {
     var btn = e.target.closest('.changes-tab');
     if (btn) {
@@ -2516,17 +2557,20 @@ function renderCfgLog() {
     if (!hide && !e.target.closest('#changes-toggle')) return;
     var open = !hide && (log || !document.body.classList.contains('changes-open'));
     log = false;
-    if (has) {
+    if (has && !overlay.matches) {
       try { localStorage.setItem(LS_KEY, open ? 'open' : 'closed'); } catch (err) {}
     }
     asked = open;
     applyOpen();
   });
 
-  // Any write may have changed a datastore: fetch the diffs again.
+  // Any write may have changed a datastore: fetch the diffs again.  A
+  // response that redirects with HX-Location never gets "successful" set,
+  // so go by the status.
   document.addEventListener('htmx:afterRequest', function(e) {
     var d = e.detail;
-    if (!d || !d.successful || !d.requestConfig || !d.pathInfo) return;
+    if (!d || !d.xhr || !d.requestConfig || !d.pathInfo) return;
+    if (d.xhr.status < 200 || d.xhr.status >= 300) return;
     if ((d.requestConfig.verb || '').toLowerCase() === 'get') return;
     var path = d.pathInfo.requestPath || '';
     if (path === '/logout' || path.indexOf('/session') === 0) return;
@@ -2562,7 +2606,9 @@ function renderCfgLog() {
   //   3. [data-cfg-status-for="<form-id>"] anywhere on the page — used when the
   //      Save button is bound to the form via the HTML5 `form` attribute and
   //      lives outside the form element
-  //   4. .cfg-save-status inside the enclosing .info-card (shared feedback slot)
+  //   4. .cfg-save-status inside the enclosing .info-card (shared feedback slot),
+  //      when it shows
+  //   5. a new one at the end of the form
   function findSaveStatusSpan(e) {
     var box = e.target && e.target.closest('.ks-create-form');
     if (box) {
@@ -2579,32 +2625,41 @@ function renderCfgLog() {
       }
     }
     var card = e.target && e.target.closest('.info-card');
-    return card ? card.querySelector('.cfg-save-status') : null;
+    var shared = card ? card.querySelector('.cfg-save-status') : null;
+    if (shared && shared.offsetParent !== null) return shared;
+    if (!form) return null;
+    var span = document.createElement('span');
+    span.className = 'cfg-save-status';
+    form.appendChild(span);
+    return span;
   }
 
   // cfgError: show error message in the .cfg-save-status span of the submitting form.
   // Falls back to the enclosing .info-card when the form itself has no status
   // span — useful when multiple forms in one card share a single feedback slot
-  // (e.g. Date & Time's Set-now and Save-timezone forms).
+  // (e.g. Date & Time's Set-now and Save-timezone forms).  A control outside
+  // any form, such as a row's delete button, gets an alert instead.
   document.addEventListener('cfgError', function(e) {
     var msg = e.detail && e.detail.value ? e.detail.value : 'Save failed';
     var span = findSaveStatusSpan(e);
-    if (span) {
-      span.textContent = '✗ ' + msg;
-      span.classList.add('error');
-      cfgLog('error', msg);
-      // Keep error visible until dismissed (click) or 30 s timeout.
-      var tid = setTimeout(function() {
-        span.textContent = '';
-        span.classList.remove('error');
-      }, 30000);
-      span.addEventListener('click', function once() {
-        clearTimeout(tid);
-        span.textContent = '';
-        span.classList.remove('error');
-        span.removeEventListener('click', once);
-      });
+    cfgLog('error', msg);
+    if (!span) {
+      openModal(msg, null, { alert: true });
+      return;
     }
+    span.textContent = '✗ ' + msg;
+    span.classList.add('error');
+    // Keep error visible until dismissed (click) or 30 s timeout.
+    var tid = setTimeout(function() {
+      span.textContent = '';
+      span.classList.remove('error');
+    }, 30000);
+    span.addEventListener('click', function once() {
+      clearTimeout(tid);
+      span.textContent = '';
+      span.classList.remove('error');
+      span.removeEventListener('click', once);
+    });
   });
 
   // Show "Saved ✓" feedback when a card Save succeeds.
@@ -2661,7 +2716,7 @@ function renderCfgLog() {
   });
 
   document.addEventListener('cfgSaved', function(e) {
-    var msg = e.detail && e.detail.value ? e.detail.value : 'Saved';
+    var msg = e.detail && e.detail.value ? e.detail.value : 'Staged';
     cfgLog('ok', msg);
     function showSaved(span) {
       if (!span) return;
@@ -2673,6 +2728,30 @@ function renderCfgLog() {
       }, 3000);
     }
     showSaved(findSaveStatusSpan(e));
+
+    // A save that also sends HX-Location re-renders #content, which wipes
+    // the notice; put it back on the same form once the new page settles.
+    var src = e.target && e.target.closest && e.target.closest('form');
+    var attr = src && ['hx-post', 'hx-put', 'hx-patch', 'hx-delete'].filter(function(a) {
+      return src.hasAttribute(a);
+    })[0];
+    if (attr) {
+      var sel = 'form[' + attr + '="' + CSS.escape(src.getAttribute(attr)) + '"]';
+      var idx = Array.prototype.indexOf.call(document.querySelectorAll(sel), src);
+      var armed = Date.now();
+      var onSettle = function(ev) {
+        if (Date.now() - armed > 5000) {
+          document.removeEventListener('htmx:afterSettle', onSettle);
+          return;
+        }
+        if (!ev.detail || !ev.detail.target || ev.detail.target.id !== 'content') return;
+        document.removeEventListener('htmx:afterSettle', onSettle);
+        var form = document.querySelectorAll(sel)[idx];
+        if (!form || !document.contains(form)) return;
+        showSaved(findSaveStatusSpan({ target: form }));
+      };
+      document.addEventListener('htmx:afterSettle', onSettle);
+    }
 
     // Re-render the whole current tree page from the (now fresh) candidate.
     // The save handlers only WRITE — they don't echo back what confd
@@ -2845,6 +2924,7 @@ function renderCfgLog() {
     var sel = window.getSelection && window.getSelection();
     if (sel && sel.toString()) return true;
     if (document.querySelector('dialog[open]')) return true;
+    if (document.querySelector('#content .htmx-request')) return true;
     if (document.body.classList.contains('sidebar-open')) return true;
     var menuBtn = document.getElementById('user-menu-btn');
     if (menuBtn && menuBtn.getAttribute('aria-expanded') === 'true') return true;
@@ -2864,6 +2944,14 @@ function renderCfgLog() {
       htmx.trigger(document.body, 'refreshed');
       done();
     }, done);
+  }
+
+  // The refresh leaves an element with data-refresh-keep as it is, e.g. the
+  // result of a scan the user started.
+  if (window.Idiomorph) {
+    Idiomorph.defaults.callbacks.beforeNodeMorphed = function(oldNode) {
+      return !(oldNode.nodeType === 1 && oldNode.hasAttribute('data-refresh-keep'));
+    };
   }
 
   // Toggles the user opened or closed, e.g. a bridge or an mDNS host,
@@ -3501,7 +3589,7 @@ function renderCfgLog() {
         if (r.ok) {
           confirmed = names;
           setStatus('✓ Script order saved', true);
-          document.dispatchEvent(new CustomEvent('cfgSaved', { detail: { value: 'Script order saved' } }));
+          document.dispatchEvent(new CustomEvent('cfgSaved', { detail: { value: 'Script order staged' } }));
           return;
         }
         return r.text().then(function (t) {

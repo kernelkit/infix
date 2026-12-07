@@ -571,7 +571,13 @@ func (h *DashboardHandler) CheckUpdate(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 
 	var data dashboardData
-	if err := h.RC.CallRPC(ctx, "/operations/infix-system:check-update", nil, nil); err != nil {
+	var out struct {
+		Result swUpdateState `json:"infix-system:output"`
+	}
+	checked := false
+	if err := h.RC.CallRPC(ctx, "/operations/infix-system:check-update", nil, &out); err == nil {
+		checked = true
+	} else {
 		log.Printf("check-update: %v", err)
 		data.UpdateError = "Update check failed"
 		var re *restconf.Error
@@ -590,8 +596,19 @@ func (h *DashboardHandler) CheckUpdate(w http.ResponseWriter, r *http.Request) {
 	if err := h.RC.Get(ctx, "/ds/ietf-datastores:running/ietf-system:system", &sysConf); err != nil {
 		log.Printf("check-update: system config: %v", err)
 	}
-	u := newUpdateEntry(sysConf.System.Software, sysConf.System.Schedules.Schedule,
-		state.SystemState.Software.Update)
+	// The check answers with what it found, which the device's state
+	// may not show yet
+	upd := state.SystemState.Software.Update
+	if checked {
+		upd.Latest = out.Result.Latest
+		upd.Available = out.Result.Available
+		upd.ReleaseURL = out.Result.ReleaseURL
+		upd.BundleURL = out.Result.BundleURL
+		if upd.LastCheck == "" {
+			upd.LastCheck = time.Now().Format(time.RFC3339)
+		}
+	}
+	u := newUpdateEntry(sysConf.System.Software, sysConf.System.Schedules.Schedule, upd)
 	data.Update = &u
 
 	// A release found now also belongs in the banner, which only a full

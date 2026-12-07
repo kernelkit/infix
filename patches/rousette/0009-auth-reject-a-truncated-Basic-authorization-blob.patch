@@ -1,7 +1,7 @@
 From 8d1f79967a43512d7ac236294c9ca2ecfcb568c4 Mon Sep 17 00:00:00 2001
 From: Mattias Walström <lazzer@gmail.com>
 Date: Tue, 24 Nov 2026 10:07:14 +0100
-Subject: [PATCH 09/11] auth: reject a truncated Basic authorization blob
+Subject: [PATCH 09/12] auth: reject a truncated Basic authorization blob
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit

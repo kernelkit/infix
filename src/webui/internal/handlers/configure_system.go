@@ -7,7 +7,6 @@ import (
 	"html/template"
 	"log"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -208,14 +207,7 @@ func (h *ConfigureSystemHandler) Overview(w http.ResponseWriter, r *http.Request
 	if mgr != nil {
 		const sys = "/ietf-system:system"
 		data.TextEditorOptions = schema.OptionsFor(mgr, sys+"/infix-system:text-editor")
-		if data.TextEditor == "" {
-			for _, opt := range data.TextEditorOptions {
-				if opt.IsDefault {
-					data.TextEditor = opt.Value
-					break
-				}
-			}
-		}
+		data.TextEditor = schema.Selected(data.TextEditorOptions, data.TextEditor)
 		data.Desc = map[string]string{
 			"hostname":    schema.DescriptionOf(mgr, sys+"/hostname"),
 			"contact":     schema.DescriptionOf(mgr, sys+"/contact"),
@@ -309,7 +301,7 @@ func (h *ConfigureSystemHandler) SaveIdentity(w http.ResponseWriter, r *http.Req
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "Identity saved")
+	renderSaved(w, "Identity staged")
 }
 
 // SaveClock patches the timezone to the candidate datastore.
@@ -330,7 +322,7 @@ func (h *ConfigureSystemHandler) SaveClock(w http.ResponseWriter, r *http.Reques
 			renderSaveError(w, err)
 			return
 		}
-		renderSaved(w, "Timezone saved")
+		renderSaved(w, "Timezone staged")
 		return
 	}
 
@@ -346,7 +338,7 @@ func (h *ConfigureSystemHandler) SaveClock(w http.ResponseWriter, r *http.Reques
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "Timezone saved")
+	renderSaved(w, "Timezone staged")
 }
 
 // SaveNTP replaces the NTP server list in the candidate datastore.
@@ -354,7 +346,7 @@ func (h *ConfigureSystemHandler) SaveClock(w http.ResponseWriter, r *http.Reques
 const ntpCandPath = candidatePath + "/ietf-system:system/ietf-system:ntp"
 
 func ntpServerCandPath(name string) string {
-	return ntpCandPath + "/server=" + url.PathEscape(name)
+	return ntpCandPath + "/server=" + restconf.EscapeKey(name)
 }
 
 // ntpServerFromForm builds the RESTCONF body for one server, omitting the
@@ -430,7 +422,7 @@ func (h *ConfigureSystemHandler) SaveNTPServer(w http.ResponseWriter, r *http.Re
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "Server saved")
+	renderSaved(w, "Server staged")
 }
 
 // DeleteNTPServer removes an NTP server.
@@ -463,7 +455,7 @@ func (h *ConfigureSystemHandler) DeleteNTPServer(w http.ResponseWriter, r *http.
 const dnsCandPath = candidatePath + "/ietf-system:system/ietf-system:dns-resolver"
 
 func dnsServerCandPath(name string) string {
-	return dnsCandPath + "/server=" + url.PathEscape(name)
+	return dnsCandPath + "/server=" + restconf.EscapeKey(name)
 }
 
 func dnsServerFromForm(r *http.Request, name string) map[string]any {
@@ -518,7 +510,7 @@ func (h *ConfigureSystemHandler) SaveDNSServer(w http.ResponseWriter, r *http.Re
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "Server saved")
+	renderSaved(w, "Server staged")
 }
 
 // DeleteDNSServer removes a DNS server.
@@ -567,7 +559,7 @@ func (h *ConfigureSystemHandler) AddDNSSearch(w http.ResponseWriter, r *http.Req
 // DELETE /configure/system/dns/search/{domain}
 func (h *ConfigureSystemHandler) DeleteDNSSearch(w http.ResponseWriter, r *http.Request) {
 	domain := r.PathValue("domain")
-	path := dnsCandPath + "/search=" + url.PathEscape(domain)
+	path := dnsCandPath + "/search=" + restconf.EscapeKey(domain)
 	if err := h.RC.Delete(r.Context(), path); err != nil && !restconf.IsNotFound(err) {
 		log.Printf("configure dns delete search %q: %v", domain, err)
 		renderSaveError(w, err)
@@ -595,7 +587,7 @@ func (h *ConfigureSystemHandler) SavePreferences(w http.ResponseWriter, r *http.
 		sysPatch["infix-system:text-editor"] = editor
 	}
 	if len(sysPatch) == 0 {
-		renderSaved(w, "Preferences saved")
+		renderSaved(w, "Preferences staged")
 		return
 	}
 
@@ -605,7 +597,7 @@ func (h *ConfigureSystemHandler) SavePreferences(w http.ResponseWriter, r *http.
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "Preferences saved")
+	renderSaved(w, "Preferences staged")
 }
 
 // ─── Response helpers ─────────────────────────────────────────────────────────

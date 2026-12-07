@@ -445,7 +445,7 @@ func (h *ConfigureInterfacesHandler) SaveCBS(w http.ResponseWriter, r *http.Requ
 	if len(table) > 0 {
 		body = map[string]any{"ieee802-dot1dc-cbsa-if:cbsa": map[string]any{"cbsa-parameter-table": table}}
 	}
-	h.replaceContainer(w, r, cbsaNode, body, "Shaper saved")
+	h.replaceContainer(w, r, cbsaNode, body, "Shaper staged")
 }
 
 // usField parses a microsecond field into nanoseconds.
@@ -607,5 +607,5 @@ func (h *ConfigureInterfacesHandler) SaveGates(w http.ResponseWriter, r *http.Re
 	if len(table) > 0 {
 		body = map[string]any{gatesContainer: table}
 	}
-	h.replaceContainer(w, r, gatesNode, body, "Schedule saved")
+	h.replaceContainer(w, r, gatesNode, body, "Schedule staged")
 }

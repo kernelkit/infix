@@ -44,3 +44,36 @@ func TestOptionsForIdentityDefault(t *testing.T) {
 		}
 	}
 }
+
+func TestSelected(t *testing.T) {
+	opts := []IdentityOption{
+		{Value: "infix-system:emacs", Label: "emacs", IsDefault: true},
+		{Value: "infix-system:nano", Label: "nano"},
+	}
+	for _, tc := range []struct{ in, want string }{
+		{"", "infix-system:emacs"},
+		{"nano", "infix-system:nano"},
+		{"infix-system:nano", "infix-system:nano"},
+		{"other:nano", "other:nano"},
+	} {
+		if got := Selected(opts, tc.in); got != tc.want {
+			t.Errorf("Selected(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}
+
+func TestSameIdentity(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		want bool
+	}{
+		{"ietf-crypto-types:rsa-private-key-format", "ietf-crypto-types:rsa-private-key-format", true},
+		{"ietf-crypto-types:rsa-private-key-format", "infix-crypto-types:rsa-private-key-format", false},
+		{"infix-if-type:bridge", "bridge", true},
+		{"infix-if-type:bridge", "", false},
+	} {
+		if got := SameIdentity(c.a, c.b); got != c.want {
+			t.Errorf("%q %q: %v", c.a, c.b, got)
+		}
+	}
+}

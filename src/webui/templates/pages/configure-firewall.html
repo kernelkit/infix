@@ -68,12 +68,7 @@
               {{end}}
             </select>
           </td>
-          <td class="cfg-reset-col">
-            <button type="button" class="btn btn-secondary btn-sm" title="Reset to YANG default"
-                    hx-delete="/configure/leaf?path=/infix-firewall:firewall/default&redirect=/configure/firewall"
-                    hx-swap="none"
-                    hx-confirm="Reset default zone to its YANG default?">{{template "icon-reset"}}</button>
-          </td>
+          <td class="cfg-reset-col"></td>
         </tr>
         <tr>
           <th>Logging{{template "field-info" (index $d "logging")}}</th>

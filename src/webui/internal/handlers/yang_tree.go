@@ -355,6 +355,36 @@ func (h *TreeHandler) checkPresenceExists(r *http.Request, path string) bool {
 // we can GET the parent path and then use navigateToNode with the full list
 // path to reach the list array directly.
 func (h *TreeHandler) fetchListInstances(r *http.Request, path string, listNode *schema.Node) []*schema.Node {
+	items := h.fetchListItems(r, path)
+	var nodes []*schema.Node
+	for _, item := range items {
+		// Build RESTCONF key predicate: "=val" or "=val1,val2".
+		pred := buildKeyPredicate(item, listNode.Keys)
+		instancePath := path + pred
+		// Display name is the key value(s) without the leading "=".
+		displayName, err := url.PathUnescape(pred[1:])
+		if err != nil {
+			displayName = pred[1:]
+		}
+
+		nodes = append(nodes, &schema.Node{
+			Path:   instancePath,
+			Name:   displayName,
+			Kind:   "list-instance",
+			Config: listNode.Config,
+			Keys:   listNode.Keys,
+		})
+	}
+	// Natural sort: eth2 before eth10.
+	sort.Slice(nodes, func(i, j int) bool {
+		return naturalLess(nodes[i].Name, nodes[j].Name)
+	})
+	return nodes
+}
+
+// fetchListItems returns the entries of the list at path, each an object
+// of its members.
+func (h *TreeHandler) fetchListItems(r *http.Request, path string) []map[string]json.RawMessage {
 	segs := strings.Split(strings.TrimPrefix(path, "/"), "/")
 	parentPath := "/" + strings.Join(segs[:len(segs)-1], "/")
 	if len(segs) < 2 {
@@ -380,31 +410,7 @@ func (h *TreeHandler) fetchListInstances(r *http.Request, path string, listNode 
 		log.Printf("yang-tree: list items unmarshal %s: %v", path, err)
 		return nil
 	}
-
-	var nodes []*schema.Node
-	for _, item := range items {
-		// Build RESTCONF key predicate: "=val" or "=val1,val2".
-		pred := buildKeyPredicate(item, listNode.Keys)
-		instancePath := path + pred
-		// Display name is the key value(s) without the leading "=".
-		displayName, err := url.PathUnescape(pred[1:])
-		if err != nil {
-			displayName = pred[1:]
-		}
-
-		nodes = append(nodes, &schema.Node{
-			Path:   instancePath,
-			Name:   displayName,
-			Kind:   "list-instance",
-			Config: listNode.Config,
-			Keys:   listNode.Keys,
-		})
-	}
-	// Natural sort: eth2 before eth10.
-	sort.Slice(nodes, func(i, j int) bool {
-		return naturalLess(nodes[i].Name, nodes[j].Name)
-	})
-	return nodes
+	return items
 }
 
 // buildKeyPredicate constructs a RESTCONF list-key predicate from a JSON
@@ -726,7 +732,23 @@ func (h *TreeHandler) buildListTable(r *http.Request, mgr *schema.Manager, path 
 		return nil
 	}
 
-	instances := h.fetchListInstances(r, path, listNode)
+	// A keyless list (config false only) has no path to each entry, so
+	// its rows come from the list as read and do not open.
+	type entry struct {
+		path, name string
+		vals       map[string]string
+	}
+	var entries []entry
+	if len(listNode.Keys) == 0 {
+		for _, item := range h.fetchListItems(r, path) {
+			raw, _ := json.Marshal(item)
+			entries = append(entries, entry{vals: flattenNodeValues(raw)})
+		}
+	} else {
+		for _, inst := range h.fetchListInstances(r, path, listNode) {
+			entries = append(entries, entry{inst.Path, inst.Name, h.fetchNodeValues(r, inst.Path)})
+		}
+	}
 	td := &listTableData{
 		Path:        path,
 		Name:        listNode.Name,
@@ -736,8 +758,8 @@ func (h *TreeHandler) buildListTable(r *http.Request, mgr *schema.Manager, path 
 		Complex:     !simple,
 		ReadOnly:    h.ReadOnly,
 	}
-	for _, inst := range instances {
-		rawVals := h.fetchNodeValues(r, inst.Path)
+	for _, inst := range entries {
+		rawVals := inst.vals
 		display := make(map[string]string, len(rawVals))
 		for _, col := range columns {
 			v := rawVals[col.Name]
@@ -763,8 +785,8 @@ func (h *TreeHandler) buildListTable(r *http.Request, mgr *schema.Manager, path 
 			display[col.Name] = v
 		}
 		td.Rows = append(td.Rows, listTableRow{
-			InstancePath: inst.Path,
-			InstanceName: inst.Name,
+			InstancePath: inst.path,
+			InstanceName: inst.name,
 			Values:       display,
 		})
 	}
@@ -935,12 +957,10 @@ func (h *TreeHandler) SaveListRow(w http.ResponseWriter, r *http.Request) {
 		entry[fieldKey] = coerceLeafValue(raw, child)
 	}
 
-	// PATCH at the top-level module container (e.g. ietf-system:system) with
-	// the full nested structure so libyang has complete ancestor-key context.
-	// Patching at a sub-path leaves libyang without parent list-key context
-	// and produces "List requires N keys" errors.
-	topPath, rootBody := buildRootedPatch(mgr, path, listNode, entry)
-	putErr := h.RC.Patch(r.Context(), candidateDS+topPath, rootBody)
+	// PATCH the datastore with the full nested structure, so libyang has
+	// the ancestor keys and absent ancestors are created.
+	_, rootBody := buildRootedPatch(mgr, path, listNode, entry)
+	putErr := h.RC.Patch(r.Context(), candidateDS, rootBody)
 
 	if parent != "" {
 		parentNode, pErr := mgr.NodeAt(parent)
@@ -1182,13 +1202,19 @@ func (h *TreeHandler) SaveGroup(w http.ResponseWriter, r *http.Request) {
 	r.ParseForm()
 
 	children, _ := mgr.Children(path)
+	stored := h.fetchNodeValues(r, path)
 	var firstErr string
+	changed := false
 
 	for _, child := range children {
 		if child.Kind != "leaf" && child.Kind != "leaf-list" {
 			continue
 		}
 		rawValue := r.FormValue(child.Name)
+		if leafUnchanged(child, stored[child.Name], rawValue) {
+			continue
+		}
+		changed = true
 		if putErr := h.putLeaf(r.Context(), mgr, child, rawValue); putErr != nil && firstErr == "" {
 			firstErr = child.Name + ": " + putErr.Error()
 		}
@@ -1199,8 +1225,38 @@ func (h *TreeHandler) SaveGroup(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusUnprocessableEntity)
 		return
 	}
-	hxTrigger(w, "cfgSaved", "Saved "+node.Name+" to candidate")
+	if !changed {
+		hxTrigger(w, "cfgSaved", "No changes")
+	} else {
+		hxTrigger(w, "cfgSaved", node.Name+" staged")
+	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// leafUnchanged reports whether a submitted form value is what the form
+// showed: the stored value, or the default when nothing is stored.  Writing
+// those back would create absent containers and pin defaults.
+func leafUnchanged(node *schema.Node, stored, raw string) bool {
+	same := func(a, b string) bool {
+		if node.Type != nil && node.Type.Kind == "identityref" {
+			return schema.SameIdentity(a, b)
+		}
+		return a == b
+	}
+	if stored != "" {
+		if same(raw, stored) {
+			return true
+		}
+		item := &leafGroupItem{Node: node}
+		resolveLeafItem(item, stored)
+		return item.IsBinary && raw == item.CurrentValue
+	}
+	if raw == "" {
+		return true
+	}
+	item := &leafGroupItem{Node: node}
+	resolveLeafItem(item, "")
+	return item.UsingDefault && same(raw, item.CurrentValue)
 }
 
 // putLeaf writes one form value to the candidate.  An empty field removes
@@ -1251,7 +1307,7 @@ func (h *TreeHandler) SaveLeaf(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusUnprocessableEntity)
 		return
 	}
-	hxTrigger(w, "cfgSaved", "Saved "+node.Name+" to candidate")
+	hxTrigger(w, "cfgSaved", node.Name+" staged")
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -1469,14 +1525,11 @@ func (h *TreeHandler) fetchLeafrefValues(r *http.Request, mgr *schema.Manager, n
 	// Split off the target leaf name, then walk up the schema until we
 	// hit a non-list ancestor — RESTCONF refuses to GET a bare list path
 	// without a key selector ("List '…' requires 1 keys"), so the actual
-	// fetch has to target the list's enclosing container. The collector
-	// below recurses into the container and pulls the leaf value out of
-	// every list entry.
+	// fetch has to target the list's enclosing container.
 	segs := strings.Split(strings.TrimPrefix(absPath, "/"), "/")
 	if len(segs) < 2 {
 		return nil
 	}
-	_, targetLeaf := splitModPrefix(segs[len(segs)-1])
 	parentSegs := segs[:len(segs)-1]
 	for len(parentSegs) > 0 {
 		candidate := "/" + strings.Join(parentSegs, "/")
@@ -1495,10 +1548,7 @@ func (h *TreeHandler) fetchLeafrefValues(r *http.Request, mgr *schema.Manager, n
 	if err != nil {
 		return nil
 	}
-	if node.Type.LeafrefSibling != "" {
-		return extractFieldValuesWithSibling(data, targetLeaf, node.Type.LeafrefSibling)
-	}
-	return extractFieldValues(data, targetLeaf)
+	return extractLeafrefValues(data, segs, node.Type.LeafrefSibling)
 }
 
 // splitModPrefix splits "module:name" into ("module", "name").
@@ -1510,98 +1560,50 @@ func splitModPrefix(s string) (string, string) {
 	return "", s
 }
 
-// extractFieldValues walks a RESTCONF JSON response and collects every string
-// value whose key (stripped of module prefix) matches fieldName.
-// Handles both single-object and array envelopes.
-func extractFieldValues(data []byte, fieldName string) []string {
+// extractLeafrefValues collects the string values at the data path segs in
+// a RESTCONF JSON response, every list entry on the way included.  With a
+// sibling, only entries that also hold that child count: the filter of
+// the must "deref(.)/../<sibling>" idiom.
+func extractLeafrefValues(data []byte, segs []string, sibling string) []string {
 	var raw interface{}
-	if err := json.Unmarshal(data, &raw); err != nil {
+	if err := json.Unmarshal(data, &raw); err != nil || len(segs) == 0 {
 		return nil
 	}
 	var vals []string
-	collectField(raw, fieldName, &vals)
+	collectLeafref(raw, segs, sibling, &vals)
 	sort.Slice(vals, func(i, j int) bool { return naturalLess(vals[i], vals[j]) })
 	return vals
 }
 
-// extractFieldValuesWithSibling is like extractFieldValues but only keeps
-// matches where the same parent object also has a child whose key strips
-// to siblingName. Implements the must "deref(.)/../<sibling>" filter
-// idiom for leafref dropdowns.
-func extractFieldValuesWithSibling(data []byte, fieldName, siblingName string) []string {
-	var raw interface{}
-	if err := json.Unmarshal(data, &raw); err != nil {
-		return nil
+func collectLeafref(v interface{}, segs []string, sibling string, out *[]string) {
+	if list, ok := v.([]interface{}); ok {
+		for _, item := range list {
+			collectLeafref(item, segs, sibling, out)
+		}
+		return
 	}
-	var vals []string
-	collectFieldWithSibling(raw, fieldName, siblingName, &vals)
-	sort.Slice(vals, func(i, j int) bool { return naturalLess(vals[i], vals[j]) })
-	return vals
-}
-
-func collectFieldWithSibling(v interface{}, field, sibling string, out *[]string) {
-	switch t := v.(type) {
-	case map[string]interface{}:
-		var fieldVal string
-		var haveField, haveSibling bool
-		for k, child := range t {
-			_, local := splitModPrefix(k)
-			switch local {
-			case field:
-				if s, ok := child.(string); ok {
-					haveField, fieldVal = true, s
-				}
-			case sibling:
-				haveSibling = true
-			}
-		}
-		// Same record-boundary rule as collectField: if the field is
-		// present at THIS level, stop here. Append only when the sibling
-		// is also present; otherwise skip without descending so we don't
-		// pick up an inner object's field as a spurious match.
-		if haveField {
-			if haveSibling {
-				*out = append(*out, fieldVal)
-			}
-			return
-		}
-		for _, child := range t {
-			collectFieldWithSibling(child, field, sibling, out)
-		}
-	case []interface{}:
-		for _, item := range t {
-			collectFieldWithSibling(item, field, sibling, out)
+	obj, ok := v.(map[string]interface{})
+	if !ok {
+		return
+	}
+	_, want := splitModPrefix(segs[0])
+	var child interface{}
+	found, haveSibling := false, sibling == ""
+	for k, c := range obj {
+		switch _, local := splitModPrefix(k); local {
+		case want:
+			child, found = c, true
+		case sibling:
+			haveSibling = true
 		}
 	}
-}
-
-func collectField(v interface{}, field string, out *[]string) {
-	switch t := v.(type) {
-	case map[string]interface{}:
-		// First pass: if the field is present at THIS level, treat the
-		// map as a leafref-target record and extract here without
-		// recursing into siblings. This stops spurious matches from
-		// nested objects that happen to share the field name — e.g. an
-		// asymmetric-key entry has its own `name` AND a nested
-		// `certificates/certificate[]/name`; only the entry-level name
-		// is a valid leafref target.
-		for k, child := range t {
-			_, local := splitModPrefix(k)
-			if local == field {
-				if s, ok := child.(string); ok {
-					*out = append(*out, s)
-				}
-				return
-			}
-		}
-		// Field not at this level — descend.
-		for _, child := range t {
-			collectField(child, field, out)
-		}
-	case []interface{}:
-		for _, item := range t {
-			collectField(item, field, out)
-		}
+	if !found {
+		return
+	}
+	if len(segs) > 1 {
+		collectLeafref(child, segs[1:], sibling, out)
+	} else if s, ok := child.(string); ok && haveSibling {
+		*out = append(*out, s)
 	}
 }
 
@@ -1648,7 +1650,8 @@ func (h *TreeHandler) fetchLeafValue(r *http.Request, path string) string {
 	if !strings.ContainsRune(lastSeg, '%') {
 		data, err = h.fetchData(r, path)
 	}
-	if data == nil {
+	own := data != nil
+	if !own {
 		parentPath, _ := splitLastSegment(path)
 		if parentPath == "" {
 			return ""
@@ -1660,6 +1663,9 @@ func (h *TreeHandler) fetchLeafValue(r *http.Request, path string) string {
 	}
 	if raw := navigateToNode(data, path); raw != nil {
 		return extractScalar(raw)
+	}
+	if !own {
+		return "" // the parent holds no such leaf
 	}
 	return extractLeafValue(data)
 }

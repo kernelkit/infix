@@ -216,6 +216,7 @@ static void wifi_gen_service(FILE *fp, const char *svc, const char *ifname,
 static int wifi_gen_reload(struct lyd_node *dif, struct lyd_node *cif, struct dagger *net)
 {
 	const char *ifname = lydx_get_cattr(cif, "name");
+	bool restart = false;
 	const char *svc;
 	FILE *fp;
 
@@ -229,7 +230,9 @@ static int wifi_gen_reload(struct lyd_node *dif, struct lyd_node *cif, struct da
 		svc = "station";
 		break;
 	case wifi_mesh:
+		/* A reloaded mesh point never rejoins */
 		svc = "mesh";
+		restart = true;
 		break;
 	default:
 		return SR_ERR_OK;
@@ -239,7 +242,7 @@ static int wifi_gen_reload(struct lyd_node *dif, struct lyd_node *cif, struct da
 	if (!fp)
 		return SR_ERR_INTERNAL;
 
-	wifi_gen_service(fp, svc, ifname, cif, false);
+	wifi_gen_service(fp, svc, ifname, cif, restart);
 	fclose(fp);
 
 	return SR_ERR_OK;

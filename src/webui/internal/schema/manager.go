@@ -234,11 +234,9 @@ func (m *Manager) ResolveLeafref(leafrefPath, contextPath string) string {
 	if strings.HasPrefix(leafrefPath, "/") {
 		return normalizeLeafrefPath(leafrefPath)
 	}
-	// Relative path: resolve `../` against the context, stripping the leaf itself.
+	// Relative path: the context node is the leaf itself, its first
+	// `..` is the leaf's parent.
 	parts := strings.Split(strings.TrimPrefix(contextPath, "/"), "/")
-	if len(parts) > 0 {
-		parts = parts[:len(parts)-1] // remove the leaf; start from its parent
-	}
 	for _, seg := range strings.Split(leafrefPath, "/") {
 		switch seg {
 		case "..":

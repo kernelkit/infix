@@ -63,6 +63,8 @@ type nacmRuleJSON struct {
 	Name             string `json:"name"`
 	ModuleName       string `json:"module-name"`
 	Path             string `json:"path"`
+	RPCName          string `json:"rpc-name"`
+	NotificationName string `json:"notification-name"`
 	AccessOperations string `json:"access-operations"`
 	Action           string `json:"action"`
 }

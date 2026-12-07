@@ -447,6 +447,16 @@ func entryKind(e *yang.Entry) string {
 	}
 }
 
+// enumNames returns the names of an enumeration in the model's order.
+func enumNames(e *yang.EnumType) []string {
+	byValue := e.ValueMap()
+	names := make([]string, 0, len(byValue))
+	for _, v := range e.Values() {
+		names = append(names, byValue[v])
+	}
+	return names
+}
+
 // identityName returns an identity as "module:name".
 func identityName(id *yang.Identity) string {
 	root := yang.RootNode(id)
@@ -474,8 +484,7 @@ func yangTypeInfo(e *yang.Entry) *TypeInfo {
 	switch t.Kind {
 	case yang.Yenum:
 		if t.Enum != nil {
-			info.Enums = t.Enum.Names()
-			sort.Strings(info.Enums)
+			info.Enums = enumNames(t.Enum)
 		}
 	case yang.Yidentityref:
 		if t.IdentityBase != nil {
@@ -490,11 +499,8 @@ func yangTypeInfo(e *yang.Entry) *TypeInfo {
 	case yang.Yunion:
 		for _, sub := range t.Type {
 			if sub.Kind == yang.Yenum && sub.Enum != nil {
-				info.Enums = append(info.Enums, sub.Enum.Names()...)
+				info.Enums = append(info.Enums, enumNames(sub.Enum)...)
 			}
-		}
-		if len(info.Enums) > 0 {
-			sort.Strings(info.Enums)
 		}
 	}
 

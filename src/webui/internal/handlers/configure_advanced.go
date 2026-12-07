@@ -265,7 +265,7 @@ func (h *ConfigureAdvancedHandler) SaveScript(w http.ResponseWriter, r *http.Req
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "Script saved")
+	renderSaved(w, "Script staged")
 }
 
 // ToggleScript sets the per-script enabled leaf from the table row checkbox.
@@ -349,7 +349,7 @@ func (h *ConfigureAdvancedHandler) ReorderScripts(w http.ResponseWriter, r *http
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "Script order saved")
+	renderSaved(w, "Script order staged")
 }
 
 // ─── /etc/default files ───────────────────────────────────────────────────────
@@ -414,7 +414,7 @@ func (h *ConfigureAdvancedHandler) SaveFile(w http.ResponseWriter, r *http.Reque
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "File saved")
+	renderSaved(w, "File staged")
 }
 
 // ToggleFile merges the enabled leaf of one file entry.

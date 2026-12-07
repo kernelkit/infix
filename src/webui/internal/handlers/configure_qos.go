@@ -9,7 +9,6 @@ import (
 	"html/template"
 	"log"
 	"net/http"
-	"net/url"
 	"reflect"
 	"slices"
 	"sort"
@@ -420,7 +419,7 @@ func (h *ConfigureQoSHandler) Overview(w http.ResponseWriter, r *http.Request) {
 }
 
 func qosProfileCandPath(name string) string {
-	return candidatePath + qosProfilesPath + "=" + url.PathEscape(name)
+	return candidatePath + qosProfilesPath + "=" + restconf.EscapeKey(name)
 }
 
 // qosProfileFromForm builds one profile entry from the editor's fields.
@@ -613,7 +612,7 @@ func (h *ConfigureQoSHandler) SaveProfile(w http.ResponseWriter, r *http.Request
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "Profile saved")
+	renderSaved(w, "Profile staged")
 }
 
 // DeleteProfile removes a profile.  A profile ports still reference is

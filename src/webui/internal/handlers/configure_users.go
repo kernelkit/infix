@@ -3,13 +3,13 @@
 package handlers
 
 import (
+	"slices"
 	"context"
 	"encoding/base64"
 	"fmt"
 	"html/template"
 	"log"
 	"net/http"
-	"net/url"
 	"strings"
 
 	"infix/webui/internal/restconf"
@@ -54,7 +54,14 @@ type cfgUserDisplay struct {
 type cfgGroupDisplay struct {
 	nacmGroupJSON
 	MembersSummary string
-	Available      []string // users not currently in this group
+	Available      []groupCandidate // users not currently in this group
+}
+
+// groupCandidate is a user that can be added to a group, and the group it
+// is in now, which it leaves.
+type groupCandidate struct {
+	Name  string
+	Group string
 }
 
 // ─── Template data ────────────────────────────────────────────────────────────
@@ -147,19 +154,17 @@ func (h *ConfigureUsersHandler) Overview(w http.ResponseWriter, r *http.Request)
 	if err != nil {
 		log.Printf("configure users groups: %v", err)
 	}
-	allNames := make([]string, 0, len(data.Users))
-	for _, u := range data.Users {
-		allNames = append(allNames, u.Name)
+	groupOf := make(map[string]string)
+	for _, g := range groups {
+		for _, u := range g.UserNames {
+			groupOf[u] = g.Name
+		}
 	}
 	for _, g := range groups {
-		memberSet := make(map[string]bool, len(g.UserNames))
-		for _, u := range g.UserNames {
-			memberSet[u] = true
-		}
-		avail := make([]string, 0)
-		for _, u := range allNames {
-			if !memberSet[u] {
-				avail = append(avail, u)
+		avail := make([]groupCandidate, 0)
+		for _, u := range data.Users {
+			if groupOf[u.Name] != g.Name {
+				avail = append(avail, groupCandidate{Name: u.Name, Group: groupOf[u.Name]})
 			}
 		}
 		summary := strings.Join(g.UserNames, ", ")
@@ -213,7 +218,7 @@ func (h *ConfigureUsersHandler) AddUser(w http.ResponseWriter, r *http.Request) 
 			"infix-system:shell": shell,
 		}},
 	}
-	path := authPath + "/user=" + url.PathEscape(name)
+	path := authPath + "/user=" + restconf.EscapeKey(name)
 	if err := h.RC.Put(r.Context(), path, user); err != nil {
 		log.Printf("configure users add %q: %v", name, err)
 		renderSaveError(w, err)
@@ -226,8 +231,27 @@ func (h *ConfigureUsersHandler) AddUser(w http.ResponseWriter, r *http.Request) 
 // DELETE /configure/users/{name}
 func (h *ConfigureUsersHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
-	path := authPath + "/user=" + url.PathEscape(name)
-	if err := h.RC.Delete(r.Context(), path); err != nil {
+	n, users, err := h.fetchAccess(r.Context())
+	if err != nil {
+		renderSaveError(w, err)
+		return
+	}
+	updates := make(map[string][]string)
+	for _, g := range n.Groups.Group {
+		if members, ok := without(g.UserNames, name); ok {
+			updates[g.Name] = members
+		}
+	}
+	if !keepsFullAccess(n, users, updates) {
+		renderSaveError(w, fmt.Errorf("%s is the last user with full access", name))
+		return
+	}
+	p := restconf.NewYangPatch(candidatePath)
+	p.Remove("/ietf-system:system/authentication/user=" + restconf.EscapeKey(name))
+	for g := range updates {
+		p.Remove("/ietf-netconf-acm:nacm/groups/group=" + restconf.EscapeKey(g) + "/user-name=" + restconf.EscapeKey(name))
+	}
+	if err := h.RC.YangPatch(r.Context(), p); err != nil {
 		log.Printf("configure users delete %q: %v", name, err)
 		renderSaveError(w, err)
 		return
@@ -250,7 +274,7 @@ func (h *ConfigureUsersHandler) UpdateShell(w http.ResponseWriter, r *http.Reque
 			"infix-system:shell": shell,
 		}},
 	}
-	path := authPath + "/user=" + url.PathEscape(name)
+	path := authPath + "/user=" + restconf.EscapeKey(name)
 	if err := h.RC.Patch(r.Context(), path, body); err != nil {
 		log.Printf("configure users shell %q: %v", name, err)
 		renderSaveError(w, err)
@@ -286,7 +310,7 @@ func (h *ConfigureUsersHandler) ChangePassword(w http.ResponseWriter, r *http.Re
 			"password": hash,
 		}},
 	}
-	path := authPath + "/user=" + url.PathEscape(name)
+	path := authPath + "/user=" + restconf.EscapeKey(name)
 	if err := h.RC.Patch(r.Context(), path, body); err != nil {
 		log.Printf("configure users password %q: %v", name, err)
 		renderSaveError(w, err)
@@ -410,7 +434,7 @@ func (h *ConfigureUsersHandler) DeleteKey(w http.ResponseWriter, r *http.Request
 	// PUT at the user level replaces only this user's entry (including its key
 	// list), which avoids the path-predicate Syntax error while not touching
 	// other users or system config.
-	putPath := authPath + "/user=" + url.PathEscape(name)
+	putPath := authPath + "/user=" + restconf.EscapeKey(name)
 	body := map[string]any{
 		"ietf-system:user": []map[string]any{userEntry},
 	}
@@ -424,16 +448,114 @@ func (h *ConfigureUsersHandler) DeleteKey(w http.ResponseWriter, r *http.Request
 
 // fetchAllGroups reads NACM groups from candidate, falling back to running on 404.
 func (h *ConfigureUsersHandler) fetchAllGroups(ctx context.Context) ([]nacmGroupJSON, error) {
+	n, err := h.fetchNACM(ctx)
+	return n.Groups.Group, err
+}
+
+func (h *ConfigureUsersHandler) fetchNACM(ctx context.Context) (nacmJSON, error) {
 	var raw nacmWrapper
 	if err := h.RC.Get(ctx, candidatePath+"/ietf-netconf-acm:nacm", &raw); err != nil {
 		if !restconf.IsNotFound(err) {
-			return nil, err
+			return nacmJSON{}, err
 		}
 		if err2 := h.RC.Get(ctx, "/data/ietf-netconf-acm:nacm", &raw); err2 != nil && !restconf.IsNotFound(err2) {
-			return nil, err2
+			return nacmJSON{}, err2
 		}
 	}
-	return raw.NACM.Groups.Group, nil
+	return raw.NACM, nil
+}
+
+// fetchAccess reads what the full access check needs: the NACM rules with
+// their defaults filled in, and the names of the users that exist.
+func (h *ConfigureUsersHandler) fetchAccess(ctx context.Context) (nacmJSON, map[string]bool, error) {
+	n, err := h.fetchNACM(ctx)
+	if err != nil {
+		return n, nil, err
+	}
+	if h.Schema != nil {
+		mgr := h.Schema.Manager()
+		if mgr == nil {
+			return n, nil, fmt.Errorf("the data model is still loading, try again")
+		}
+		ruleDefaults(mgr, &n)
+	}
+	var auth nacmAuthWrapper
+	if err := h.RC.Get(ctx, authPath, &auth); err != nil && !restconf.IsNotFound(err) {
+		return n, nil, err
+	}
+	users := make(map[string]bool)
+	for _, u := range auth.System.Authentication.User {
+		users[u.Name] = true
+	}
+	return n, users, nil
+}
+
+// ruleDefaults fills in the rule leaves the device leaves out when they
+// are at their default value.
+func ruleDefaults(mgr *schema.Manager, n *nacmJSON) {
+	const rule = "/ietf-netconf-acm:nacm/rule-list/rule"
+	module, _ := mgr.Default(rule + "/module-name")
+	ops, _ := mgr.Default(rule + "/access-operations")
+	for i := range n.RuleList {
+		for j := range n.RuleList[i].Rule {
+			r := &n.RuleList[i].Rule[j]
+			if r.ModuleName == "" {
+				r.ModuleName = module
+			}
+			if r.AccessOperations == "" {
+				r.AccessOperations = ops
+			}
+		}
+	}
+}
+
+// without returns list less name, and whether name was in it.
+func without(list []string, name string) ([]string, bool) {
+	out := make([]string, 0, len(list))
+	for _, v := range list {
+		if v != name {
+			out = append(out, v)
+		}
+	}
+	return out, len(out) != len(list)
+}
+
+// fullAccess reports whether the first rule that matches everything, in
+// the rule lists of a group, is a permit with no deny before it.
+func fullAccess(n nacmJSON, group string) bool {
+	for _, rl := range n.RuleList {
+		if !slices.Contains(rl.Group, group) && !slices.Contains(rl.Group, "*") {
+			continue
+		}
+		for _, rule := range rl.Rule {
+			all := rule.ModuleName == "*" && rule.AccessOperations == "*" &&
+				rule.Path == "" && rule.RPCName == "" && rule.NotificationName == ""
+			if all || rule.Action != "permit" {
+				return all && rule.Action == "permit"
+			}
+		}
+	}
+	return false
+}
+
+// keepsFullAccess reports whether an existing user is left in a full
+// access group once the groups in updates get their new members, or none
+// was there.
+func keepsFullAccess(n nacmJSON, users map[string]bool, updates map[string][]string) bool {
+	exists := func(name string) bool { return users[name] }
+	before, after := false, false
+	for _, g := range n.Groups.Group {
+		if !fullAccess(n, g.Name) {
+			continue
+		}
+		members, ok := updates[g.Name]
+		if !ok {
+			members = g.UserNames
+		}
+		before = before || slices.ContainsFunc(g.UserNames, exists)
+		after = after || slices.ContainsFunc(members, exists)
+	}
+	return after || !before
 }
 
 // putGroupMembers overwrites the member list of a single NACM group.
@@ -444,7 +566,7 @@ func (h *ConfigureUsersHandler) putGroupMembers(ctx context.Context, groupName s
 			"user-name": members,
 		}},
 	}
-	path := nacmGroupsPath + "/group=" + url.PathEscape(groupName)
+	path := nacmGroupsPath + "/group=" + restconf.EscapeKey(groupName)
 	return h.RC.Put(ctx, path, body)
 }
 
@@ -463,11 +585,12 @@ func (h *ConfigureUsersHandler) AddGroupMembers(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	groups, err := h.fetchAllGroups(r.Context())
+	n, users, err := h.fetchAccess(r.Context())
 	if err != nil {
 		renderSaveError(w, err)
 		return
 	}
+	groups := n.Groups.Group
 
 	toAddSet := make(map[string]bool, len(toAdd))
 	for _, u := range toAdd {
@@ -506,6 +629,10 @@ func (h *ConfigureUsersHandler) AddGroupMembers(w http.ResponseWriter, r *http.R
 		}
 	}
 	updates[groupName] = newTarget
+	if !keepsFullAccess(n, users, updates) {
+		renderSaveError(w, fmt.Errorf("this leaves no user in a group with full access"))
+		return
+	}
 
 	for gName, members := range updates {
 		if err := h.putGroupMembers(r.Context(), gName, members); err != nil {
@@ -523,29 +650,26 @@ func (h *ConfigureUsersHandler) RemoveGroupMember(w http.ResponseWriter, r *http
 	groupName := r.PathValue("name")
 	userName := r.PathValue("user")
 
-	groups, err := h.fetchAllGroups(r.Context())
+	n, users, err := h.fetchAccess(r.Context())
 	if err != nil {
 		renderSaveError(w, err)
 		return
 	}
 
-	newMembers := make([]string, 0)
+	var newMembers []string
 	found := false
-	for _, g := range groups {
-		if g.Name != groupName {
-			continue
+	for _, g := range n.Groups.Group {
+		if g.Name == groupName {
+			newMembers, found = without(g.UserNames, userName)
+			break
 		}
-		for _, u := range g.UserNames {
-			if u == userName {
-				found = true
-				continue
-			}
-			newMembers = append(newMembers, u)
-		}
-		break
 	}
 	if !found {
 		renderSavedRedirect(w, userName+" is not in "+groupName, "/configure/users")
+		return
+	}
+	if !keepsFullAccess(n, users, map[string][]string{groupName: newMembers}) {
+		renderSaveError(w, fmt.Errorf("%s is the last user with full access", userName))
 		return
 	}
 

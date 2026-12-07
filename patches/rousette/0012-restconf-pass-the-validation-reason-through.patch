@@ -1,0 +1,108 @@
+From 2be4986c47c8c216cfc8311bafdf1e1b3f144b89 Mon Sep 17 00:00:00 2001
+From: Mattias Walström <lazzer@gmail.com>
+Date: Sun, 6 Dec 2026 13:31:02 +0100
+Subject: [PATCH 12/12] restconf: pass the validation reason through
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+Organization: Wires
+
+A rejected commit or RPC answered only "Validation failed. Invalid input
+data.", so a client never saw which must or mandatory node failed.
+sysrepo-cpp lists the libyang messages in the exception it throws, one per
+line, use them.
+
+Signed-off-by: Mattias Walström <lazzer@gmail.com>
+---
+ src/restconf/Server.cpp        | 34 ++++++++++++++++++++++++----------
+ tests/restconf-plain-patch.cpp |  2 +-
+ tests/restconf-rpc.cpp         |  4 ++--
+ 3 files changed, 27 insertions(+), 13 deletions(-)
+
+diff --git a/src/restconf/Server.cpp b/src/restconf/Server.cpp
+index 8350c47..aa5f679 100644
+--- a/src/restconf/Server.cpp
++++ b/src/restconf/Server.cpp
+@@ -6,6 +6,7 @@
+ */
+ 
+ #include <experimental/iterator>
++#include <sstream>
+ #include <libyang-cpp/Enum.hpp>
+ #include <libyang-cpp/Time.hpp>
+ #include <nghttp2/asio_http2_server.h>
+@@ -392,16 +393,29 @@ constexpr auto withRestconfExceptions(T func, U rejectWithError)
+             } else if (e.code() == sysrepo::ErrorCode::ItemAlreadyExists) {
+                 rejectWithError(requestCtx->sess.getContext(), requestCtx->dataFormat.response, requestCtx->req, requestCtx->res, 409, "application", "resource-denied", "Resource already exists.", std::nullopt, std::nullopt);
+             } else if (e.code() == sysrepo::ErrorCode::ValidationFailed) {
+-                bool isAction = requestCtx->restconfRequest.path != "/" && requestCtx->sess.getContext().findPath(requestCtx->restconfRequest.path).nodeType() == libyang::NodeType::Action;
+-                /*
+-                 * FIXME: This happens on invalid input data (e.g., missing mandatory nodes) or missing action data node.
+-                 * The former (invalid input data) should probably be validated by libyang's parseOp but it only parses.
+-                 * Is there better way? At least somehow extract logs? We can check if the action node exists before
+-                 * sending the RPC but that is racy because two sysrepo operations must be done (query + rpc) and
+-                 * operational DS cannot be locked.
+-                 */
+-                rejectWithError(requestCtx->sess.getContext(), requestCtx->dataFormat.response, requestCtx->req, requestCtx->res, 400, "application", "operation-failed",
+-                        "Validation failed. Invalid input data"s + (isAction ? " or the action node is not present" : "") + ".", std::nullopt, std::nullopt);
++                // sysrepo-cpp lists the session errors, e.g. a must error-message, one per line after the first
++                std::string reasons;
++                std::istringstream lines{e.what()};
++                std::string line;
++                std::getline(lines, line);
++                while (std::getline(lines, line)) {
++                    if (auto code = line.rfind(" (SR_ERR_"); code != std::string::npos && line.ends_with(")")) {
++                        line.erase(code);
++                    }
++                    line.erase(0, line.find_first_not_of(' '));
++                    if (line.empty() || line == "Validation failed" || line.starts_with("NETCONF: ")) {
++                        continue;
++                    }
++                    reasons += (reasons.empty() ? "" : "; ") + line;
++                }
++                if (!reasons.empty()) {
++                    rejectWithError(requestCtx->sess.getContext(), requestCtx->dataFormat.response, requestCtx->req, requestCtx->res, 400, "application", "operation-failed",
++                            "Validation failed: "s + reasons, std::nullopt, std::nullopt);
++                } else {
++                    bool isAction = requestCtx->restconfRequest.path != "/" && requestCtx->sess.getContext().findPath(requestCtx->restconfRequest.path).nodeType() == libyang::NodeType::Action;
++                    rejectWithError(requestCtx->sess.getContext(), requestCtx->dataFormat.response, requestCtx->req, requestCtx->res, 400, "application", "operation-failed",
++                            "Validation failed. Invalid input data"s + (isAction ? " or the action node is not present" : "") + ".", std::nullopt, std::nullopt);
++                }
+             } else {
+                 rejectWithError(requestCtx->sess.getContext(), requestCtx->dataFormat.response, requestCtx->req, requestCtx->res, 500, "application", "operation-failed",
+                         "Internal server error due to sysrepo exception: "s + e.what(), std::nullopt, std::nullopt);
+diff --git a/tests/restconf-plain-patch.cpp b/tests/restconf-plain-patch.cpp
+index 9713f5c..4edd2b9 100644
+--- a/tests/restconf-plain-patch.cpp
++++ b/tests/restconf-plain-patch.cpp
+@@ -200,7 +200,7 @@ TEST_CASE("Plain patch")
+       {
+         "error-type": "application",
+         "error-tag": "operation-failed",
+-        "error-message": "Validation failed. Invalid input data."
++        "error-message": "Validation failed: Must condition \"lower-frequency < upper-frequency\" not satisfied. (path \"/example:channel-plan/channel[name='coriant']\")"
+       }
+     ]
+   }
+diff --git a/tests/restconf-rpc.cpp b/tests/restconf-rpc.cpp
+index ee13ad2..6595bde 100644
+--- a/tests/restconf-rpc.cpp
++++ b/tests/restconf-rpc.cpp
+@@ -289,7 +289,7 @@ TEST_CASE("invoking actions and rpcs")
+       {
+         "error-type": "application",
+         "error-tag": "operation-failed",
+-        "error-message": "Validation failed. Invalid input data."
++        "error-message": "Validation failed: Mandatory node \"i\" instance does not exist. (path \"/example:test-rpc\"); RPC input validation failed."
+       }
+     ]
+   }
+@@ -305,7 +305,7 @@ TEST_CASE("invoking actions and rpcs")
+       {
+         "error-type": "application",
+         "error-tag": "operation-failed",
+-        "error-message": "Validation failed. Invalid input data."
++        "error-message": "Validation failed: Mandatory node \"i\" instance does not exist. (path \"/example:test-rpc\"); RPC input validation failed."
+       }
+     ]
+   }

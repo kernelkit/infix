@@ -841,7 +841,7 @@ func (h *ConfigureRoutesHandler) SaveProtocol(w http.ResponseWriter, r *http.Req
 		renderSaveError(w, err)
 		return
 	}
-	renderSavedRedirect(w, p.Label+" saved", "/configure/routes")
+	renderSavedRedirect(w, p.Label+" staged", "/configure/routes")
 }
 
 // ospfInstance finds the OSPF instance of a protocol request, for the
@@ -895,7 +895,7 @@ func (h *ConfigureRoutesHandler) saveArea(w http.ResponseWriter, r *http.Request
 		renderSaveError(w, err)
 		return
 	}
-	renderSavedRedirect(w, p.Label+" area "+a.ID+" saved", "/configure/routes")
+	renderSavedRedirect(w, p.Label+" area "+a.ID+" staged", "/configure/routes")
 }
 
 // AddArea adds an area, with its interfaces, to an OSPF instance.

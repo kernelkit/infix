@@ -8,7 +8,6 @@ import (
 	"html/template"
 	"log"
 	"net/http"
-	"net/url"
 	"sync"
 
 	"infix/webui/internal/restconf"
@@ -101,7 +100,7 @@ func (h *ContainersHandler) Overview(w http.ResponseWriter, r *http.Request) {
 			go func(idx int, name string) {
 				defer wg.Done()
 				path := fmt.Sprintf("/data/infix-containers:containers/container=%s/resource-usage",
-					url.PathEscape(name))
+					restconf.EscapeKey(name))
 				var w containerListWrapper // keyed GETs nest under the full parent path
 				if err := h.RC.Get(ctx, path, &w); err != nil {
 					log.Printf("restconf resource-usage %s: %v", name, err)

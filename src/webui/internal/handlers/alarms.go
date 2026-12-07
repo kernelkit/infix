@@ -9,7 +9,6 @@ import (
 	"html/template"
 	"log"
 	"net/http"
-	"net/url"
 	"regexp"
 	"sort"
 	"strings"
@@ -297,7 +296,7 @@ func resourceName(resource string) string {
 // interfaces have one.
 func resourceLink(resource string) string {
 	if strings.HasPrefix(resource, "/ietf-interfaces:interfaces/interface[") {
-		return "/interfaces/" + url.PathEscape(resourceName(resource))
+		return "/interfaces/" + restconf.EscapeKey(resourceName(resource))
 	}
 	return ""
 }
@@ -349,16 +348,7 @@ func linkify(text string) template.HTML {
 // are one path segment, each value percent-encoded, RFC 8040 3.5.3.
 func alarmPath(resource, typeID, qualifier string) string {
 	return "/data/ietf-alarms:alarms/alarm-list/alarm=" +
-		keyEscape(resource) + "," + keyEscape(typeID) + "," + keyEscape(qualifier)
-}
-
-// keyEscape encodes a list key value for a RESTCONF path.  PathEscape
-// leaves ':', ',' and '=' alone, but they delimit module, keys and
-// values there, and rousette rejects them unencoded.
-var keyEscaper = strings.NewReplacer(":", "%3A", ",", "%2C", "=", "%3D")
-
-func keyEscape(v string) string {
-	return keyEscaper.Replace(url.PathEscape(v))
+		restconf.EscapeKey(resource) + "," + restconf.EscapeKey(typeID) + "," + restconf.EscapeKey(qualifier)
 }
 
 // alarmHealthItems is what the dashboard Health card shows for the

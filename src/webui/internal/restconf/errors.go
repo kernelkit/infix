@@ -113,7 +113,7 @@ func parseError(resp *http.Response) error {
 
 	var parts []string
 	for _, e := range errs {
-		msg := strings.TrimPrefix(unwrap(e.Message), "Validation failure: ")
+		msg := plainValue(strings.TrimPrefix(unwrap(e.Message), "Validation failure: "))
 		if msg == "" {
 			msg = e.Tag
 		}
@@ -136,6 +136,23 @@ func parseError(resp *http.Response) error {
 //	Internal server error due to sysrepo exception: <where> failed:
 //	SR_ERR_OPERATION_FAILED <msg> (SR_ERR_OPERATION_FAILED) [NETCONF: ...]
 var srFraming = regexp.MustCompile(`(?s)SR_ERR_[A-Z_]+ (.*?) \(SR_ERR_[A-Z_]+\)`)
+
+// libyang's words for a value its type refuses, with the value quoted
+var (
+	badPattern = regexp.MustCompile(`(?s)^Unsatisfied pattern - "(.*?)" does not match ".*"\.?$`)
+	badUnion   = regexp.MustCompile(`(?s)^Invalid union value "(.*?)" - no matching subtype found.*$`)
+)
+
+// plainValue says that a value is not valid in place of the pattern or
+// the list of union members libyang tried.
+func plainValue(msg string) string {
+	for _, re := range []*regexp.Regexp{badPattern, badUnion} {
+		if m := re.FindStringSubmatch(msg); m != nil {
+			return `"` + m[1] + `" is not a valid value`
+		}
+	}
+	return msg
+}
 
 // unwrap returns the message a user can act on from a sysrepo error.
 func unwrap(msg string) string {

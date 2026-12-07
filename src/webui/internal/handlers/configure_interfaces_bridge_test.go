@@ -52,6 +52,14 @@ var ifaceRefSchemaYang = map[string]string{
   import ietf-interfaces { prefix if; }
   container dhcp-server { list subnet { key subnet; leaf subnet { type string; } leaf if-name { type if:interface-ref; } } }
 }`,
+	"ietf-routing.yang": `module ietf-routing {
+  yang-version 1.1; namespace "urn:test:rt"; prefix rt;
+  import ietf-interfaces { prefix if; }
+  container routing { container control-plane-protocols { list control-plane-protocol { key "type name";
+    leaf type { type string; } leaf name { type string; }
+    container ospf { list area { key area-id; leaf area-id { type string; }
+      container interfaces { list interface { key name; leaf name { type if:interface-ref; } leaf cost { type uint16; } } } } } } } }
+}`,
 	"ieee802-dot1ab-lldp.yang": `module ieee802-dot1ab-lldp {
   yang-version 1.1; namespace "urn:test:lldp"; prefix lldp;
   import ietf-interfaces { prefix if; }
@@ -79,7 +87,9 @@ const ifaceRefCandidate = `{
 ]},
 "infix-firewall:firewall":{"zone":[{"name":"lan","interface":["lan1","wds-tauri"]}]},
 "infix-dhcp-server:dhcp-server":{"subnet":[{"subnet":"10.0.0.0/24","if-name":"wds-tauri"}]},
-"ieee802-dot1ab-lldp:lldp":{"port":[{"name":"wds-tauri","enabled":true},{"name":"lan1"}]}
+"ieee802-dot1ab-lldp:lldp":{"port":[{"name":"wds-tauri","enabled":true},{"name":"lan1"}]},
+"ietf-routing:routing":{"control-plane-protocols":{"control-plane-protocol":[{"type":"infix-routing:ospfv2","name":"default",
+  "ospf":{"area":[{"area-id":"0.0.0.0","interfaces":{"interface":[{"name":"wds-tauri","cost":10}]}}]}}]}}
 }`
 
 func ifaceRefHandler(t *testing.T) (*ConfigureInterfacesHandler, *testutil.MockFetcher) {
@@ -138,10 +148,11 @@ func TestDeleteInterfaceDropsEveryReference(t *testing.T) {
 	}
 	want := []string{
 		"/ieee802-dot1ab-lldp:lldp/port=wds-tauri",
-		"/ietf-interfaces:interfaces/interface=br0/infix-interfaces:bridge/forwarding-database/entry=00:11:22:33:44:55,99",
-		"/ietf-interfaces:interfaces/interface=br0/infix-interfaces:bridge/multicast-filters/multicast-filter=01:00:5e:01:01:01/ports=wds-tauri",
+		"/ietf-interfaces:interfaces/interface=br0/infix-interfaces:bridge/forwarding-database/entry=00%3A11%3A22%3A33%3A44%3A55,99",
+		"/ietf-interfaces:interfaces/interface=br0/infix-interfaces:bridge/multicast-filters/multicast-filter=01%3A00%3A5e%3A01%3A01%3A01/ports=wds-tauri",
 		"/ietf-interfaces:interfaces/interface=br0/infix-interfaces:bridge/vlans/vlan=99/tagged=wds-tauri",
 		"/ietf-interfaces:interfaces/interface=br0/infix-interfaces:bridge/vlans/vlan=99/untagged=wds-tauri",
+		"/ietf-routing:routing/control-plane-protocols/control-plane-protocol=infix-routing%3Aospfv2,default/ospf/area=0.0.0.0/interfaces/interface=wds-tauri",
 		"/infix-dhcp-server:dhcp-server/subnet=10.0.0.0%2F24/if-name",
 		"/infix-firewall:firewall/zone=lan/interface=wds-tauri",
 	}

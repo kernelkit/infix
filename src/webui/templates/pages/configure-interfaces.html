@@ -430,9 +430,11 @@
                                   data-edit-form="{{$radioFormID}}"
                                   data-edit-source="{{$radioPickerID}}"
                                   data-show="{{$radioFormID}}">Edit</button>
+                          {{if $.WizardAvailableRadios}}
                           <button type="button" class="btn btn-secondary btn-sm"
                                   data-add-form="{{$radioFormID}}"
                                   data-show="{{$radioFormID}}">+ New</button>
+                          {{end}}
                         </div>
                         <div id="{{$radioFormID}}" hidden class="ks-create-form" data-wifi-caps="{{$.WizardRadioCaps}}">
                           <input type="hidden" name="picker-id" value="{{$radioPickerID}}">
@@ -769,9 +771,18 @@
                     </summary>
                     <table class="info-table" style="margin-top:0.5rem">
                       <tr>
+                        <th>Enabled{{template "field-info" (index $d "stp")}}</th>
+                        <td>
+                          <label><input type="checkbox" name="stp-enabled"
+                                 {{if and .Bridge .Bridge.STP}}checked{{end}}>
+                                 Run spanning tree on this bridge</label>
+                        </td>
+                        <td class="cfg-reset-col"></td>
+                      </tr>
+                      <tr>
                         <th>Protocol{{template "field-info" (index $d "stp-force")}}</th>
                         <td>
-                          {{$stpForce := "rstp"}}{{if and .Bridge .Bridge.STP.ForceProtocol}}{{$stpForce = .Bridge.STP.ForceProtocol}}{{end}}
+                          {{$stpForce := "rstp"}}{{if and .Bridge .Bridge.STP .Bridge.STP.ForceProtocol}}{{$stpForce = .Bridge.STP.ForceProtocol}}{{end}}
                           <select class="cfg-input" name="stp-force-protocol">
                             {{range $.STPProtoOptions}}
                             <option value="{{.Value}}" {{if eq $stpForce .Value}}selected{{end}}>{{.Label}}</option>
@@ -789,7 +800,7 @@
                         <th>Hello time (s){{template "field-info" (index $d "stp-hello")}}</th>
                         <td>
                           <input class="cfg-input cfg-input-sm" type="number" name="stp-hello-time"
-                                 value="{{if and .Bridge .Bridge.STP.HelloTime}}{{.Bridge.STP.HelloTime}}{{else}}2{{end}}"
+                                 value="{{if and .Bridge .Bridge.STP .Bridge.STP.HelloTime}}{{.Bridge.STP.HelloTime}}{{else}}2{{end}}"
                                  min="1" max="10">
                         </td>
                         <td class="cfg-reset-col">
@@ -803,7 +814,7 @@
                         <th>Forward delay (s){{template "field-info" (index $d "stp-fwd-delay")}}</th>
                         <td>
                           <input class="cfg-input cfg-input-sm" type="number" name="stp-forward-delay"
-                                 value="{{if and .Bridge .Bridge.STP.ForwardDelay}}{{.Bridge.STP.ForwardDelay}}{{else}}15{{end}}"
+                                 value="{{if and .Bridge .Bridge.STP .Bridge.STP.ForwardDelay}}{{.Bridge.STP.ForwardDelay}}{{else}}15{{end}}"
                                  min="4" max="30">
                         </td>
                         <td class="cfg-reset-col">
@@ -817,7 +828,7 @@
                         <th>Max age (s){{template "field-info" (index $d "stp-max-age")}}</th>
                         <td>
                           <input class="cfg-input cfg-input-sm" type="number" name="stp-max-age"
-                                 value="{{if and .Bridge .Bridge.STP.MaxAge}}{{.Bridge.STP.MaxAge}}{{else}}20{{end}}"
+                                 value="{{if and .Bridge .Bridge.STP .Bridge.STP.MaxAge}}{{.Bridge.STP.MaxAge}}{{else}}20{{end}}"
                                  min="6" max="40">
                         </td>
                         <td class="cfg-reset-col">
@@ -831,7 +842,7 @@
                         <th>Transmit hold count{{template "field-info" (index $d "stp-hold-count")}}</th>
                         <td>
                           <input class="cfg-input cfg-input-sm" type="number" name="stp-transmit-hold-count"
-                                 value="{{if and .Bridge .Bridge.STP.TransmitHoldCount}}{{.Bridge.STP.TransmitHoldCount}}{{else}}6{{end}}"
+                                 value="{{if and .Bridge .Bridge.STP .Bridge.STP.TransmitHoldCount}}{{.Bridge.STP.TransmitHoldCount}}{{else}}6{{end}}"
                                  min="1" max="10">
                         </td>
                         <td class="cfg-reset-col">
@@ -845,7 +856,7 @@
                         <th>Max hops{{template "field-info" (index $d "stp-max-hops")}}</th>
                         <td>
                           <input class="cfg-input cfg-input-sm" type="number" name="stp-max-hops"
-                                 value="{{if and .Bridge .Bridge.STP.MaxHops}}{{.Bridge.STP.MaxHops}}{{else}}20{{end}}"
+                                 value="{{if and .Bridge .Bridge.STP .Bridge.STP.MaxHops}}{{.Bridge.STP.MaxHops}}{{else}}20{{end}}"
                                  min="1" max="255">
                         </td>
                         <td class="cfg-reset-col">
@@ -863,8 +874,7 @@
                   </details>
                 </form>
 
-                {{/* Multicast Snooping — parallel STP layout. YANG
-                     defaults inline: querier=auto, query-interval=125. */}}
+                {{if not .BridgeIs8021Q}}
                 <form hx-post="/configure/interfaces/{{.Name}}/bridge/multicast" hx-swap="none">
                   <details style="margin-top:0.5rem">
                     <summary style="cursor:pointer;font-size:0.9em;color:var(--text-muted);padding:0.25rem 0">
@@ -875,7 +885,7 @@
                         <th>Snooping{{template "field-info" (index $d "mc-snoop")}}</th>
                         <td>
                           <label><input type="checkbox" name="snooping"
-                                 {{if or (not .Bridge) (not .Bridge.Multicast) (not .Bridge.Multicast.Snooping) (deref .Bridge.Multicast.Snooping)}}checked{{end}}>
+                                 {{if and .Bridge .Bridge.Multicast (or (not .Bridge.Multicast.Snooping) (deref .Bridge.Multicast.Snooping))}}checked{{end}}>
                                  Enable IGMP/MLD snooping</label>
                         </td>
                         <td class="cfg-reset-col">
@@ -923,6 +933,7 @@
                     </div>
                   </details>
                 </form>
+                {{end}}
 
                 {{/* 802.1Q VLANs — matrix layout: rows = VLAN, columns
                      = bridge ports + self, cells = U/T/-. Click VID to
@@ -1162,6 +1173,130 @@
               </div>
               {{end}}{{/* IsLag */}}
 
+              {{/* ── WireGuard editor ─────────────────────────────────── */}}
+              {{if .IsWireGuard}}
+              {{$wg := .WireGuard}}
+              <div style="margin-top:1rem">
+                <h4 class="cfg-section-head">WireGuard</h4>
+                <form hx-post="/configure/interfaces/{{.Name}}/wireguard" hx-swap="none">
+                  <table class="info-table">
+                    <tr>
+                      <th>Private key{{template "field-info" (index $d "wg-key")}}</th>
+                      <td>
+                        <select class="cfg-input" name="private-key" required>
+                          {{if not (and $wg $wg.PrivateKey)}}<option value="">— select a key —</option>{{end}}
+                          {{range $.WizardAsymKeys}}
+                          <option value="{{.}}" {{if and $wg (eq . $wg.PrivateKey)}}selected{{end}}>{{.}}</option>
+                          {{end}}
+                        </select>
+                      </td>
+                    </tr>
+                    {{if .WGPublicKey}}
+                    <tr>
+                      <th>Public key</th>
+                      <td><code class="cfg-input-mono">{{.WGPublicKey}}</code></td>
+                    </tr>
+                    {{end}}
+                    <tr>
+                      <th>Listen port{{template "field-info" (index $d "wg-port")}}</th>
+                      <td>
+                        <input class="cfg-input cfg-input-sm" type="number" name="listen-port" min="0" max="65535"
+                               {{if and $wg $wg.ListenPort}}value="{{deref $wg.ListenPort}}"{{end}} placeholder="default">
+                      </td>
+                    </tr>
+                  </table>
+                  <div class="cfg-card-footer" style="padding-left:0">
+                    <button class="btn btn-primary btn-sm" type="submit">Save WireGuard Settings</button>
+                    <span class="cfg-save-status"></span>
+                  </div>
+                </form>
+
+                <h4 class="cfg-section-head" style="margin-top:1rem">Peers</h4>
+                <table class="data-table cfg-table">
+                  <thead>
+                    <tr>
+                      <th>Key bag{{template "field-info" (index $d "wg-bag")}}</th>
+                      <th>Endpoint{{template "field-info" (index $d "wg-endpoint")}}</th>
+                      <th>Allowed IPs{{template "field-info" (index $d "wg-allowed-ips")}}</th>
+                      <th>Keepalive{{template "field-info" (index $d "wg-keepalive")}}</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {{$ifname := .Name}}
+                    {{if $wg}}{{range $wg.Peers}}
+                    <tr>
+                      <td>{{.PublicKeyBag}}{{if .Peer}} <span class="text-muted">({{len .Peer}} per-key entries)</span>{{end}}</td>
+                      <td>{{.Endpoint}}{{if .EndpointPort}}:{{deref .EndpointPort}}{{end}}</td>
+                      <td>{{join .AllowedIPs ", "}}</td>
+                      <td>{{if .PersistentKeepalive}}{{deref .PersistentKeepalive}} s{{end}}</td>
+                      <td class="cfg-action-col">
+                        <button type="button" class="btn-icon btn-icon-danger" title="Remove peer {{.PublicKeyBag}}"
+                                hx-delete="/configure/interfaces/{{$ifname}}/wireguard/peers/{{.PublicKeyBag | pathEscape}}"
+                                hx-swap="none"
+                                hx-confirm="Remove peer {{.PublicKeyBag}} from {{$ifname}}?">{{template "icon-trash"}}</button>
+                      </td>
+                    </tr>
+                    {{end}}{{end}}
+                    {{if not (and $wg $wg.Peers)}}
+                    <tr><td colspan="5" class="text-muted">No peers configured.</td></tr>
+                    {{end}}
+                  </tbody>
+                </table>
+                <div id="add-wg-peer-{{$i}}" hidden class="cfg-add-panel" style="padding:0.5rem 0">
+                  <form hx-post="/configure/interfaces/{{.Name}}/wireguard/peers" hx-swap="none">
+                    <table class="info-table">
+                      <tr>
+                        <th>Key bag{{template "field-info" (index $d "wg-bag")}}</th>
+                        <td>
+                          <input class="cfg-input" type="text" name="bag" required list="wg-bags-{{$i}}" placeholder="e.g. laptop">
+                          <datalist id="wg-bags-{{$i}}">{{range $.WGBags}}<option value="{{.}}">{{end}}</datalist>
+                        </td>
+                      </tr>
+                      <tr>
+                        <th>Public key</th>
+                        <td><input class="cfg-input cfg-input-mono" type="text" name="public-key" size="46"
+                                   placeholder="the peer's key, for a new bag"></td>
+                      </tr>
+                      <tr>
+                        <th>Endpoint{{template "field-info" (index $d "wg-endpoint")}}</th>
+                        <td>
+                          <input class="cfg-input" type="text" name="endpoint" placeholder="IP address">
+                          <input class="cfg-input cfg-input-sm" type="number" name="endpoint-port" min="0" max="65535"
+                                 placeholder="port" style="width:6rem">
+                        </td>
+                      </tr>
+                      <tr>
+                        <th>Allowed IPs{{template "field-info" (index $d "wg-allowed-ips")}}</th>
+                        <td><input class="cfg-input" type="text" name="allowed-ips" placeholder="10.0.0.2/32, fd00::2/128"></td>
+                      </tr>
+                      <tr>
+                        <th>Keepalive{{template "field-info" (index $d "wg-keepalive")}}</th>
+                        <td><input class="cfg-input cfg-input-sm" type="number" name="persistent-keepalive" min="1" max="65535"
+                                   placeholder="off"> s</td>
+                      </tr>
+                      <tr>
+                        <th>Preshared key{{template "field-info" (index $d "wg-psk")}}</th>
+                        <td>
+                          <select class="cfg-input" name="preshared-key">
+                            <option value="">— none —</option>
+                            {{range $.WizardSymKeys}}<option value="{{.Name}}">{{.Name}}</option>{{end}}
+                          </select>
+                        </td>
+                      </tr>
+                    </table>
+                    <div class="cfg-card-footer" style="padding-left:0">
+                      <button class="btn btn-primary btn-sm" type="submit">Add Peer</button>
+                      <span class="cfg-save-status"></span>
+                    </div>
+                  </form>
+                </div>
+                <div class="cfg-card-footer" style="padding:0.5rem 0 0">
+                  <button type="button" class="btn-add-row" data-show="add-wg-peer-{{$i}}">+ Add peer</button>
+                </div>
+              </div>
+              {{end}}{{/* IsWireGuard */}}
+
             </div>{{/* key-detail-body */}}
           </td>
         </tr>
@@ -1358,17 +1493,6 @@
             <th>Name{{template "field-info" (index $d "name")}}</th>
             <td><input class="cfg-input" type="text" name="name"
                        value="{{index .WizardNames "dummy"}}" required></td>
-          </tr>
-        </table>
-      </fieldset>
-
-      {{/* Loopback */}}
-      <fieldset class="iface-fields" id="iface-fields-loopback" hidden disabled>
-        <table class="info-table">
-          <tr>
-            <th>Name{{template "field-info" (index $d "name")}}</th>
-            <td><input class="cfg-input" type="text" name="name"
-                       value="{{index .WizardNames "loopback"}}" required></td>
           </tr>
         </table>
       </fieldset>
@@ -1571,9 +1695,11 @@
                         data-edit-form="add-wifi-radio-form"
                         data-edit-source="add-iface-wifi-radio"
                         data-show="add-wifi-radio-form">Edit</button>
+                {{if .WizardAvailableRadios}}
                 <button type="button" class="btn btn-secondary btn-sm"
                         data-add-form="add-wifi-radio-form"
                         data-show="add-wifi-radio-form">+ New</button>
+                {{end}}
               </div>
               <div id="add-wifi-radio-form" hidden class="ks-create-form" data-wifi-caps="{{.WizardRadioCaps}}">
                 <table class="info-table info-table-sub">
@@ -1742,7 +1868,7 @@
       <fieldset class="iface-fields iface-fields-unsupported" id="iface-fields-unsupported" hidden disabled>
         <p class="empty-message">
           This interface type isn't supported by the curated form yet.
-          Use the <a href="/yang-tree?node=/ietf-interfaces:interfaces">Advanced YANG tree</a>
+          Use the <a href="/configure/tree?path=/ietf-interfaces:interfaces">Advanced YANG tree</a>
           to configure it.
         </p>
       </fieldset>
@@ -1777,11 +1903,13 @@
                              {{if and .IPv4 .IPv4.Forwarding}}checked{{end}}>
                       Forwarding{{template "field-info" (index $.Desc "ipv4-forwarding")}}
                     </label>
+                    {{if ne .TypeSlug "wireguard"}}
                     <label style="display:flex;align-items:center;gap:0.35rem;cursor:pointer;font-weight:normal">
                       <input type="checkbox" name="dhcp" value="true" data-fold-target="{{$ipv4Fold}}"
                              {{if .DHCPv4Enabled}}checked{{end}}>
                       DHCP client{{template "field-info" (index $.Desc "ipv4-dhcp")}}
                     </label>
+                    {{end}}
                     <label style="display:flex;align-items:center;gap:0.35rem;cursor:pointer;font-weight:normal">
                       <input type="checkbox" name="autoconf" value="true"
                              {{if and .IPv4 .IPv4.Autoconf}}checked{{end}}>
@@ -1909,11 +2037,13 @@
                              {{if and .IPv6 .IPv6.Forwarding}}checked{{end}}>
                       Forwarding{{template "field-info" (index $.Desc "ipv6-forwarding")}}
                     </label>
+                    {{if ne .TypeSlug "wireguard"}}
                     <label style="display:flex;align-items:center;gap:0.35rem;cursor:pointer;font-weight:normal">
                       <input type="checkbox" name="dhcp" value="true" data-fold-target="{{$ipv6Fold}}"
                              {{if .DHCPv6Enabled}}checked{{end}}>
                       DHCPv6 client{{template "field-info" (index $.Desc "ipv6-dhcp")}}
                     </label>
+                    {{end}}
                     <label style="display:flex;align-items:center;gap:0.35rem;cursor:pointer;font-weight:normal">
                       <input type="checkbox" name="slaac" value="true"
                              {{if and .IPv6 .IPv6.SLAACv6}}checked{{end}}>

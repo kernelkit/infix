@@ -7,6 +7,7 @@ import (
 	"html/template"
 	"log"
 	"net/http"
+	"net/netip"
 	"strings"
 	"sync"
 
@@ -181,8 +182,16 @@ func (h *ConfigureRoutesHandler) AddRoute(w http.ResponseWriter, r *http.Request
 		renderSaveError(w, fmt.Errorf("destination prefix is required"))
 		return
 	}
+	if _, err := netip.ParsePrefix(prefix); err != nil {
+		renderSaveError(w, fmt.Errorf("destination prefix: %q is not a valid prefix", prefix))
+		return
+	}
 	if nexthop == "" && iface == "" {
 		renderSaveError(w, fmt.Errorf("next-hop address or outgoing interface is required"))
+		return
+	}
+	if _, err := netip.ParseAddr(nexthop); nexthop != "" && err != nil {
+		renderSaveError(w, fmt.Errorf("next-hop: %q is not a valid address", nexthop))
 		return
 	}
 

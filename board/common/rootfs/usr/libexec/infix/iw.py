@@ -680,8 +680,9 @@ def scan_encryption(rsn, wpa, privacy):
 def parse_scan_dump(ifname, max_age=None):
     """
     Parse 'iw dev <name> scan dump' into a list of networks, best
-    signal first.  Hidden networks have no ssid.  With max_age, in ms,
-    networks last heard before that are left out.
+    signal first.  Hidden networks have no ssid, mesh points are left
+    out.  With max_age, in ms, networks last heard before that are left
+    out.
     """
     output = run_iw('dev', ifname, 'scan', 'dump')
     if output is None:
@@ -724,6 +725,8 @@ def parse_scan_dump(ifname, max_age=None):
             ssid = decode_iw_ssid(stripped[5:].strip())
             if ssid:
                 bss['ssid'] = ssid
+        elif stripped.startswith('MESH ID:'):
+            bss['mesh'] = True
         elif stripped.startswith('RSN:'):
             ie = 'rsn'
             bss[ie] = ''
@@ -737,7 +740,7 @@ def parse_scan_dump(ifname, max_age=None):
 
     result = []
     for bss in networks:
-        if 'frequency' not in bss:
+        if 'frequency' not in bss or bss.get('mesh'):
             continue
         if max_age is not None and bss.get('age', 0) > max_age:
             continue

@@ -22,19 +22,20 @@
               hx-delete="/configure/tree/presence?path={{.Path | urlquery}}"
               hx-target="#yang-detail"
               hx-swap="innerHTML"
-              title="{{.Presence}} — click to disable">&#9679; Enabled</button>
+              hx-confirm="Delete {{.Name}}? This removes the whole subtree."
+              title="{{.Presence}} — click to delete">&#9679; Configured</button>
       {{else}}
       <button class="btn btn-sm yt-presence-toggle yt-presence-off"
               hx-put="/configure/tree/presence?path={{.Path | urlquery}}"
               hx-target="#yang-detail"
               hx-swap="innerHTML"
-              title="{{.Presence}} — click to enable">&#9675; Disabled</button>
+              title="{{.Presence}} — click to create">&#9675; Not configured</button>
       {{end}}
     </div>
     {{else if and .Presence $ro}}
     <div class="yt-presence-header">
       <span class="yt-presence-toggle {{if .Exists}}yt-presence-on{{else}}yt-presence-off{{end}}">
-        {{if .Exists}}&#9679; Enabled{{else}}&#9675; Disabled{{end}}
+        {{if .Exists}}&#9679; Configured{{else}}&#9675; Not configured{{end}}
       </span>
     </div>
     {{end}}
@@ -100,11 +101,11 @@
               </div>
             {{else if and .Type (eq .Type.Kind "enumeration") .Type.Enums}}
               <select class="cfg-input" name="{{.Name}}">
-                {{range .Type.Enums}}<option value="{{.}}" {{if or (eq . $cv) (and (eq $cv "") (eq . $default))}}selected{{end}}>{{.}}{{if and $default (eq . $default)}} (default){{end}}</option>{{end}}
+                {{if and (eq $cv "") (not $default)}}<option value="" selected>(not set)</option>{{end}}{{range .Type.Enums}}<option value="{{.}}" {{if or (eq . $cv) (and (eq $cv "") (eq . $default))}}selected{{end}}>{{.}}{{if and $default (eq . $default)}} (default){{end}}</option>{{end}}
               </select>
             {{else if and .Type (eq .Type.Kind "identityref") .Type.Identities}}
               <select class="cfg-input" name="{{.Name}}">
-                {{range .Type.Identities}}<option value="{{.}}" {{if or (eq . $cv) (and (eq $cv "") (eq . $default))}}selected{{end}}>{{stripPrefix .}}{{if and $default (eq . $default)}} (default){{end}}</option>{{end}}
+                {{if and (eq $cv "") (not $default)}}<option value="" selected>(not set)</option>{{end}}{{range .Type.Identities}}<option value="{{.}}" {{if or (sameIdentity . $cv) (and (eq $cv "") (sameIdentity . $default))}}selected{{end}}>{{stripPrefix .}}{{if and $default (sameIdentity . $default)}} (default){{end}}</option>{{end}}
               </select>
             {{else if and .Type (or (eq .Type.Kind "int8")  (eq .Type.Kind "int16")
                                   (eq .Type.Kind "int32") (eq .Type.Kind "int64")
@@ -180,11 +181,15 @@
         <tbody>
           {{range $list.Rows}}
           {{$row := .}}
+          {{if $row.InstancePath}}
           <tr class="yt-list-row{{if $list.Complex}} yt-list-row-nav{{end}}"
               data-yang-path="{{$row.InstancePath}}"
               hx-get="{{$nodeBase}}/node?path={{$row.InstancePath | urlquery}}{{if $list.ParentPath}}&parent={{$list.ParentPath | urlquery}}{{end}}"
               hx-target="#yang-detail"
               hx-swap="innerHTML">
+          {{else}}
+          <tr>
+          {{end}}
             {{if $list.Complex}}
             <td class="yt-nav-col">
               {{template "icon-yt-row-arrow"}}
@@ -193,6 +198,7 @@
             {{range $list.Columns}}<td>{{index $row.Values .Name}}</td>{{end}}
             {{if not $list.ReadOnly}}
             <td class="cfg-action-col">
+              {{if $row.InstancePath}}
               <button type="button" class="btn-icon btn-icon-danger yt-sp"
                       title="Delete {{$row.InstanceName}}"
                       hx-delete="/configure/tree/list-row?path={{$row.InstancePath | urlquery}}&parent={{$list.ParentPath | urlquery}}"
@@ -201,6 +207,7 @@
                       hx-confirm="Delete {{$row.InstanceName}}?">
                 {{template "icon-trash"}}
               </button>
+              {{end}}
             </td>
             {{end}}
           </tr>
@@ -225,6 +232,8 @@
                   <select class="cfg-input" name="{{.Name}}" title="{{.Name}}">
                     {{range .Type.Identities}}<option value="{{.}}">{{stripPrefix .}}</option>{{end}}
                   </select>
+                {{else if and .Type (or (eq .Type.Kind "boolean") (eq .Type.Kind "empty"))}}
+                  {{template "yang-add-flag" .}}
                 {{else if and .Type (or (eq .Type.Kind "int8")  (eq .Type.Kind "int16")
                                        (eq .Type.Kind "int32") (eq .Type.Kind "int64")
                                        (eq .Type.Kind "uint8") (eq .Type.Kind "uint16")
@@ -314,11 +323,11 @@
                 </div>
               {{else if and .Type (eq .Type.Kind "enumeration") .Type.Enums}}
                 <select class="cfg-input" name="{{.Name}}">
-                  {{range .Type.Enums}}<option value="{{.}}" {{if or (eq . $cv) (and (eq $cv "") (eq . $default))}}selected{{end}}>{{.}}{{if and $default (eq . $default)}} (default){{end}}</option>{{end}}
+                  {{if and (eq $cv "") (not $default)}}<option value="" selected>(not set)</option>{{end}}{{range .Type.Enums}}<option value="{{.}}" {{if or (eq . $cv) (and (eq $cv "") (eq . $default))}}selected{{end}}>{{.}}{{if and $default (eq . $default)}} (default){{end}}</option>{{end}}
                 </select>
               {{else if and .Type (eq .Type.Kind "identityref") .Type.Identities}}
                 <select class="cfg-input" name="{{.Name}}">
-                  {{range .Type.Identities}}<option value="{{.}}" {{if or (eq . $cv) (and (eq $cv "") (eq . $default))}}selected{{end}}>{{stripPrefix .}}{{if and $default (eq . $default)}} (default){{end}}</option>{{end}}
+                  {{if and (eq $cv "") (not $default)}}<option value="" selected>(not set)</option>{{end}}{{range .Type.Identities}}<option value="{{.}}" {{if or (sameIdentity . $cv) (and (eq $cv "") (sameIdentity . $default))}}selected{{end}}>{{stripPrefix .}}{{if and $default (sameIdentity . $default)}} (default){{end}}</option>{{end}}
                 </select>
               {{else if and .Type (or (eq .Type.Kind "int8")  (eq .Type.Kind "int16")
                                     (eq .Type.Kind "int32") (eq .Type.Kind "int64")

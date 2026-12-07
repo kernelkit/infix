@@ -87,6 +87,27 @@ func (h *SystemHandler) Reboot(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprint(w, rebootSpinnerHTML)
 }
 
+// DeviceStatus answers 204 when the RESTCONF server answers, whatever it
+// says, and 503 when it cannot be reached or a proxy answers for it.
+// GET /device-status
+func (h *SystemHandler) DeviceStatus(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	resp, err := h.RC.Do(ctx, http.MethodGet, "/yang-library-version", "", nil)
+	if err != nil {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		return
+	}
+	io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+	switch resp.StatusCode {
+	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		w.WriteHeader(http.StatusServiceUnavailable)
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
 const rebootSpinnerHTML = `<div class="reboot-overlay">
   <div class="reboot-spinner"></div>
   <p class="reboot-message">Rebooting&hellip;</p>
@@ -158,8 +179,7 @@ func (h *SystemHandler) Shutdown(w http.ResponseWriter, r *http.Request) {
 }
 
 // shutdownHTML is the overlay shown after a shutdown RPC succeeds.
-// Uses .reboot-overlay so the 60 s hard-cap redirect fires (session is dead anyway),
-// but omits #reboot-status so the JS does not update the message to "coming back…".
+// It has no #reboot-status, so the page does not wait for the device to return.
 const shutdownHTML = `<div class="reboot-overlay">
   <div class="reboot-spinner"></div>
   <p class="reboot-message">Shutting down&hellip;</p>
@@ -546,16 +566,36 @@ func (d softwareData) BootedVersion() string {
 	return ""
 }
 
+// NextSlot returns the slot the device boots next when that is not the
+// booted one and holds another version, i.e. an install awaiting reboot.
+func (d softwareData) NextSlot() *slotEntry {
+	b := d.bootedSlot()
+	if b == nil || len(d.BootOrder) == 0 || d.BootOrder[0] == b.Name {
+		return nil
+	}
+	for i := range d.Slots {
+		if d.Slots[i].Name == d.BootOrder[0] && d.Slots[i].Version != b.Version {
+			return &d.Slots[i]
+		}
+	}
+	return nil
+}
+
 // OtherSlots returns the slots with a different version than the booted
-// one, i.e., those the user should also upgrade, issue #1637.
+// one, i.e., those the user should also upgrade, issue #1637.  The slot
+// that boots next is left out, it is not behind but waiting for a reboot.
 func (d softwareData) OtherSlots() []slotEntry {
 	b := d.bootedSlot()
 	if b == nil {
 		return nil
 	}
+	next := d.NextSlot()
 
 	var other []slotEntry
 	for _, s := range d.Slots {
+		if next != nil && s.Name == next.Name {
+			continue
+		}
 		if s.Version != b.Version {
 			other = append(other, s)
 		}
@@ -626,10 +666,17 @@ func (h *SystemHandler) Software(w http.ResponseWriter, r *http.Request) {
 
 			data.Installer = newInstallerEntry(sw.SystemState.Software.Installer)
 
-			h.swSlots.mu.Lock()
-			h.swSlots.bootOrder = slices.Clone(data.BootOrder)
-			h.swSlots.slots = slices.Clone(data.Slots)
-			h.swSlots.mu.Unlock()
+			// The device reports no slots while RAUC is busy installing.
+			if len(data.Slots) == 0 && data.Installer != nil && data.Installer.Active {
+				h.swSlots.mu.RLock()
+				data.Slots = slices.Clone(h.swSlots.slots)
+				h.swSlots.mu.RUnlock()
+			} else {
+				h.swSlots.mu.Lock()
+				h.swSlots.bootOrder = slices.Clone(data.BootOrder)
+				h.swSlots.slots = slices.Clone(data.Slots)
+				h.swSlots.mu.Unlock()
+			}
 		}
 	}
 
@@ -653,8 +700,7 @@ func (h *SystemHandler) SetBootOrder(w http.ResponseWriter, r *http.Request) {
 	}
 	order := r.Form["boot-order"]
 	if len(order) == 0 || len(order) > 3 {
-		w.Header().Set("Content-Type", "text/html")
-		fmt.Fprint(w, `<span class="sc-fd-err">Invalid boot order.</span>`)
+		http.Error(w, "Invalid boot order", http.StatusBadRequest)
 		return
 	}
 	body := map[string]any{
@@ -664,9 +710,12 @@ func (h *SystemHandler) SetBootOrder(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.RC.PostJSON(r.Context(), "/operations/infix-system:set-boot-order", body); err != nil {
 		log.Printf("set-boot-order: %v", err)
-		w.Header().Set("Content-Type", "text/html")
-		fmt.Fprintf(w, `<span class="sc-fd-err">Failed: %s</span>`,
-			template.HTMLEscapeString(err.Error()))
+		msg := "Failed"
+		var re *restconf.Error
+		if errors.As(err, &re) && re.Message != "" {
+			msg += ": " + re.Message
+		}
+		http.Error(w, msg, rcStatus(err))
 		return
 	}
 	w.Header().Set("HX-Refresh", "true")

@@ -18,6 +18,18 @@ func StripModulePrefix(v string) string {
 	return v
 }
 
+// SameIdentity reports whether two identityref values name the same
+// identity.  A value without a module prefix matches on the name alone.
+func SameIdentity(a, b string) bool {
+	if a == b {
+		return true
+	}
+	if strings.Contains(a, ":") && strings.Contains(b, ":") {
+		return false
+	}
+	return StripModulePrefix(a) == StripModulePrefix(b)
+}
+
 // OptionsFor returns IdentityOption entries for the identityref or enumeration
 // leaf at path. Returns nil when schema is unavailable or the leaf has no options.
 func OptionsFor(mgr *Manager, path string) []IdentityOption {
@@ -143,4 +155,23 @@ func Reflow(desc string) string {
 	flush()
 
 	return out.String()
+}
+
+// Selected returns the option a select shows for value v: the one it
+// names, with or without the module prefix a datastore leaves out for
+// the leaf's own module, or the default when v is empty.
+func Selected(opts []IdentityOption, v string) string {
+	for _, o := range opts {
+		if v == "" && o.IsDefault || v != "" && o.Value == v {
+			return o.Value
+		}
+	}
+	if v != "" && !strings.Contains(v, ":") {
+		for _, o := range opts {
+			if o.Label == v {
+				return o.Value
+			}
+		}
+	}
+	return v
 }

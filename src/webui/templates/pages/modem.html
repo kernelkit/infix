@@ -25,7 +25,7 @@
       <tr><th>Signal</th><td>{{template "modem-signal" .Summary}}{{if .Summary.SignalDetail}}<div class="text-muted modem-signal-detail">{{.Summary.SignalDetail}}</div>{{end}}</td></tr>
       {{template "info-rows" .Status}}
     </table>
-    <div id="modem-restart-result" hx-preserve="true"></div>
+    <div id="modem-restart-result" data-refresh-keep></div>
   </section>
 
   <section class="info-card">

@@ -234,7 +234,7 @@ func (h *ConfigureInterfacesHandler) SaveQoSPort(w http.ResponseWriter, r *http.
 			return
 		}
 	}
-	renderSavedRedirect(w, "QoS saved", "/configure/qos/ports")
+	renderSavedRedirect(w, "QoS staged", "/configure/qos/ports")
 }
 
 // scheduleText names a gate control list: "1000 µs cycle, 4 entries".
