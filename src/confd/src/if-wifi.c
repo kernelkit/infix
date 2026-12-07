@@ -189,7 +189,7 @@ int wifi_mode_changed(struct lyd_node *wifi)
 /*
  * The mode's wpa_supplicant runs only while the interface is enabled,
  * another station on the radio may be the enabled one.  A running
- * instance keeps stale driver state on a recreated netdev, so restart.
+ * station keeps stale driver state on a recreated netdev, so restart.
  */
 static void wifi_gen_service(FILE *fp, const char *svc, const char *ifname,
 			     struct lyd_node *cif, bool restart)
@@ -211,12 +211,11 @@ static void wifi_gen_service(FILE *fp, const char *svc, const char *ifname,
 
 /*
  * A changed wpa_supplicant config only takes effect when the daemon
- * reloads it, so nudge the service whenever the wifi subtree changed.
+ * reloads it, so touch the service whenever the wifi subtree changed.
  */
 static int wifi_gen_reload(struct lyd_node *dif, struct lyd_node *cif, struct dagger *net)
 {
 	const char *ifname = lydx_get_cattr(cif, "name");
-	bool restart = false;
 	const char *svc;
 	FILE *fp;
 
@@ -230,9 +229,7 @@ static int wifi_gen_reload(struct lyd_node *dif, struct lyd_node *cif, struct da
 		svc = "station";
 		break;
 	case wifi_mesh:
-		/* A reloaded mesh point never rejoins */
 		svc = "mesh";
-		restart = true;
 		break;
 	default:
 		return SR_ERR_OK;
@@ -242,7 +239,7 @@ static int wifi_gen_reload(struct lyd_node *dif, struct lyd_node *cif, struct da
 	if (!fp)
 		return SR_ERR_INTERNAL;
 
-	wifi_gen_service(fp, svc, ifname, cif, restart);
+	wifi_gen_service(fp, svc, ifname, cif, false);
 	fclose(fp);
 
 	return SR_ERR_OK;
@@ -758,7 +755,7 @@ int wifi_add_iface(struct lyd_node *cif, struct dagger *net)
 	case wifi_mesh:
 		fprintf(iw, "iw phy %s interface add %s type mesh%s\n", radio, ifname, addr);
 		wifi_gen_mesh(cif);
-		wifi_gen_service(iw, "mesh", ifname, cif, true);
+		wifi_gen_service(iw, "mesh", ifname, cif, false);
 		break;
 	default:
 		ERROR("WiFi mode %d unknown", mode);
