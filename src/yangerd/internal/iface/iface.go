@@ -744,8 +744,8 @@ func lagPortLower(iplink map[string]any) map[string]any {
 	if _, ok := info["ad_aggregator_id"]; ok {
 		port["lacp"] = map[string]any{
 			"aggregator-id": info["ad_aggregator_id"],
-			"actor-state":   getString(info, "ad_actor_oper_port_state_str"),
-			"partner-state": getString(info, "ad_partner_oper_port_state_str"),
+			"actor-state":   getStrings(info, "ad_actor_oper_port_state_str"),
+			"partner-state": getStrings(info, "ad_partner_oper_port_state_str"),
 		}
 	}
 

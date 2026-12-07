@@ -16,6 +16,8 @@ All notable changes to the project are documented in this file.
 
 ### Fixes
 
+- Fix #1855: member ports of a LAG in LACP mode were missing from
+  `show interface` and the operational data
 - Fix Wi-Fi station roaming on Raspberry Pi
 - A Wi-Fi mesh point stayed down after a radio channel change, until it
   was restarted by hand
