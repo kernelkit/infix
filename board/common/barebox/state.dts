@@ -1,5 +1,10 @@
 /dts-v1/;
 
 / {
+	/* The state partition of whichever disk we were started from */
+	statepart: backend {
+		devpath = "/dev/disk/by-designation/barebox-state";
+	};
+
 /include/ "state.dtsi"
 };

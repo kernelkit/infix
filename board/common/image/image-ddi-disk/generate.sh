@@ -10,8 +10,6 @@ mkdir -p "${WORKDIR}"/tmp
 "${BR2_EXTERNAL_INFIX_PATH}"/utils/lvm-mkinternal \
 	primary "${BINARIES_DIR}"/"${ARTIFACT}".raw >"${WORKDIR}"/internal.lvm
 
-. $BR2_EXTERNAL_INFIX_PATH/board/common/rootfs/etc/partition-uuid
-[ -n "${BAREBOX_STATE_UUID}" ]
 
 cat <<EOF >"${WORKDIR}"/genimage.cfg
 
@@ -32,7 +30,6 @@ image ${ARTIFACT}.disk {
 
 	partition barebox-state {
 		partition-type-uuid = "barebox-state"
-		partition-uuid = "$BAREBOX_STATE_UUID"
 		size = 2048
 	}
 

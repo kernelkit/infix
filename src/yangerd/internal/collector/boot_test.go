@@ -262,28 +262,6 @@ func TestBootSoftwareBareboxBootname(t *testing.T) {
 	}
 }
 
-func TestBareboxStateDevice(t *testing.T) {
-	fs := &testutil.MockFileReader{
-		Files: map[string][]byte{
-			"/etc/partition-uuid": []byte("AUX_UUID=\"78460f84-de84-4fe7-89bd-4c1f433b2230\"\n" +
-				"BAREBOX_STATE_UUID=\"80ca5554-c020-11f1-ba4d-b3c49d5dbf47\"\n"),
-		},
-	}
-
-	dev := BareboxStateDevice(fs)
-	if dev != "/dev/disk/by-partuuid/80ca5554-c020-11f1-ba4d-b3c49d5dbf47" {
-		t.Fatalf("unexpected device %q", dev)
-	}
-}
-
-func TestBareboxStateDeviceMissing(t *testing.T) {
-	fs := &testutil.MockFileReader{Files: map[string][]byte{}}
-
-	if dev := BareboxStateDevice(fs); dev != "" {
-		t.Fatalf("expected empty, got %q", dev)
-	}
-}
-
 func TestBootSoftwareSlotWithoutBootname(t *testing.T) {
 	runner := &testutil.MockRunner{
 		Results: map[string][]byte{

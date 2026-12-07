@@ -96,21 +96,6 @@ func ReadBootOrder(ctx context.Context, cmd CommandRunner) []string {
 	return nil
 }
 
-// BareboxStateDevice is the by-partuuid link to the barebox-state
-// partition, empty when /etc/partition-uuid does not name one.
-func BareboxStateDevice(fs FileReader) string {
-	data, err := fs.ReadFile("/etc/partition-uuid")
-	if err != nil {
-		return ""
-	}
-	for _, line := range strings.Split(string(data), "\n") {
-		if uuid, ok := strings.CutPrefix(line, "BAREBOX_STATE_UUID="); ok {
-			return "/dev/disk/by-partuuid/" + strings.Trim(uuid, "\"")
-		}
-	}
-	return ""
-}
-
 // softwareSlots lists the RAUC slots, nil when rauc reported none.
 func softwareSlots(raucData map[string]interface{}) []interface{} {
 	slotsArr, ok := raucData["slots"].([]interface{})

@@ -1,0 +1,95 @@
+From c4ee70c69255fb7456099379a1aa12cbad2e453a Mon Sep 17 00:00:00 2001
+From: Tobias Waldekranz <tobias@waldekranz.com>
+Date: Mon, 7 Dec 2026 19:40:13 +0000
+Subject: [PATCH] libdt: let a backend node name its device by path
+Organization: Wires
+
+A node can so far point out a block device by its place in the device
+tree or by a UUID. Neither works when several disks carry the same
+partition table, as when a system is started from an image in RAM and
+then installed to a disk: the UUIDs are the same on both, and on EFI
+systems the disks may not be described in the device tree at all.
+
+Add a "devpath" property, holding the path to a disk or to a partition.
+The system integrator is then free to decide which device is meant,
+typically through a symlink created early during boot. A disk is
+handled like one found through the device tree, so the state partition
+on it is still located by its GPT type.
+
+Signed-off-by: Tobias Waldekranz <tobias@waldekranz.com>
+---
+ src/libdt.c | 40 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 40 insertions(+)
+
+diff --git a/src/libdt.c b/src/libdt.c
+index 72e8ab4..edbf4fe 100644
+--- a/src/libdt.c
++++ b/src/libdt.c
+@@ -2567,10 +2567,13 @@ static struct udev_device *of_find_device_by_uuid(struct udev_device *parent,
+ 	return NULL;
+ }
+ 
++static int cdev_from_devpath(const char *devpath, struct cdev *cdev);
++
+ static int __of_cdev_find(struct device_node *partition_node, struct cdev *cdev)
+ {
+ 	struct device_node *node;
+ 	struct udev_device *dev, *partdev, *mtd;
++	const char *devpath;
+ 	int ret;
+ 
+ 	cdev->offset = 0;
+@@ -2578,6 +2581,9 @@ static int __of_cdev_find(struct device_node *partition_node, struct cdev *cdev)
+ 	cdev->is_gpt_partitioned = false;
+ 	cdev->is_block_disk = false;
+ 
++	if (!of_property_read_string(partition_node, "devpath", &devpath))
++		return cdev_from_devpath(devpath, cdev);
++
+ 	/*
+ 	 * simplest case: This nodepath can directly be translated into
+ 	 * an eeprom, mtd or block device. Note that for the mtd case a
+@@ -2805,6 +2811,40 @@ static struct udev_device *udev_from_devpath(struct udev *udev,
+ 	return udev_device_new_from_syspath(udev, syspath);
+ }
+ 
++static int cdev_from_devpath(const char *devpath, struct cdev *cdev)
++{
++	struct udev_device *dev;
++	const char *devtype;
++	struct udev *udev;
++	int ret = -ENODEV;
++	u64 size;
++
++	udev = udev_new();
++	if (!udev)
++		return -ENOMEM;
++
++	dev = udev_from_devpath(udev, devpath);
++	devtype = dev ? udev_device_get_devtype(dev) : NULL;
++
++	if (devtype && !strcmp(devtype, "disk")) {
++		ret = cdev_from_block_device(dev, cdev);
++		cdev->is_block_disk = !ret;
++	} else if (devtype && !strcmp(devtype, "partition")) {
++		ret = udev_device_parse_sysattr_u64(dev, "size", &size);
++		if (!ret) {
++			cdev->size = size * 512;
++			cdev->devpath = strdup(udev_device_get_devnode(dev));
++		}
++	} else {
++		fprintf(stderr, "%s: %s is not a disk or a partition\n", __func__,
++			devpath);
++	}
++
++	udev_device_unref(dev);
++	udev_unref(udev);
++	return ret;
++}
++
+ struct cdev *cdev_find_child_by_gpt_typeuuid(struct cdev *cdev, guid_t *typeuuid)
+ {
+ 	struct cdev *new = ERR_PTR(-ENOENT);
+-- 
+2.43.0
+
