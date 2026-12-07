@@ -8,7 +8,7 @@ All notable changes to the project are documented in this file.
 
 ### Changes
 
-- Upgrade Linux kernel to 6.18.66 (LTS)
+- Upgrade Linux kernel to 6.18.67 (LTS)
 
 [v26.10.0][] - 2026-10-30
 -------------------------
