@@ -29,6 +29,8 @@ The test verifies that:
 4. the client roams: it is connected to one of the three gw APs, and when
    that AP is taken down it moves to another gw with the same SSID and
    mobility domain, its BSSID changes, and traffic recovers
+5. the mesh survives a change of its settings: with a new mesh id on all
+   three nodes they form the mesh again
 
 In simulation every radio hears every other at the same strength, so
 nothing makes the client drift between APs.  Step 4 forces the move
@@ -57,5 +59,8 @@ image::topology.svg[WiFi Mesh backhaul with roaming Access Points topology, alig
 . Verify the client was asked to move, given candidates, and roamed without disconnecting
 . Verify connectivity is restored after the handover
 . Start the WiFi service again on the stopped node
+. Change the mesh id to 'backhaul2' on gw1, gw2 and gw3
+. Verify each node reports mesh-id 'backhaul2'
+. Verify each node lists the other two nodes as mesh peers again
 
 

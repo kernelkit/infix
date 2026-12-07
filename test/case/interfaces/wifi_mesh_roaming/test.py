@@ -27,6 +27,8 @@ The test verifies that:
 4. the client roams: it is connected to one of the three gw APs, and when
    that AP is taken down it moves to another gw with the same SSID and
    mobility domain, its BSSID changes, and traffic recovers
+5. the mesh survives a change of its settings: with a new mesh id on all
+   three nodes they form the mesh again
 
 In simulation every radio hears every other at the same strength, so
 nothing makes the client drift between APs.  Step 4 forces the move
@@ -220,5 +222,22 @@ with infamy.Test() as test:
 
         with test.step("Start the WiFi service again on the stopped node"):
             shells[second_ap].runsh("initctl start hostapd")
+
+    with test.step("Change the mesh id to 'backhaul2' on gw1, gw2 and gw3"):
+        parallel(*[lambda dut=dut: dut.put_config_dicts({"ietf-interfaces": {"interfaces": {
+            "interface": [{"name": "wifi0", "infix-interfaces:wifi": {
+                "mesh-point": {"mesh-id": "backhaul2"}}}]}}})
+                   for name, dut in gws])
+
+    with test.step("Verify each node reports mesh-id 'backhaul2'"):
+        for name, dut in gws:
+            until(lambda dut=dut: wifi.mesh_point(dut).get("mesh-id") == "backhaul2",
+                  attempts=30, interval=2)
+
+    with test.step("Verify each node lists the other two nodes as mesh peers again"):
+        for name, dut in gws:
+            until(lambda dut=dut, mesh_mac=mesh_macs[name]:
+                  wifi.mesh_peer_macs(dut) == set(mesh_macs.values()) - {mesh_mac},
+                  interval=2)
 
     test.succeed()
