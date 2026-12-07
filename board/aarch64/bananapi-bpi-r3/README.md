@@ -258,6 +258,31 @@ for the record format and what else it can carry.
 - Press Ctrl-C immediately when you see boot messages
 - Try power cycling and pressing Ctrl-C repeatedly
 
+### No Wi-Fi with the serial console attached
+
+Some USB-to-serial adapters keep the Wi-Fi from starting when they are
+connected to the debug UART during power-on.  Both radios are then
+missing and the kernel log shows:
+
+```
+mt798x-wmac 18000000.wifi: Message 00000002 (seq 9) timeout
+mt798x-wmac 18000000.wifi: Failed to start WA firmware
+mt798x-wmac: probe of 18000000.wifi failed with error -110
+```
+
+The TX pin of the debug UART is also a boot strapping pin and must
+stay low during power-on, see *Wifi & Serial cable* in the [Banana Pi
+getting started guide][10].
+
+- Check that the adapter is set to 3.3V.  Many have a jumper for 5V
+  or 3.3V, and an adapter left at 5V is known to cause this
+- Avoid PL2303 based adapters, Banana Pi lists them as not working.
+  CP2102, CH340 and FTDI adapters are listed as working
+- Unplug the serial adapter from the board and power cycle to confirm
+  that the adapter is the cause
+
+See the [Banana Pi forum thread][9] for other reports.
+
 ### eMMC boot fails after installation
 
 - Boot from NAND (**1010**) and verify eMMC image was written
@@ -304,3 +329,5 @@ make aarch64
 [6]: https://github.com/frank-w/u-boot/releases/download/CI-BUILD-2025-10-bpi-2025.10-2025-10-13_1032/bpi-r3_spim-nand_fip.bin
 [7]: https://wiki.banana-pi.org/Banana_Pi_BPI-R3
 [8]: https://github.com/kernelkit/infix/releases/tag/latest-boot
+[9]: https://forum.banana-pi.org/t/bpi-r3-failed-to-start-wa-firmware/17025
+[10]: https://docs.banana-pi.org/en/BPI-R3/GettingStarted_BPI-R3
