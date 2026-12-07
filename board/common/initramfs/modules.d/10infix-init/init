@@ -84,6 +84,9 @@ mountcore()
     mount -t proc     proc /proc
     mount -t sysfs    sys  /sys
     mount -t devtmpfs dev  /dev
+
+    mount -t efivarfs efivars /sys/firmware/efi/efivars || \
+	warn "EFI Variables unavailable"
 }
 
 mountroot()
@@ -109,27 +112,6 @@ switchroot()
     die "Unable to switch to root filesystem"
 }
 
-internal_get_part()
-{
-    local _i _pv
-
-    for _i in $(seq 50); do
-	_pv=$(lvm pvs --reportformat json \
-		  | jq -r '.report[].pv[] | select(.vg_name == "internal") | .pv_name')
-	if [ "$_pv" ]; then
-	    [ $_i -gt 5 ] && ok
-	    echo "$_pv"
-	    return 0
-	fi
-
-	[ $_i -eq 5 ] && begin "Waiting for the internal volume to come online"
-	sleep .2
-    done
-
-    warn "Proceeding without the internal volume"
-    return 0
-}
-
 internal_inflate()
 {
     local _dev _growfs _index _part
@@ -138,8 +120,8 @@ internal_inflate()
 
     GPT_PART_GROWFS_BIT=59
 
-    _part=$(internal_get_part)
-    [ "$_part" ] || return 0
+    [ -b /dev/disk/by-designation/internal ] || return 0
+    _part=$(realpath /dev/disk/by-designation/internal)
 
     _index=$(cat /sys/class/block/$(basename "$_part")/partition)
     [ "$_index" ] || return 1
@@ -165,32 +147,18 @@ internal_inflate()
 	      --move-second-header \
 	      --delete="$_index" \
 	      --largest-new="$_index" --typecode="$_index":8e00 \
+	      --change-name="$_index":internal \
 	      >/tmp/internal-inflate.log 2>&1; then
 	warn "Failed to inflate GPT on $_dev"
 	return 0
     fi
 
-    if ! lvm pvresize "$_part" >>/tmp/internal-inflate.log 2>&1; then
+    if ! lvm pvresize --devices "$_part" "$_part" >>/tmp/internal-inflate.log 2>&1; then
 	warn "Failed to resize PV $_part"
 	return 0
     fi
 
     ok "Inflated internal VG in $_part"
-}
-
-initrd_probe()
-{
-    getkopt rd.noinitrd && return 0
-    [ -f /initrd.image ] || return 0
-
-    begin "Creating initrd loop device"
-
-    if ! losetup -P -f /initrd.image; then
-	warn "initrd_probe: losetup failed"
-	return 0
-    fi
-
-    ok "Created initrd loop device"
 }
 
 partuuids_probe()
@@ -204,14 +172,71 @@ partuuids_probe()
 	done
 }
 
+bootdisk_probe()
+{
+    local _i _disk _name _p _part _uuid _var
+
+    _var=/sys/firmware/efi/efivars/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+    _uuid=$(getkparam rd.loaderdevicepartuuid)
+
+    if [ -z "$_uuid" ] && [ -f "$_var" ]; then
+	# Four bytes of attributes, followed by the UUID in UTF-16
+	_uuid=$(tail -c +5 "$_var" | tr -d '\0')
+    fi
+
+    if [ -z "$_uuid" ]; then
+	warn "Loader did not report the boot medium"
+	return 0
+    fi
+
+    _uuid=$(echo "$_uuid" | tr 'A-F' 'a-f')
+
+    for _i in $(seq 50); do
+	partuuids_probe
+	[ -b /dev/disk/by-partuuid/"$_uuid" ] && break
+
+	[ $_i -eq 5 ] && begin "Waiting for the boot medium to come online"
+	sleep .2
+    done
+
+    [ -b /dev/disk/by-partuuid/"$_uuid" ] \
+	|| die "Unable to find the boot medium ($_uuid)"
+    [ $_i -gt 5 ] && ok
+
+    _part=$(realpath /dev/disk/by-partuuid/"$_uuid")
+
+    # Name each partition of the boot medium, and of no other disk,
+    # after its GPT label.
+    _disk=$(realpath /sys/class/block/$(basename "$_part")/..)
+    mkdir -p /dev/disk/by-designation
+
+    for _p in "$_disk"/*/partition; do
+	[ -f "$_p" ] || continue
+
+	_p=$(dirname "$_p")
+	_name=$(sed -n 's/^PARTNAME=//p' "$_p"/uevent)
+	[ "$_name" ] || continue
+
+	ln -sf /dev/$(basename "$_p") /dev/disk/by-designation/"$_name"
+    done
+}
+
 lvm_probe()
 {
+    local _pv
+
     getkopt rd.nolvm && return 0
+
+    if [ ! -b /dev/disk/by-designation/internal ]; then
+	warn "Proceeding without the internal volume"
+	return 0
+    fi
 
     begin "Activating logical volumes"
 
-    if ! lvm vgchange -ay &>/dev/null; then
-	warn "lvm_probe: Failed to activate the $_vg VG"
+    _pv=$(realpath /dev/disk/by-designation/internal)
+    if ! lvm vgchange -ay --devices "$_pv" &>/dev/null; then
+	warn "lvm_probe: Failed to activate the internal VG"
 	return 0
     fi
 
@@ -260,12 +285,12 @@ dm_verity_root_probe()
 
 mountcore
 
+debug_shell probe
+bootdisk_probe
+
 debug_shell internal
 internal_inflate
 
-debug_shell probe
-initrd_probe
-partuuids_probe
 lvm_probe
 dm_verity_root_probe
 
