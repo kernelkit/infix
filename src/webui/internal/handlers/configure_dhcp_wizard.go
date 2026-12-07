@@ -22,7 +22,7 @@ type wizIface struct {
 	Ports   []string // the bridge ports it relays from, none when not on a bridge
 }
 
-// cfgDHCPWizard is what the setup wizard of the Configure > DHCP page
+// cfgDHCPWizard is what the setup wizard of the Configure > DHCP Services page
 // offers.  Each list is the interfaces one of its goals can use.
 type cfgDHCPWizard struct {
 	Server  []wizIface // with the subnets the server does not have

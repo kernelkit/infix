@@ -115,7 +115,7 @@ func (i relayIface) Summary() string {
 	return s
 }
 
-// cfgRelayData is the relay agent section of the Configure > DHCP page.
+// cfgRelayData is the relay agent section of the Configure > DHCP Services page.
 type cfgRelayData struct {
 	Folded        bool // show one card that opens the wizard, not the cards
 	Enabled       bool
@@ -160,7 +160,7 @@ func (i relayIface) ServerTable() relayServerList {
 // ─── Handler ─────────────────────────────────────────────────────────────────
 
 // ConfigureDHCPRelayHandler serves the relay agent section of the
-// Configure > DHCP page.
+// Configure > DHCP Services page.
 type ConfigureDHCPRelayHandler struct {
 	RC restconf.Fetcher
 }

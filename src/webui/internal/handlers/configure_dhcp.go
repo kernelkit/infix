@@ -24,19 +24,19 @@ type cfgDHCPPageData struct {
 	Relay   cfgRelayData
 }
 
-// ConfigureDHCPHandler serves the Configure > DHCP page.
+// ConfigureDHCPHandler serves the Configure > DHCP Services page.
 type ConfigureDHCPHandler struct {
 	Template *template.Template
 	RC       restconf.Fetcher
 	Schema   *schema.Cache
 }
 
-// Overview renders the Configure > DHCP page reading from the candidate.
+// Overview renders the Configure > DHCP Services page reading from the candidate.
 // GET /configure/dhcp
 func (h *ConfigureDHCPHandler) Overview(w http.ResponseWriter, r *http.Request) {
 	mgr := h.Schema.Manager()
 	data := cfgDHCPPageData{
-		PageData: newPageData(w, r, "configure-dhcp", "DHCP"),
+		PageData: newPageData(w, r, "configure-dhcp", "DHCP Services"),
 		Loading:  mgr == nil,
 	}
 	if !data.Loading {

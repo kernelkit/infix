@@ -14,7 +14,7 @@
 </div>
 {{else}}
 {{if .Empty}}
-{{template "dhcp-intro" (dict "ID" "dhcp" "Title" "DHCP" "Text" "Hands out addresses to the devices on a network, or passes their requests on to a server on another network.")}}
+{{template "dhcp-intro" (dict "ID" "dhcp" "Title" "DHCP Services" "Text" "Hands out addresses to the devices on a network, or passes their requests on to a server on another network.  The DHCP client of the device itself is set up on each interface, under Interfaces.")}}
 <div id="dhcp-setup" hidden>
 {{end}}
 {{template "dhcp-server" .Server}}

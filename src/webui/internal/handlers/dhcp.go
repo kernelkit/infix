@@ -107,7 +107,7 @@ type DHCPHandler struct {
 // Overview renders the DHCP page (GET /dhcp).
 func (h *DHCPHandler) Overview(w http.ResponseWriter, r *http.Request) {
 	data := dhcpPageData{
-		PageData: newPageData(w, r, "dhcp", "DHCP"),
+		PageData: newPageData(w, r, "dhcp", "DHCP Services"),
 	}
 
 	ctx := context.WithoutCancel(r.Context())

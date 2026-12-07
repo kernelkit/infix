@@ -164,7 +164,7 @@ func (s dhcpSubnetRow) Pool() string {
 	return s.PoolStart + " – " + s.PoolEnd
 }
 
-// cfgDHCPSrvData is the server section of the Configure > DHCP page.
+// cfgDHCPSrvData is the server section of the Configure > DHCP Services page.
 type cfgDHCPSrvData struct {
 	Folded  bool // show one card that opens the wizard, not the cards
 	Enabled bool
@@ -188,7 +188,7 @@ func (d cfgDHCPSrvData) NewSubnet() dhcpSubnetRow {
 // ─── Handler ─────────────────────────────────────────────────────────────────
 
 // ConfigureDHCPServerHandler serves the server section of the
-// Configure > DHCP page.
+// Configure > DHCP Services page.
 type ConfigureDHCPServerHandler struct {
 	RC     restconf.Fetcher
 	Schema *schema.Cache
