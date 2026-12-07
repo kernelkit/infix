@@ -2,14 +2,6 @@
 		state = "/state";
 	};
 
-	partitions {
-		compatible = "fixed-partitions";
-
-		statepart: state {
-			partuuid = "80ca5554-c020-11f1-ba4d-b3c49d5dbf47";
-		};
-	};
-
 	state: state {
 		compatible = "barebox,state";
 		magic = <0x80ca5554>;

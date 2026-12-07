@@ -2,5 +2,10 @@
 /plugin/;
 
 &{/} {
+	/* The state partition of whichever disk we were started from */
+	statepart: bootsource {
+		compatible = "barebox,bootsource";
+	};
+
 /include/ "state.dtsi"
 };
