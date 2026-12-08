@@ -1868,6 +1868,36 @@ function markActiveOpt(cls, attr, value) {
   document.addEventListener('htmx:pushedIntoHistory', openNamed);
 })();
 
+// ?add=TYPE[&radio=NAME] in the address opens the Add Interface dialog on
+// that type and radio, once
+(function() {
+  function openAdd() {
+    var params = new URLSearchParams(window.location.search);
+    var slug = params.get('add');
+    var btn = document.querySelector('#content [data-show-modal="add-iface-dialog"]');
+    if (!slug || !btn) return;
+    var radio = params.get('radio');
+    params.delete('add');
+    params.delete('radio');
+    var query = params.toString();
+    history.replaceState(history.state, '', window.location.pathname + (query ? '?' + query : ''));
+    btn.click();
+    var sel = document.getElementById('add-iface-type-select');
+    var opt = sel && sel.querySelector('option[data-slug="' + CSS.escape(slug) + '"]');
+    if (!opt) return;
+    sel.value = opt.value;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    var rsel = document.getElementById('add-iface-' + slug + '-radio');
+    if (radio && rsel && rsel.querySelector('option[value="' + CSS.escape(radio) + '"]')) {
+      rsel.value = radio;
+      rsel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+  document.addEventListener('DOMContentLoaded', openAdd);
+  document.addEventListener('htmx:afterSettle', openAdd);
+  document.addEventListener('htmx:pushedIntoHistory', openAdd);
+})();
+
 // A morph swap keeps a <dialog> node and only strips its open attribute,
 // which leaves the page inert after a modal in Chrome.  Close the dialogs
 // in the target the proper way before the swap.
