@@ -8,6 +8,7 @@ All notable changes to the project are documented in this file.
 
 ### Changes
 
+- Upgrade Linux kernel to 6.18.67 (LTS)
 - WebUI: the listen port, private key and peers of a WireGuard interface
   can now be changed on the interface page
 - RESTCONF: a change that fails validation is now answered with the
@@ -52,7 +53,6 @@ All notable changes to the project are documented in this file.
 
 ### Changes
 
-- Upgrade Linux kernel to 6.18.67 (LTS)
 - Upgrade Buildroot to 2025.02.20 (LTS)
 - Upgrade Linux kernel to 6.18.66 (LTS)
 - Upgrade firewalld to 2.3.4
