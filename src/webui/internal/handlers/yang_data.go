@@ -120,9 +120,11 @@ func flattenNodeValues(raw json.RawMessage) map[string]string {
 			// YANG empty type is encoded as [null] in JSON (RFC 7951 §6.9).
 			// Represent presence as "true"; skip real arrays (sub-lists).
 			trimmed := bytes.TrimSpace(v)
+			_, local := splitModPrefix(k)
 			if bytes.Equal(trimmed, []byte("[null]")) {
-				_, local := splitModPrefix(k)
 				result[local] = "true"
+			} else if vals, ok := leafListValues(v); ok {
+				result[local] = strings.Join(vals, "\n")
 			}
 			continue
 		}
@@ -133,6 +135,24 @@ func flattenNodeValues(raw json.RawMessage) map[string]string {
 		result[local] = extractScalar(v)
 	}
 	return result
+}
+
+// leafListValues returns the values of a leaf-list array, false when the
+// array holds anything but scalars (a list).
+func leafListValues(raw json.RawMessage) ([]string, bool) {
+	var arr []json.RawMessage
+	if err := json.Unmarshal(raw, &arr); err != nil {
+		return nil, false
+	}
+	vals := make([]string, 0, len(arr))
+	for _, v := range arr {
+		v = bytes.TrimSpace(v)
+		if len(v) == 0 || v[0] == '{' || v[0] == '[' {
+			return nil, false
+		}
+		vals = append(vals, extractScalar(v))
+	}
+	return vals, true
 }
 
 // stripModPredicate removes both a module prefix and a RESTCONF key predicate

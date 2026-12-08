@@ -12,6 +12,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -192,6 +193,14 @@ type leafGroupItem struct {
 	HasBinary     bool   // a value is present (even if non-decodable to text, e.g. DER keys)
 	RawBase64     string // raw RESTCONF base64 value, populated when HasBinary && !CurrentValue
 	LeafrefValues []string
+	Values        []string     // leaf-list entries
+	Choices       []leafChoice // leaf-list options, when the type has a fixed set
+}
+
+// leafChoice is one option of a leaf-list multi-select.
+type leafChoice struct {
+	Value, Label string
+	Selected     bool
 }
 
 // Overview serves GET /configure/tree (or /status/tree for ReadOnly mode).
@@ -602,6 +611,9 @@ func (h *TreeHandler) buildLeafGroup(r *http.Request, mgr *schema.Manager, path,
 			}
 			resolveLeafItem(item, val)
 			item.LeafrefValues = h.fetchLeafrefValues(r, mgr, c)
+			if c.Kind == "leaf-list" {
+				setLeafListChoices(item, val)
+			}
 			gd.Leaves = append(gd.Leaves, item)
 		case "list":
 			if td := h.buildListTable(r, mgr, childPath, c); td != nil {
@@ -652,6 +664,55 @@ func (h *TreeHandler) buildLeafGroup(r *http.Request, mgr *schema.Manager, path,
 	}
 
 	return gd
+}
+
+// setLeafListChoices fills Values from the newline separated stored value,
+// and Choices when the type offers a fixed set of values.
+func setLeafListChoices(item *leafGroupItem, val string) {
+	item.Values = splitLeafList(val)
+	var opts, labels []string
+	switch {
+	case item.Type == nil:
+	case item.Type.Kind == "leafref":
+		opts, labels = item.LeafrefValues, item.LeafrefValues
+	case item.Type.Kind == "enumeration":
+		opts, labels = item.Type.Enums, item.Type.Enums
+	case item.Type.Kind == "identityref":
+		opts = item.Type.Identities
+		for _, o := range opts {
+			labels = append(labels, schema.StripModulePrefix(o))
+		}
+	}
+	if opts == nil && (item.Type == nil || item.Type.Kind != "leafref") {
+		return
+	}
+	seen := map[string]bool{}
+	for i, o := range opts {
+		sel := false
+		for _, v := range item.Values {
+			if v == o || (item.Type.Kind == "identityref" && schema.SameIdentity(v, o)) {
+				sel = true
+				seen[v] = true
+			}
+		}
+		item.Choices = append(item.Choices, leafChoice{Value: o, Label: labels[i], Selected: sel})
+	}
+	for _, v := range item.Values {
+		if !seen[v] {
+			item.Choices = append(item.Choices, leafChoice{Value: v, Label: v, Selected: true})
+		}
+	}
+}
+
+// splitLeafList splits leaf-list form or stored text into its values.
+func splitLeafList(s string) []string {
+	var out []string
+	for _, v := range strings.Split(s, "\n") {
+		if v = strings.TrimSpace(v); v != "" {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 // isSimpleList returns true when every direct child of the list is a leaf or
@@ -1210,6 +1271,21 @@ func (h *TreeHandler) SaveGroup(w http.ResponseWriter, r *http.Request) {
 		if child.Kind != "leaf" && child.Kind != "leaf-list" {
 			continue
 		}
+		if child.Kind == "leaf-list" {
+			if _, ok := r.Form[child.Name]; !ok {
+				continue
+			}
+			want := splitLeafList(strings.Join(r.Form[child.Name], "\n"))
+			have := splitLeafList(stored[child.Name])
+			if slices.Equal(want, have) {
+				continue
+			}
+			changed = true
+			if err := h.putLeafList(r.Context(), mgr, path, child, have, want); err != nil && firstErr == "" {
+				firstErr = child.Name + ": " + err.Error()
+			}
+			continue
+		}
 		rawValue := r.FormValue(child.Name)
 		if leafUnchanged(child, stored[child.Name], rawValue) {
 			continue
@@ -1276,6 +1352,35 @@ func (h *TreeHandler) putLeaf(ctx context.Context, mgr *schema.Manager, node *sc
 	}
 	body := map[string]any{qualName: coerceLeafValue(raw, node)}
 	return h.RC.Put(ctx, candidateDS+node.Path, body)
+}
+
+// putLeafList turns leaf-list child of parent from have into want, one
+// entry at a time: rousette cannot replace a whole leaf-list.
+func (h *TreeHandler) putLeafList(ctx context.Context, mgr *schema.Manager, parent string, node *schema.Node, have, want []string) error {
+	seg := lastSegment(node.Path)
+	for _, v := range have {
+		if slices.Contains(want, v) {
+			continue
+		}
+		err := h.RC.Delete(ctx, candidateDS+parent+"/"+seg+"="+restconf.EscapeKey(v))
+		if err != nil && !restconf.IsDataMissing(err) && !restconf.IsNotFound(err) {
+			return err
+		}
+	}
+	qualName, err := mgr.ModuleQualifiedName(node.Path)
+	if err != nil {
+		qualName = node.Name
+	}
+	for _, v := range want {
+		if slices.Contains(have, v) {
+			continue
+		}
+		body := map[string]any{qualName: []any{coerceLeafValue(v, node)}}
+		if err := h.RC.PostJSON(ctx, candidateDS+parent, body); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // SaveLeaf serves PUT /configure/tree/node?path=...
