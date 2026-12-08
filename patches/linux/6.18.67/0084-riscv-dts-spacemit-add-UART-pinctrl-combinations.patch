@@ -1,7 +1,7 @@
 From 9b5e91a1c53c29fef1a4c922660a31f36741fef7 Mon Sep 17 00:00:00 2001
 From: Hendrik Hamerlinck <hendrik.hamerlinck@hammernet.be>
 Date: Wed, 17 Sep 2025 08:59:07 +0200
-Subject: [PATCH 084/161] riscv: dts: spacemit: add UART pinctrl combinations
+Subject: [PATCH 084/162] riscv: dts: spacemit: add UART pinctrl combinations
 
 Add UART pinctrl configurations based on the SoC datasheet and the
 downstream Bianbu Linux tree. The drive strength values were taken from

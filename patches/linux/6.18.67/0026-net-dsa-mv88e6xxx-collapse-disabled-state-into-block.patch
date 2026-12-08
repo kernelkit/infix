@@ -1,7 +1,7 @@
 From 0b42b314feecb19e72f01fc1f572fa3723b42670 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 16 Jan 2025 12:35:12 +0100
-Subject: [PATCH 026/161] net: dsa: mv88e6xxx: collapse disabled state into
+Subject: [PATCH 026/162] net: dsa: mv88e6xxx: collapse disabled state into
  blocking
 
 This patch changes the behavior of switchcore ports wrt. the port state.

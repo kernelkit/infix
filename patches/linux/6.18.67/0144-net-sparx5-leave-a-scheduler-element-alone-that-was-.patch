@@ -1,7 +1,7 @@
 From a4f026baa0bec7aceae71bc56a39aa1f3d0e15b1 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 3 Nov 2026 13:30:24 +0100
-Subject: [PATCH 144/161] net: sparx5: leave a scheduler element alone that was
+Subject: [PATCH 144/162] net: sparx5: leave a scheduler element alone that was
  never shaped
 
 Deleting a tbf qdisc whose offload was refused, e.g. for a rate the

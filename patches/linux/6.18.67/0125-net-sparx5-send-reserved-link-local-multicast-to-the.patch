@@ -1,7 +1,7 @@
 From 75e5c81d98a3ff35f25cd4223d7760337b6cba54 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 15 Oct 2026 11:19:46 +0200
-Subject: [PATCH 125/161] net: sparx5: send reserved link-local multicast to
+Subject: [PATCH 125/162] net: sparx5: send reserved link-local multicast to
  the CPU
 
 STP does not converge on a ring of LAN969x switches, and LACP fails

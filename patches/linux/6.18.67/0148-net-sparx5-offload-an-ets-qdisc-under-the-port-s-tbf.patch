@@ -1,7 +1,7 @@
 From 416036f213ef216c5213dbdce1e1e2699c236aab Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 4 Nov 2026 09:56:24 +0100
-Subject: [PATCH 148/161] net: sparx5: offload an ets qdisc under the port's
+Subject: [PATCH 148/162] net: sparx5: offload an ets qdisc under the port's
  tbf
 
 A port rate limit is a tbf at the root, so the scheduler has to hang

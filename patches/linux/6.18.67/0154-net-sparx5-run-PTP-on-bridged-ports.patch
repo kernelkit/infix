@@ -1,7 +1,7 @@
 From f526ca1923c4d3ba991cdc17b256b4fc036242a0 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 10 Nov 2026 06:16:49 +0100
-Subject: [PATCH 154/161] net: sparx5: run PTP on bridged ports
+Subject: [PATCH 154/162] net: sparx5: run PTP on bridged ports
 
 ptp4l on a bridge port faults at start, so a bridge cannot run gPTP
 or a boundary clock on its own ports:

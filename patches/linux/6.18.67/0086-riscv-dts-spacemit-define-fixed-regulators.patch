@@ -1,7 +1,7 @@
 From aa63158fdd97033209ddb78f6fbdf2744a85f077 Mon Sep 17 00:00:00 2001
 From: Alex Elder <elder@riscstar.com>
 Date: Mon, 25 Aug 2025 12:20:55 -0500
-Subject: [PATCH 086/161] riscv: dts: spacemit: define fixed regulators
+Subject: [PATCH 086/162] riscv: dts: spacemit: define fixed regulators
 
 Define the DC power input and the 4v power as fixed supplies in the
 Banana Pi BPI-F3.

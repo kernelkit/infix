@@ -1,7 +1,7 @@
 From 107734568788c92e4234cbc1f9b43957863008e6 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Mon, 6 Apr 2026 14:16:11 +0200
-Subject: [PATCH 045/161] arm64: dts: mediatek: bananapi-bpi-r4: enable SFP+
+Subject: [PATCH 045/162] arm64: dts: mediatek: bananapi-bpi-r4: enable SFP+
  ports and WPS button
 
 Enable the SFP+ cages wired to gmac1 and gmac2.  The USXGMII PCS nodes

@@ -1,7 +1,7 @@
 From 1f5661276e76cfcd07b2589b82fa3b245038931e Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 8 Oct 2026 13:55:20 +0200
-Subject: [PATCH 109/161] net: sparx5: fix loss of a bridged port's MAC entry
+Subject: [PATCH 109/162] net: sparx5: fix loss of a bridged port's MAC entry
  on link down
 
 Taking a bridged port down forgets its MAC address on the bridge VID,

@@ -1,7 +1,7 @@
 From bfb2682d03b7328d3624a4b384713583fca188d9 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Mon, 30 Nov 2026 11:39:10 +0100
-Subject: [PATCH 160/161] net: sparx5: trap DHCP requests to the CPU
+Subject: [PATCH 160/162] net: sparx5: trap DHCP requests to the CPU
 
 A DHCP relay agent on a bridge has to see a request before the other
 ports do: it adds option 82 and sends the request on to the server,

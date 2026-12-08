@@ -1,7 +1,7 @@
 From 5b309315417d9924d4806b5c0246e705652159e9 Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Fri, 22 Mar 2024 16:15:43 +0100
-Subject: [PATCH 022/161] net: dsa: mv88e6xxx: Support EtherType based priority
+Subject: [PATCH 022/162] net: dsa: mv88e6xxx: Support EtherType based priority
  overrides
 
 ---

@@ -1,7 +1,7 @@
 From e7901cdf5b1e31c14dabc7c7023a2f7bec4c9aec Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Tue, 28 May 2024 10:38:42 +0200
-Subject: [PATCH 019/161] net: dsa: tag_dsa: Use tag priority as initial
+Subject: [PATCH 019/162] net: dsa: tag_dsa: Use tag priority as initial
  skb->priority
 
 Use the 3-bit priority field from the DSA tag as the initial packet

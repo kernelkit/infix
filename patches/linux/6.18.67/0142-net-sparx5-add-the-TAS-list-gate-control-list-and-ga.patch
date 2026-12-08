@@ -1,7 +1,7 @@
 From ddd062e6539e048ff30ed830249cf26150f3f37f Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 3 Nov 2026 13:25:48 +0100
-Subject: [PATCH 142/161] net: sparx5: add the TAS list, gate control list and
+Subject: [PATCH 142/162] net: sparx5: add the TAS list, gate control list and
  gate state registers
 
 The time-aware shaper of SparX-5 and LAN969x is driven through the

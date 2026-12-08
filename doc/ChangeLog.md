@@ -21,6 +21,8 @@ All notable changes to the project are documented in this file.
 - Fix #1855: member ports of a LAG in LACP mode were missing from
   `show interface` and the operational data
 - Fix Wi-Fi station roaming on Raspberry Pi
+- BPi-R3: the system crashed and rebooted in a loop when the Wi-Fi
+  firmware failed to start, e.g., with some serial adapters attached
 - A Wi-Fi mesh point stayed down after a radio channel change, until it
   was restarted by hand
 - Mesh points no longer show up in the Wi-Fi network scan

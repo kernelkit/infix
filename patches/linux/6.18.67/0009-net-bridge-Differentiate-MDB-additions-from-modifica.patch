@@ -1,7 +1,7 @@
 From 714fa7cf20440efb39ef303a132972d1753e8691 Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Thu, 16 May 2024 14:51:54 +0200
-Subject: [PATCH 009/161] net: bridge: Differentiate MDB additions from
+Subject: [PATCH 009/162] net: bridge: Differentiate MDB additions from
  modifications
 
 Before this change, the reception of an IGMPv3 report (and analogously

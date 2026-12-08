@@ -1,7 +1,7 @@
 From 422a1de2de72075d19f12efcee5bb80db3f2546f Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Mon, 30 Nov 2026 11:39:10 +0100
-Subject: [PATCH 159/161] net: dsa: mt7530: trap DHCP requests on MT7531 and
+Subject: [PATCH 159/162] net: dsa: mt7530: trap DHCP requests on MT7531 and
  MT7988
 
 A DHCP relay agent on a bridge has to see a request before the other

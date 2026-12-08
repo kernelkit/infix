@@ -1,7 +1,7 @@
 From 8b67a736f81d9220ce2d4a11799c4d58ca14d30a Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 5 Nov 2026 11:20:16 +0100
-Subject: [PATCH 147/161] net: sparx5: apply the priority map of the root qdisc
+Subject: [PATCH 147/162] net: sparx5: apply the priority map of the root qdisc
  in the fabric
 
 An ets qdisc is offloaded only with the plain reversed priomap, so a
