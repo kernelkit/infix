@@ -153,3 +153,13 @@ func TestLAGPortsFollowTheModel(t *testing.T) {
 		t.Errorf("candidates %q", got)
 	}
 }
+
+func TestRowsShowOperationalStatus(t *testing.T) {
+	h := &ConfigureInterfacesHandler{}
+	cand := []ifaceJSON{{Name: "e1", Type: "infix-if-type:ethernet"}, {Name: "new0", Type: "infix-if-type:dummy"}}
+	oper := []ifaceJSON{{Name: "e1", Type: "infix-if-type:ethernet", OperStatus: "up"}}
+	rows := h.buildRows(cand, oper, nil)
+	if rows[0].OperStatus != "up" || rows[1].OperStatus != "" {
+		t.Errorf("status %q %q", rows[0].OperStatus, rows[1].OperStatus)
+	}
+}

@@ -2241,6 +2241,9 @@ func (h *ConfigureInterfacesHandler) buildRows(ifaces []ifaceJSON, oper []ifaceJ
 			IsWifi:       slug == "wifi",
 			IsWireGuard:  slug == "wireguard",
 		}
+		if op := operByName[iface.Name]; op != nil {
+			row.OperStatus = op.OperStatus
+		}
 		if iface.WiFi != nil {
 			switch {
 			case iface.WiFi.AccessPoint != nil:
