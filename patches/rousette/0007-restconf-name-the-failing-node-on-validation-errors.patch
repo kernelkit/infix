@@ -1,7 +1,7 @@
 From 6d2f3f2f688c21ddd5bbb8a0ee4d036485c7aae7 Mon Sep 17 00:00:00 2001
 From: Mattias Walström <lazzer@gmail.com>
 Date: Mon, 9 Nov 2026 09:24:58 +0100
-Subject: [PATCH 07/12] restconf: name the failing node on validation errors
+Subject: [PATCH 07/13] restconf: name the failing node on validation errors
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit

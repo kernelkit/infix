@@ -1,7 +1,7 @@
 From b5d25b1e8e12f5e2540ea446ec83e6d9e8214995 Mon Sep 17 00:00:00 2001
 From: Mattias Walström <lazzer@gmail.com>
 Date: Tue, 24 Nov 2026 10:07:27 +0100
-Subject: [PATCH 10/12] restconf: answer 500 on an unexpected exception
+Subject: [PATCH 10/13] restconf: answer 500 on an unexpected exception
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
