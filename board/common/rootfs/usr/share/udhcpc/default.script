@@ -161,7 +161,7 @@ case "$ACTION" in
 
     leasefail|nak)
 	if [ -x /usr/sbin/avahi-autoipd ]; then
-	    /usr/sbin/avahi-autoipd -c $interface || /usr/sbin/avahi-autoipd -wD $interface --no-chroot
+	    /usr/sbin/avahi-autoipd -c $interface || /usr/sbin/avahi-autoipd -D $interface --no-chroot
 	fi
 	;;
 

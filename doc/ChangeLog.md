@@ -51,6 +51,8 @@ All notable changes to the project are documented in this file.
 - IGMP/MLD snooping: when one of several receivers behind a bridge port
   left a group, a single lost query or report cut the multicast for the
   others on that port for up to a second
+- DHCP client: an interface could keep its fallback link-local address,
+  169.254.x.y, after the DHCP client was removed from it
 - BPi-R3: the system crashed and rebooted in a loop when the Wi-Fi
   firmware failed to start, e.g., with some serial adapters attached
 - A Wi-Fi mesh point stayed down after a radio channel change, until it
