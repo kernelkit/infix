@@ -1347,15 +1347,19 @@ func freqToChannel(freq int) int {
 // survey data.  Each channel gets a stacked bar showing receive, transmit,
 // and other busy time as a percentage of active time.  A dashed noise-floor
 // line is overlaid with a right-side dBm axis.  The in-use channel is marked
-// with a triangle.
+// with a triangle.  Frequencies outside the 2.4, 5 and 6 GHz channel plans
+// are left out.
 func renderSurveySVG(channels []surveyChanJSON) template.HTML {
-	n := len(channels)
+	var sorted []surveyChanJSON
+	for _, ch := range channels {
+		if freqToChannel(ch.Frequency) != 0 {
+			sorted = append(sorted, ch)
+		}
+	}
+	n := len(sorted)
 	if n == 0 {
 		return ""
 	}
-
-	sorted := make([]surveyChanJSON, n)
-	copy(sorted, channels)
 	sort.Slice(sorted, func(i, j int) bool {
 		return sorted[i].Frequency < sorted[j].Frequency
 	})
@@ -1480,13 +1484,15 @@ func renderSurveySVG(channels []surveyChanJSON) template.HTML {
 		}
 
 		// Channel label on X-axis.
-		chNum := freqToChannel(ch.Frequency)
-		label := fmt.Sprintf("%d", chNum)
-		if chNum == 0 {
-			label = fmt.Sprintf("%d", ch.Frequency)
+		label := freqToChannel(ch.Frequency)
+		if slotW < 22 {
+			ly := padT + chartH + 6
+			fmt.Fprintf(&b, `<text x="%.1f" y="%d" transform="rotate(-90 %.1f %d)" text-anchor="end" `+
+				`fill="#6b7280" font-size="10">%d</text>`, cx+3, ly, cx+3, ly, label)
+		} else {
+			fmt.Fprintf(&b, `<text x="%.1f" y="%d" text-anchor="middle" fill="#6b7280" font-size="10">%d</text>`,
+				cx, padT+chartH+14, label)
 		}
-		fmt.Fprintf(&b, `<text x="%.1f" y="%d" text-anchor="middle" fill="#6b7280" font-size="10">%s</text>`,
-			cx, padT+chartH+14, label)
 
 		// Noise line point.
 		if hasNoise && ch.Noise != 0 {

@@ -261,10 +261,8 @@ func (h *WiFiHandler) Survey(w http.ResponseWriter, r *http.Request) {
 		if errors.As(err, &re) && re.Message != "" {
 			data.Error = re.Message
 		}
-	} else if len(reply.Output.Channel) == 0 {
+	} else if data.SVG = renderSurveySVG(reply.Output.Channel); data.SVG == "" {
 		data.Error = "The radio reported no survey data"
-	} else {
-		data.SVG = renderSurveySVG(reply.Output.Channel)
 	}
 
 	if err := h.Template.ExecuteTemplate(w, "wifi-survey", data); err != nil {
