@@ -8,6 +8,38 @@ from .mac import fallback_base_mac
 from .usb import generic_usb_ports
 from .vpd import vpd_inject
 
+# Present in every device, never hold a device with an of_node
+SYSFS_PRUNE = ("power", "queues", "statistics")
+
+
+def read_phandle(path):
+    try:
+        with open(os.path.join(path, "phandle"), "rb") as f:
+            ph, = struct.unpack(">L", f.read())
+    except (OSError, struct.error):
+        return None
+    return ph
+
+
+def of_devices(top, phs, found):
+    """Collect the devices below top whose of_node is one of phs, parents first"""
+    subdirs = []
+    try:
+        with os.scandir(top) as it:
+            for entry in it:
+                if entry.name == "of_node":
+                    ph = read_phandle(entry.path)
+                    if ph in phs:
+                        found[ph].append(top)
+                elif entry.name not in SYSFS_PRUNE and \
+                     entry.is_dir(follow_symlinks=False):
+                    subdirs.append(entry.path)
+    except OSError:
+        return
+
+    for path in subdirs:
+        of_devices(path, phs, found)
+
 
 class DTSystem:
     BASE = "/sys/firmware/devicetree/base"
@@ -15,44 +47,18 @@ class DTSystem:
 
     def __init__(self):
         self.vpdseq = 0
-
-        dt = {}
-        for root, _, files in os.walk(DTSystem.BASE):
-            if "phandle" not in files:
-                continue
-
-            phandle = os.path.join(root, "phandle")
-            if not os.path.exists(phandle):
-                continue
-
-            with open(phandle, "rb") as f:
-                data = f.read()
-            ph, = struct.unpack(">L", data)
-            dt[ph] = root
-
-        sys = {}
-        for root, dirs, _ in os.walk("/sys/devices"):
-            if "of_node" not in dirs:
-                continue
-
-            phandle = os.path.join(root, "of_node", "phandle")
-            if not os.path.exists(phandle):
-                continue
-
-            with open(phandle, "rb") as f:
-                data = f.read()
-            ph, = struct.unpack(">L", data)
-            if ph not in sys:
-                sys[ph] = []
-            sys[ph].append(root)
-
-        phs = set(list(dt.keys()) + list(sys.keys()))
-
-        self.devs = {ph: [Device(ph, dt.get(ph), s if s is not None else "")
-                          for s in (sys.get(ph) or []) if ph is not None]
-                     for ph in phs}
         self.base = Device(0, None, DTSystem.BASE)
         self.infix = Device(0, None, DTSystem.INFIX)
+
+        phs = set(self.__get_phandle_array("vpds") +
+                  self.__get_phandle_array("usb-ports"))
+        found = {ph: [] for ph in phs}
+        if phs:
+            of_devices("/sys/devices", phs, found)
+
+        self.devs = {ph: [Device(ph, os.path.realpath(s + "/of_node"), s)
+                          for s in paths]
+                     for ph, paths in found.items()}
 
     def __get_phandle_array(self, name):
         path = os.path.join(DTSystem.INFIX, name)
@@ -65,7 +71,7 @@ class DTSystem:
         return struct.unpack(">" + elems * "L", data)
 
     def devices_from_ph(self, ph):
-        return self.devs.get(ph)
+        return self.devs.get(ph, [])
 
     def into_vpd(self, dev):
         def parse():
