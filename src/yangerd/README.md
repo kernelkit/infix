@@ -124,6 +124,7 @@ build vendors them from `go.sum`.
 | `ieee802-dot1ab-lldp:lldp` | neighbours | event | `lldpcli watch` |
 | `infix-containers:containers` | containers | event | `podman events`, re-read with `podman ps` |
 | `infix-dhcp-server:dhcp-server` | leases | event | dnsmasq D-Bus signals |
+| `infix-dhcp-relay:dhcp-relay` | gateway address, counters, last client per port | event | inotify on the dhcprelayd status file |
 | `infix-firewall:firewall` | zones, policies, services | event | firewalld D-Bus signals |
 | | address-set entries | on demand | nft, only sets with timeouts |
 | `infix-services:tftp` | files served | event | inotify on the root, mount table changes |

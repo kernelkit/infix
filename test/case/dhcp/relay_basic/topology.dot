@@ -1,0 +1,42 @@
+graph "relay basic" {
+	layout="neato";
+	inputscale="72";
+
+        node [shape=record, fontname="DejaVu Sans Mono, Book"];
+	edge [color="cornflowerblue", penwidth="2", fontname="DejaVu Serif, Book"];
+
+	host [
+	    label="host | { <mgmt1> mgmt1 | <data> data | <mgmt0> mgmt0 |  <mgmt2> mgmt2 }",
+	    pos="0,0!",
+	    requires="controller",
+	];
+
+	relay [
+	    label="{ <link1> link1 | <link3> link3 | <mgmt> mgmt | <link2> link2 } | relay",
+	    pos="260,0!",
+
+	    requires="infix",
+	];
+
+        client [
+	    label="{ <mgmt> mgmt | <link> link} | client",
+	    pos="265,170!",
+
+	    requires="infix",
+	];
+
+        server [
+	    label="{ <link> link | <mgmt> mgmt } | server\n192.168.2.2/24",
+	    pos="296,-190!",
+
+	    requires="infix",
+	];
+
+        host:mgmt0 -- relay:mgmt [requires="mgmt", color=lightgrey]
+	host:mgmt1 -- client:mgmt [requires="mgmt", color=lightgrey]
+        host:mgmt2 -- server:mgmt [requires="mgmt", color=lightgrey]
+
+	host:data -- relay:link3 [color=black, fontcolor=black, headlabel="br0", labeldistance=3, labelangle=-25]
+	relay:link1 -- client:link [color=black, fontcolor=black, taillabel="br0 192.168.1.1/24", labeldistance=9, labelangle=-62]
+	relay:link2 -- server:link [color=black, fontcolor=black, taillabel="192.168.2.1/24", labeldistance=7, labelangle=62]
+}

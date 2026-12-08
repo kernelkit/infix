@@ -8,6 +8,7 @@ All notable changes to the project are documented in this file.
 
 ### Changes
 
+- Upgrade Linux kernel to 6.18.67 (LTS)
 - WebUI: the listen port, private key and peers of a WireGuard interface
   can now be changed on the interface page
 - RESTCONF: a change that fails validation is now answered with the
@@ -17,6 +18,27 @@ All notable changes to the project are documented in this file.
   from the new `infix-system:request-upload` RPC, see [Upgrading][upgrade-upload]
 - New `get-statistics` action on the `qos` container of a port, reads the
   frames each traffic class has sent.  `show interface NAME` lists them
+- DHCP changes:
+  - New DHCP relay agent, with support for option 82, the relay agent
+    information option.  It relays per bridge port, to a server in the
+    network or on the device itself.  The new `show dhcp-relay` command
+    lists counters and the last client of each port, see [DHCP
+    Relay][dhcp-relay], issue #438
+  - DHCP server: a static host can match on option 82, circuit-id and
+    remote-id, for an address per port, and has a `preempt` setting that
+    lets a replacement device take over the address at once, see
+    [DHCP Server][dhcp-port], issue #705
+  - DHCP server: every new /24 subnet gets an address pool, .100 to
+    .250, not only the first one.  Removing the server no longer leaves
+    its default options behind
+- WebUI: new DHCP Services page under Configuration.  For the DHCP
+  server it has the subnets with their pool, options and static hosts.
+  For the DHCP relay agent it has the interfaces to relay from, the
+  ports of a bridge to leave out or trust, and option 82.  A setup
+  wizard asks what the device should do, e.g., give the device on each
+  port a fixed address, and sets up the server, the relay agent, or
+  both.  The DHCP status page shows the counters of the relay agent and
+  the last client of each port
 
 ### Fixes
 
@@ -44,15 +66,18 @@ All notable changes to the project are documented in this file.
   version is shown as pending until the reboot
 - WebUI: saving in Edit all only writes the settings that were changed,
   and adding the first entry of a list no longer fails
+- A bridge with, e.g., LLDP in `ieee-group-forward` did not forward it
+  between switch ports on LAN969x
 
 [upgrade-upload]: https://www.kernelkit.org/infix/latest/upgrade/#uploading-a-bundle
+[dhcp-relay]: https://www.kernelkit.org/infix/latest/dhcp-relay/
+[dhcp-port]: https://www.kernelkit.org/infix/latest/dhcp/#address-per-port
 
 [v26.11.0][] - 2026-11-30
 -------------------------
 
 ### Changes
 
-- Upgrade Linux kernel to 6.18.67 (LTS)
 - Upgrade Buildroot to 2025.02.20 (LTS)
 - Upgrade Linux kernel to 6.18.66 (LTS)
 - Upgrade firewalld to 2.3.4

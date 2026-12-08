@@ -1,6 +1,9 @@
 package schema
 
-import "strings"
+import (
+	"sort"
+	"strings"
+)
 
 // IdentityOption is a schema-resolved identity/enum value for use in select dropdowns.
 type IdentityOption struct {
@@ -174,4 +177,46 @@ func Selected(opts []IdentityOption, v string) string {
 		}
 	}
 	return v
+}
+
+// Case is one case of a choice: its name, its when expression if any,
+// and the data nodes directly in it.
+type Case struct {
+	Name  string
+	When  string
+	Nodes []string
+}
+
+// CasesOf returns the cases of the choice named choice in the node at
+// path, sorted by name.  Returns nil when the schema is unavailable or
+// there is no such choice.
+func CasesOf(mgr *Manager, path, choice string) []Case {
+	if mgr == nil {
+		return nil
+	}
+	e, err := mgr.entryAt(path)
+	if err != nil || e == nil {
+		return nil
+	}
+	var ch *entry
+	for _, c := range e.Dir {
+		if c.Name == choice && c.IsChoice() {
+			ch = c
+			break
+		}
+	}
+	if ch == nil {
+		return nil
+	}
+	var cases []Case
+	for _, c := range ch.Dir {
+		cs := Case{Name: c.Name, When: c.When}
+		for _, n := range c.Dir {
+			cs.Nodes = append(cs.Nodes, n.Name)
+		}
+		sort.Strings(cs.Nodes)
+		cases = append(cases, cs)
+	}
+	sort.Slice(cases, func(i, j int) bool { return cases[i].Name < cases[j].Name })
+	return cases
 }

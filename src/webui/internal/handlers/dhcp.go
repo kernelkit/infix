@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/netip"
 	"slices"
+	"sync"
 	"time"
 
 	"infix/webui/internal/restconf"
@@ -50,11 +51,48 @@ type DHCPData struct {
 	Stats   DHCPStats
 }
 
+// DHCPRelayPort is what requests are relayed from: a bridge port, or
+// the interface itself when it is not a bridge, then without a name.
+type DHCPRelayPort struct {
+	Name        string
+	Requests    int64
+	Relayed     int64
+	Dropped     int64
+	Replies     int64
+	Client      string // MAC of the client last relayed for
+	Address     string // the address it got
+	LastRequest string // relative
+}
+
+// DHCPRelayInterface is an interface that is relayed from.
+type DHCPRelayInterface struct {
+	Name    string
+	Gateway string // empty while the interface has no address
+	Ports   []DHCPRelayPort
+}
+
+// DHCPRelayServer is a server requests are relayed to.
+type DHCPRelayServer struct {
+	Address   string
+	Interface string // empty for a global server
+	Requests  int64
+	Replies   int64
+	LastReply string // relative
+}
+
+// DHCPRelayData is the parsed DHCP relay agent state.
+type DHCPRelayData struct {
+	Enabled    bool
+	Interfaces []DHCPRelayInterface
+	Servers    []DHCPRelayServer
+}
+
 // ─── Page data ───────────────────────────────────────────────────────────────
 
 type dhcpPageData struct {
 	PageData
 	DHCP  *DHCPData
+	Relay *DHCPRelayData
 	Error string
 }
 
@@ -69,7 +107,7 @@ type DHCPHandler struct {
 // Overview renders the DHCP page (GET /dhcp).
 func (h *DHCPHandler) Overview(w http.ResponseWriter, r *http.Request) {
 	data := dhcpPageData{
-		PageData: newPageData(w, r, "dhcp", "DHCP"),
+		PageData: newPageData(w, r, "dhcp", "DHCP Services"),
 	}
 
 	ctx := context.WithoutCancel(r.Context())
@@ -100,7 +138,18 @@ func (h *DHCPHandler) Overview(w http.ResponseWriter, r *http.Request) {
 			} `json:"statistics"`
 		} `json:"infix-dhcp-server:dhcp-server"`
 	}
+	var (
+		relay    dhcpRelayRaw
+		relayErr error
+		wg       sync.WaitGroup
+	)
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		relayErr = h.RC.Get(ctx, "/data/infix-dhcp-relay:dhcp-relay", &relay)
+	}()
 	err := h.RC.Get(ctx, "/data/infix-dhcp-server:dhcp-server", &raw)
+	wg.Wait()
 	switch {
 	case restconf.IsNotFound(err) || (err == nil && len(raw.DHCP.Subnet) == 0):
 		// No subnet to serve, no server
@@ -138,6 +187,15 @@ func (h *DHCPHandler) Overview(w http.ResponseWriter, r *http.Request) {
 		data.DHCP = dhcp
 	}
 
+	switch {
+	case restconf.IsNotFound(relayErr):
+	case relayErr != nil:
+		log.Printf("restconf dhcp-relay: %v", relayErr)
+		data.Error = "Failed to fetch DHCP data"
+	default:
+		data.Relay = parseDHCPRelay(relay)
+	}
+
 	tmplName := "dhcp.html"
 	if r.Header.Get("HX-Request") == "true" {
 		tmplName = "content"
@@ -149,6 +207,113 @@ func (h *DHCPHandler) Overview(w http.ResponseWriter, r *http.Request) {
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+type dhcpRelayStats struct {
+	Requests yangInt64 `json:"requests-received"`
+	Relayed  yangInt64 `json:"requests-relayed"`
+	Dropped  yangInt64 `json:"requests-dropped"`
+	Replies  yangInt64 `json:"replies-relayed"`
+}
+
+type dhcpRelayClient struct {
+	PhysAddr    string `json:"phys-address"`
+	Address     string `json:"address"`
+	LastRequest string `json:"last-request"`
+}
+
+type dhcpRelayServerRaw struct {
+	Address    string `json:"address"`
+	Statistics struct {
+		Requests  yangInt64 `json:"requests-sent"`
+		Replies   yangInt64 `json:"replies-received"`
+		LastReply string    `json:"last-reply"`
+	} `json:"statistics"`
+}
+
+// dhcpRelayRaw is the operational dhcp-relay container.  Statistics is
+// only there for what the relay agent relays from, a port that is just
+// configured, e.g. as disabled, has none.
+type dhcpRelayRaw struct {
+	Relay struct {
+		Enabled   *yangBool            `json:"enabled"`
+		Server    []dhcpRelayServerRaw `json:"server"`
+		Interface []struct {
+			Name       string               `json:"name"`
+			Gateway    string               `json:"gateway-address"`
+			Statistics *dhcpRelayStats      `json:"statistics"`
+			Client     dhcpRelayClient      `json:"client"`
+			Server     []dhcpRelayServerRaw `json:"server"`
+			Port       []struct {
+				Name       string          `json:"name"`
+				Statistics *dhcpRelayStats `json:"statistics"`
+				Client     dhcpRelayClient `json:"client"`
+			} `json:"port"`
+		} `json:"interface"`
+	} `json:"infix-dhcp-relay:dhcp-relay"`
+}
+
+// parseDHCPRelay returns the relay agent state, nil when no interface
+// is set up to relay from.
+func parseDHCPRelay(raw dhcpRelayRaw) *DHCPRelayData {
+	r := raw.Relay
+	if len(r.Interface) == 0 {
+		return nil
+	}
+
+	port := func(name string, st *dhcpRelayStats, c dhcpRelayClient) DHCPRelayPort {
+		return DHCPRelayPort{
+			Name:        name,
+			Requests:    int64(st.Requests),
+			Relayed:     int64(st.Relayed),
+			Dropped:     int64(st.Dropped),
+			Replies:     int64(st.Replies),
+			Client:      c.PhysAddr,
+			Address:     c.Address,
+			LastRequest: formatDHCPAgo(c.LastRequest),
+		}
+	}
+
+	relay := &DHCPRelayData{Enabled: r.Enabled == nil || bool(*r.Enabled)}
+	servers := func(list []dhcpRelayServerRaw, ifname string) {
+		for _, s := range list {
+			relay.Servers = append(relay.Servers, DHCPRelayServer{
+				Address:   s.Address,
+				Interface: ifname,
+				Requests:  int64(s.Statistics.Requests),
+				Replies:   int64(s.Statistics.Replies),
+				LastReply: formatDHCPAgo(s.Statistics.LastReply),
+			})
+		}
+	}
+
+	servers(r.Server, "")
+	for _, ifc := range r.Interface {
+		entry := DHCPRelayInterface{Name: ifc.Name, Gateway: ifc.Gateway}
+		for _, p := range ifc.Port {
+			if p.Statistics != nil {
+				entry.Ports = append(entry.Ports, port(p.Name, p.Statistics, p.Client))
+			}
+		}
+		// Not a bridge, the interface is its own only port
+		if len(entry.Ports) == 0 && ifc.Statistics != nil {
+			entry.Ports = append(entry.Ports, port("", ifc.Statistics, ifc.Client))
+		}
+		relay.Interfaces = append(relay.Interfaces, entry)
+		servers(ifc.Server, ifc.Name)
+	}
+
+	return relay
+}
+
+// formatDHCPAgo converts a YANG date-and-time to how long ago it was,
+// empty for no time.
+func formatDHCPAgo(s string) string {
+	t, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		return ""
+	}
+	return formatRelDuration(time.Since(t).Abs()) + " ago"
+}
 
 // groupDHCPLeases puts each lease in the subnet that holds its address,
 // or in a trailing group without a subnet, and sorts both by address.

@@ -2897,6 +2897,22 @@ select.cfg-input {
 details.cfg-fold[open] > summary::before { transform: rotate(90deg); }
 .cfg-fold-body { padding-top: 0.5rem; }
 .fw-check-scroll { max-height: 12rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 4px; padding: 0.4rem 0.6rem; background: var(--input-bg, var(--surface)); }
+/* Fields side by side: a value and its format, the ends of a range */
+.cfg-inline { display: flex; gap: 0.5rem; align-items: center; }
+.cfg-inline[hidden] { display: none; }
+.cfg-inline > select { flex: 0 0 auto; width: auto; }
+.cfg-inline > input { flex: 1; min-width: 8rem; }
+.relay-ports { margin-bottom: 0.75rem; }
+/* The one card of a section that is not set up */
+.cfg-intro > button { flex: none; white-space: nowrap; }
+/* Setup wizard: a goal is a radio button with its fields below it */
+.wiz-goal { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; font-weight: 600; cursor: pointer; }
+.wiz-fields { margin: 0 0 0.5rem 1.6rem; }
+/* A list of its own under the form of a fold-out */
+.cfg-sub { margin-top: 1rem; border-top: 1px solid var(--border); }
+.cfg-sub-card { margin-top: 0; padding: 0 1rem 0.25rem; }
+.cfg-warn { color: var(--warning, #b45309); }
+.cfg-sub-header { font-weight: 600; font-size: 0.85rem; padding: 0.75rem 0 0.25rem; }
 .fw-check-grid { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; }
 .fw-check-grid label { display: flex; align-items: center; gap: 0.35rem; font-weight: normal; cursor: pointer; }
 

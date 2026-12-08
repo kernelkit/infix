@@ -7,11 +7,19 @@ assignments, and customizable DHCP options.  It also serves as a DNS
 proxy for local subnets and can even forward queries to upstream DNS
 servers[^1].
 
+For an introduction to DHCP, its options, and its ancestor BOOTP, see
+[How DHCP Works](ip.md#how-dhcp-works).
+
 > [!NOTE]
-> When using the CLI, the system automatically enables essential options
-> like DNS servers and default gateway based on the system's network
-> configuration.  These options can be disabled, changed or overridden,
-> at any level: global, subnet, or per-host.
+> The first subnet added to the server also enables the default gateway
+> and DNS server options, with the address of the system itself.  These
+> options can be removed, changed or overridden, at any level: global,
+> subnet, or per-host.
+>
+> A new /24 subnet gets an address pool, .100 to .250, unless it is
+> added with a pool or static hosts of its own.  Change it with `set
+> pool`, or remove it with `no pool` for a subnet that should only
+> serve [static hosts](#static-host-assignment).
 
 
 ## Basic Configuration
@@ -25,9 +33,8 @@ admin@example:/config/dhcp-server/…/192.168.2.0/24/> <b>set pool start-address
 admin@example:/config/dhcp-server/…/192.168.2.0/24/> <b>leave</b>
 </code></pre>
 
-When setting up the server from the CLI, the system automatically adds a
-few default DHCP options that will be sent to clients: both DNS server
-and default gateway will use the system address on the matching
+The default DHCP options sent to clients have been added: both DNS
+server and default gateway use the system address on the matching
 interface.
 
 <pre class="cli"><code>admin@example:/> <b>show running-config</b>
@@ -64,7 +71,7 @@ interface.
 ## Static Host Assignment
 
 To reserve specific IP addresses for clients based on their MAC address,
-hostname, or client ID:
+hostname (option 12), or client ID (option 61):
 
 <pre class="cli"><code>admin@example:/config/dhcp-server/…/192.168.2.0/24/> <b>edit host 192.168.2.10</b>
 admin@example:/config/dhcp-server/…/192.168.2.10/> <b>set match mac-address 00:11:22:33:44:55</b>
@@ -86,10 +93,43 @@ The `hex` prefix here ensures matching of client ID is done using the
 hexadecimal octets `c0:ff:ee`, three bytes.  Without the prefix the
 ASCII string "c0:ff:ee", eight bytes, is used.
 
+A BOOTP client has neither hostname nor client ID.  Match it on its MAC
+address, or on the port it is connected to, see below.
+
 > [!NOTE]
 > The DHCP server is fully RFC conformant, in the case of option 61 this
 > means that using the `hex` prefix will require the client to set the
 > `htype` field of the option to `00`.  See RFC 2132 for details.
+
+
+## Address per Port
+
+A [DHCP relay agent](dhcp-relay.md) can add the relay agent information
+option, [option 82](dhcp-relay.md#option-82), to the requests it relays.
+The option has two parts: the *circuit-id* identifies the port the
+client is connected to and the *remote-id* the relay agent.
+
+![An address per port with a DHCP relay agent and option 82](img/dhcp-relay.svg)
+
+A host can be matched on these.  Whatever is connected to that port
+then gets the address, without anyone having to know its MAC address:
+
+<pre class="cli"><code>admin@example:/config/dhcp-server/…/192.168.1.0/24/> <b>edit host 192.168.1.42</b>
+admin@example:/config/dhcp-server/…/192.168.1.42/> <b>set match option82 circuit-id str camera-18</b>
+admin@example:/config/dhcp-server/…/192.168.1.42/> <b>set match option82 remote-id str switch-17</b>
+admin@example:/config/dhcp-server/…/192.168.1.42/> <b>set preempt true</b>
+admin@example:/config/dhcp-server/…/192.168.1.42/> <b>leave</b>
+</code></pre>
+
+Set the circuit-id, the remote-id, or both, in which case both must
+match.  Use `hex` instead of `str` for binary values, e.g., a remote-id
+that is a MAC address.
+
+A lease is normally kept for the client that got it until it expires.
+When a device is replaced, the new one would not get the address of
+the port until then.  With `preempt` the new client takes over the
+address at once.  Only one client at a time can have the address, so
+use it for ports where a single device is connected.
 
 
 ## Custom DHCP Options

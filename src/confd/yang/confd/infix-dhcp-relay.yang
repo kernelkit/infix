@@ -1,0 +1,431 @@
+module infix-dhcp-relay {
+  yang-version 1.1;
+  namespace "urn:infix:params:xml:ns:yang:dhcp-relay";
+  prefix dhcp-relay;
+
+  import ietf-inet-types {
+    prefix inet;
+  }
+  import ietf-yang-types {
+    prefix yang;
+  }
+  import ietf-interfaces {
+    prefix if;
+  }
+  import iana-if-type {
+    prefix ianaift;
+  }
+  import ietf-ip {
+    prefix ip;
+  }
+  import infix-interfaces {
+    prefix infix-if;
+  }
+  import infix-dhcp-common {
+    prefix dhcp;
+  }
+
+  organization "KernelKit";
+  contact      "kernelkit@googlegroups.com";
+  description  "This module implements a DHCPv4 relay agent with
+                support for the Relay Agent Information option (82).";
+
+  revision 2026-11-19 {
+    description "Initial revision.";
+    reference   "internal";
+  }
+
+  grouping server-group {
+    description "DHCP servers to relay requests to.";
+
+    list server {
+      description "DHCP server to relay requests to.
+
+                   Requests are sent to all servers in the list.";
+      key "address";
+
+      leaf address {
+        description "IPv4 address of the DHCP server.
+
+                     Use 127.0.0.1 for the DHCP server on this system, which
+                     requires option 82.";
+        type inet:ipv4-address-no-zone;
+        must "re-match(., '([1-9]|[1-9][0-9]|1[0-9]{2}|2[01][0-9]|22[0-3])[.].*')" {
+          error-message "Must be a unicast address.";
+        }
+        must ". = '127.0.0.1' or not(starts-with(., '127.') or "
+           + "/if:interfaces/if:interface/ip:ipv4/ip:address[ip:ip = current()])" {
+          error-message "Use 127.0.0.1 for the DHCP server on this system.";
+        }
+        must ". != '127.0.0.1' or /dhcp-relay/option82" {
+          error-message "A DHCP server on this system requires option 82.";
+        }
+      }
+
+      leaf port {
+        description "UDP port of the DHCP server.";
+        type inet:port-number;
+        default 67;
+      }
+
+      container statistics {
+        config false;
+        description "Counters for this server, since the relay agent started.";
+
+        leaf requests-sent {
+          description "Requests relayed to the server.";
+          type yang:counter32;
+        }
+
+        leaf replies-received {
+          description "Replies received from the server.";
+          type yang:counter32;
+        }
+
+        leaf last-reply {
+          description "Time of the last reply from the server.";
+          type yang:date-and-time;
+        }
+      }
+    }
+  }
+
+  grouping relay-state {
+    description "State of an interface or bridge port that requests are relayed from.";
+
+    container statistics {
+      config false;
+      description "Counters, since the relay agent started.";
+
+      leaf requests-received {
+        description "Requests received from clients.";
+        type yang:counter32;
+      }
+
+      leaf requests-relayed {
+        description "Requests relayed to the servers.";
+        type yang:counter32;
+      }
+
+      leaf requests-dropped {
+        description "Requests dropped.
+
+                     By the option 82 policy, from another relay agent on a
+                     port that is not trusted, or malformed.  The reason is
+                     logged.";
+        type yang:counter32;
+      }
+
+      leaf replies-relayed {
+        description "Replies relayed to clients.";
+        type yang:counter32;
+      }
+    }
+
+    container client {
+      config false;
+      description "The client a request was last relayed for.";
+
+      leaf phys-address {
+        description "Hardware address of the client.";
+        type yang:phys-address;
+      }
+
+      leaf last-request {
+        description "Time of the last request relayed for the client.";
+        type yang:date-and-time;
+      }
+
+      leaf address {
+        description "Address the client got in its last lease.";
+        type inet:ipv4-address-no-zone;
+      }
+
+      leaf server {
+        description "The server that leased the address.";
+        type inet:ipv4-address-no-zone;
+      }
+    }
+  }
+
+  container dhcp-relay {
+    description "DHCPv4 relay agent configuration.";
+
+    leaf enabled {
+      description "Globally enable or disable the DHCP relay agent.";
+      type boolean;
+      default true;
+    }
+
+    uses server-group {
+      refine "server" {
+        description "Default DHCP servers, used by interfaces that do not
+                     have their own server list.
+
+                     Requests are sent to all servers in the list.";
+      }
+    }
+
+    leaf force-server-identity {
+      description "Make clients send all requests through the relay agent.
+
+                   Adds the server identifier override sub-option to option
+                   82, with the gateway address.  The server then gives the
+                   gateway address as its own, so renewals are relayed too
+                   and get option 82.  The server must support the
+                   sub-option.  Always done for a server on this system,
+                   at 127.0.0.1.";
+      reference "RFC 5107: DHCP Server Identifier Override Suboption";
+      must ". = 'false' or ../option82" {
+        error-message "Requires option 82.";
+      }
+      type boolean;
+      default false;
+    }
+
+    container option82 {
+      presence "Enable the Relay Agent Information option (82).";
+      description "Relay Agent Information option (82).
+
+                   When enabled, the relay agent adds a circuit-id, identifying
+                   the port the request arrived on, and a remote-id, identifying
+                   this relay agent, to each request it relays.  The option is
+                   removed from server replies before they are sent to the
+                   client.";
+      reference "RFC 3046: DHCP Relay Agent Information Option";
+
+      leaf policy {
+        description "Handling of requests that already carry option 82.
+
+                     Applies to requests from clients, also on an interface
+                     that does not add option 82, where replace removes the
+                     option.  On trusted ports option 82 is always kept.";
+        reference "RFC 3046, sec. 2.1";
+        type enumeration {
+          enum keep {
+            description "Forward the request with the existing option 82.";
+          }
+          enum replace {
+            description "Replace it with the option 82 of this relay agent.";
+          }
+          enum drop {
+            description "Drop the request.";
+          }
+        }
+        default replace;
+      }
+
+      container remote-id {
+        description "Remote-id sub-option (2), identifies this relay agent.
+
+                     Up to 230 bytes when set, which leaves room in option
+                     82 for a port name as circuit-id.";
+        must "string-length(str) + string-length(hex) div 3 <= 230" {
+          error-message "Leaves no room for the circuit-id in option 82.";
+        }
+
+        choice id {
+          default type;
+
+          case type {
+            leaf type {
+              description "Value derived from the system.";
+              type enumeration {
+                enum mac {
+                  description "Base MAC address of the system.";
+                }
+                enum gateway-address {
+                  description "Gateway address used when relaying.";
+                }
+                enum hostname {
+                  description "Hostname of the system.";
+                }
+              }
+              default mac;
+            }
+          }
+          case str {
+            leaf str {
+              description "Fixed string value, printable ASCII.
+
+                           Example: switch-17";
+              type string {
+                length "1..253";
+                pattern '[ -~]+';
+              }
+            }
+          }
+          case hex {
+            leaf hex {
+              description "Fixed binary value as colon-separated pairs of hex digits.
+
+                           Example: c0:ff:ee";
+              type dhcp:octet-string {
+                length "2..758";
+              }
+            }
+          }
+        }
+      }
+    }
+
+    list interface {
+      description "Interface to relay DHCP requests from.
+
+                   The address of the interface is used as gateway address,
+                   which the servers reply to and select the subnet from.
+
+                   On a bridge, or a VLAN interface on top of a bridge, the
+                   requests are relayed per bridge port.  All bridge ports
+                   relay, see the port list for exceptions.  On any other
+                   interface, requests received on the interface are relayed.";
+      key "name";
+      must "server or ../server" {
+        error-message "No DHCP server for the interface.";
+      }
+
+      leaf name {
+        description "Interface name.";
+        type if:interface-ref;
+        must "not(deref(.)/../infix-if:bridge-port/infix-if:bridge)" {
+          error-message "A bridge port cannot relay, use its bridge.";
+        }
+        must "not(deref(.)/../infix-if:lag-port/infix-if:lag)" {
+          error-message "A LAG member cannot relay, use its LAG.";
+        }
+      }
+
+      leaf option82 {
+        description "Add option 82 to requests from this interface.
+
+                     Only has effect when option 82 is enabled.  Disable for
+                     an interface that should only relay.  The option 82
+                     policy still applies to requests from its clients.";
+        type boolean;
+        default true;
+      }
+
+      leaf gateway-address {
+        config false;
+        description "Gateway address in use, the address of the interface.
+
+                     Not present while the interface has no address.  Nothing
+                     is relayed from it until it gets one.";
+        type inet:ipv4-address-no-zone;
+      }
+
+      uses relay-state {
+        refine "statistics" {
+          description "Counters, since the relay agent started.
+
+                       For a bridge, the sum of its ports.";
+        }
+        refine "client" {
+          description "The client a request was last relayed for.
+
+                       Not present for a bridge, see its ports.";
+        }
+      }
+
+      uses server-group {
+        refine "server" {
+          description "DHCP servers for this interface, overrides the global list.
+
+                       Requests are sent to all servers in the list.";
+        }
+      }
+
+      list port {
+        when "derived-from-or-self((deref(../name) | "
+           + "deref(deref(../name)/../infix-if:vlan/infix-if:lower-layer-if))"
+           + "/../if:type, 'ianaift:bridge')" {
+          description "Only for a bridge, or a VLAN interface on a bridge.";
+        }
+        description "Bridge port with other settings than the default.
+
+                     A bridge port that is not in this list relays requests,
+                     is not trusted, and has its name as circuit-id.  The
+                     operational state lists every port relayed from.";
+        key "name";
+
+        leaf name {
+          description "Name of the bridge port.";
+          type if:interface-ref;
+          must "deref(.)/../infix-if:bridge-port/infix-if:bridge = (../../name | "
+             + "deref(../../name)/../infix-if:vlan/infix-if:lower-layer-if)" {
+            error-message "Must be a port of the bridge.";
+          }
+        }
+
+        leaf enabled {
+          description "Relay requests from this port.
+
+                       When disabled, DHCP on the port is bridged as any
+                       other traffic.  Disable for a port where a DHCP server
+                       is connected.";
+          type boolean;
+          default true;
+        }
+
+        leaf trusted {
+          description "Trust the relay agent information in requests.
+
+                       Enable where another relay agent, or a switch that adds
+                       option 82, is connected.  Option 82 in a request is then
+                       kept, regardless of the option 82 policy, and requests
+                       already relayed by another relay agent are forwarded
+                       unmodified.  The client hardware address in a request is
+                       not checked against the sender of the frame.
+
+                       When disabled, the option 82 policy applies and requests
+                       already relayed by another relay agent are dropped, since
+                       a client could send such requests too.";
+          reference "RFC 3046, sec. 2.1";
+          type boolean;
+          default false;
+        }
+
+        container circuit-id {
+          description "Circuit-id sub-option (1), identifies the port.
+
+                       Defaults to the name of the port.  Circuit-id and
+                       remote-id share option 82, together they are at most
+                       245 bytes.  A remote-id derived from the system
+                       counts as 64.";
+          must "string-length(str) + string-length(hex) div 3 + "
+             + "string-length(/dhcp-relay/option82/remote-id/str) + "
+             + "string-length(/dhcp-relay/option82/remote-id/hex) div 3 + "
+             + "64 * count(/dhcp-relay/option82/remote-id/type) <= 245" {
+            error-message "Circuit-id and remote-id do not fit in option 82 together.";
+          }
+
+          choice id {
+            case str {
+              leaf str {
+                description "Fixed string value, printable ASCII.
+
+                             Example: camera-18";
+                type string {
+                  length "1..253";
+                  pattern '[ -~]+';
+                }
+              }
+            }
+            case hex {
+              leaf hex {
+                description "Fixed binary value as colon-separated pairs of hex digits.
+
+                             Example: c0:ff:ee";
+                type dhcp:octet-string {
+                  length "2..758";
+                }
+              }
+            }
+          }
+        }
+
+        uses relay-state;
+      }
+    }
+  }
+}

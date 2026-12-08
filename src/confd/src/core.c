@@ -383,6 +383,10 @@ static int change_cb(sr_session_ctx_t *session, uint32_t sub_id, const char *mod
 	if ((rc = dhcp_server_change(session, config, diff, event, confd)))
 		goto free_diff;
 
+	/* infix-dhcp-relay */
+	if ((rc = dhcp_relay_change(session, config, diff, event, confd)))
+		goto free_diff;
+
 	/* infix-firewall */
 	if ((rc = firewall_change(session, config, diff, event, confd)))
 		goto free_diff;
@@ -556,6 +560,11 @@ int sr_plugin_init_cb(sr_session_ctx_t *session, void **priv)
 		ERROR("Failed to subscribe to infix-dhcp-server");
 		goto err;
 	}
+	rc = subscribe_model("infix-dhcp-relay", &confd, 0);
+	if (rc) {
+		ERROR("Failed to subscribe to infix-dhcp-relay");
+		goto err;
+	}
 	rc = subscribe_model("ietf-routing", &confd, 0);
 	if (rc) {
 		ERROR("Failed to subscribe to ietf-routing");
@@ -683,6 +692,10 @@ int sr_plugin_init_cb(sr_session_ctx_t *session, void **priv)
 		goto err;
 
 	rc = dhcp_server_candidate_init(&confd);
+	if (rc)
+		goto err;
+
+	rc = dhcp_relay_candidate_init(&confd);
 	if (rc)
 		goto err;
 

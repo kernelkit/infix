@@ -734,6 +734,10 @@ echo "Public:  $pub"
     <ACTION sym="script">show ntp</ACTION>
   </COMMAND>
 
+  <COMMAND name="dhcp-relay" help="Show DHCP relay interfaces, ports and servers">
+    <ACTION sym="script" in="tty" out="tty" interrupt="true">show dhcp-relay |pager</ACTION>
+  </COMMAND>
+
   <COMMAND name="dhcp-server" help="Show DHCP server statistics and leases">
     <ACTION sym="script" in="tty" out="tty" interrupt="true">show dhcp |pager</ACTION>
 

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+
+<!-- Title: relay plain Pages: 1 -->
+<svg width="449pt" height="395pt"
+ viewBox="0.00 0.00 449.00 395.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 391)">
+<title>relay plain</title>
+<polygon fill="white" stroke="transparent" points="-4,4 -4,-391 445,-391 445,4 -4,4"/>
+<!-- host -->
+<g id="node1" class="node">
+<title>host</title>
+<polygon fill="none" stroke="black" points="0,-169 0,-238 108,-238 108,-169 0,-169"/>
+<text text-anchor="middle" x="25" y="-199.8" font-family="DejaVu Sans Mono, Book" font-size="14.00">host</text>
+<polyline fill="none" stroke="black" points="50,-169 50,-238 "/>
+<text text-anchor="middle" x="79" y="-222.8" font-family="DejaVu Sans Mono, Book" font-size="14.00">mgmt1</text>
+<polyline fill="none" stroke="black" points="50,-215 108,-215 "/>
+<text text-anchor="middle" x="79" y="-199.8" font-family="DejaVu Sans Mono, Book" font-size="14.00">mgmt0</text>
+<polyline fill="none" stroke="black" points="50,-192 108,-192 "/>
+<text text-anchor="middle" x="79" y="-176.8" font-family="DejaVu Sans Mono, Book" font-size="14.00">mgmt2</text>
+</g>
+<!-- relay -->
+<g id="node2" class="node">
+<title>relay</title>
+<polygon fill="none" stroke="black" points="256,-169 256,-238 372,-238 372,-169 256,-169"/>
+<text text-anchor="middle" x="285" y="-222.8" font-family="DejaVu Sans Mono, Book" font-size="14.00">link1</text>
+<polyline fill="none" stroke="black" points="256,-215 314,-215 "/>
+<text text-anchor="middle" x="285" y="-199.8" font-family="DejaVu Sans Mono, Book" font-size="14.00">mgmt</text>
+<polyline fill="none" stroke="black" points="256,-192 314,-192 "/>
+<text text-anchor="middle" x="285" y="-176.8" font-family="DejaVu Sans Mono, Book" font-size="14.00">link2</text>
+<polyline fill="none" stroke="black" points="314,-169 314,-238 "/>
+<text text-anchor="middle" x="343" y="-199.8" font-family="DejaVu Sans Mono, Book" font-size="14.00">relay</text>
+</g>
+<!-- host&#45;&#45;relay -->
+<g id="edge1" class="edge">
+<title>host:mgmt0&#45;&#45;relay:mgmt</title>
+<path fill="none" stroke="lightgrey" stroke-width="2" d="M108,-203.5C108,-203.5 256,-203.5 256,-203.5"/>
+</g>
+<!-- client -->
+<g id="node3" class="node">
+<title>client</title>
+<polygon fill="none" stroke="black" points="261,-340.5 261,-386.5 377,-386.5 377,-340.5 261,-340.5"/>
+<text text-anchor="middle" x="286" y="-371.3" font-family="DejaVu Sans Mono, Book" font-size="14.00">mgmt</text>
+<polyline fill="none" stroke="black" points="261,-363.5 311,-363.5 "/>
+<text text-anchor="middle" x="286" y="-348.3" font-family="DejaVu Sans Mono, Book" font-size="14.00">link</text>
+<polyline fill="none" stroke="black" points="311,-340.5 311,-386.5 "/>
+<text text-anchor="middle" x="344" y="-359.8" font-family="DejaVu Sans Mono, Book" font-size="14.00">client</text>
+</g>
+<!-- host&#45;&#45;client -->
+<g id="edge2" class="edge">
+<title>host:mgmt1&#45;&#45;client:mgmt</title>
+<path fill="none" stroke="lightgrey" stroke-width="2" d="M108,-226.5C108,-226.5 261,-375.5 261,-375.5"/>
+</g>
+<!-- server -->
+<g id="node4" class="node">
+<title>server</title>
+<polygon fill="none" stroke="black" points="259,-0.5 259,-46.5 441,-46.5 441,-0.5 259,-0.5"/>
+<text text-anchor="middle" x="284" y="-31.3" font-family="DejaVu Sans Mono, Book" font-size="14.00">link</text>
+<polyline fill="none" stroke="black" points="259,-23.5 309,-23.5 "/>
+<text text-anchor="middle" x="284" y="-8.3" font-family="DejaVu Sans Mono, Book" font-size="14.00">mgmt</text>
+<polyline fill="none" stroke="black" points="309,-0.5 309,-46.5 "/>
+<text text-anchor="middle" x="375" y="-27.3" font-family="DejaVu Sans Mono, Book" font-size="14.00">server</text>
+<text text-anchor="middle" x="375" y="-12.3" font-family="DejaVu Sans Mono, Book" font-size="14.00">192.168.2.2/24</text>
+</g>
+<!-- host&#45;&#45;server -->
+<g id="edge3" class="edge">
+<title>host:mgmt2&#45;&#45;server:mgmt</title>
+<path fill="none" stroke="lightgrey" stroke-width="2" d="M108,-180.5C108,-180.5 259,-11.5 259,-11.5"/>
+</g>
+<!-- relay&#45;&#45;client -->
+<g id="edge4" class="edge">
+<title>relay:link1&#45;&#45;client:link</title>
+<path fill="none" stroke="black" stroke-width="2" d="M285,-238.5C285,-238.5 286,-340.5 286,-340.5"/>
+<text text-anchor="middle" x="354.67" y="-274.12" font-family="DejaVu Serif, Book" font-size="14.00">192.168.1.1/24</text>
+</g>
+<!-- relay&#45;&#45;server -->
+<g id="edge5" class="edge">
+<title>relay:link2&#45;&#45;server:link</title>
+<path fill="none" stroke="black" stroke-width="2" d="M285,-168.5C285,-168.5 284,-46.5 284,-46.5"/>
+<text text-anchor="middle" x="346.53" y="-131.43" font-family="DejaVu Serif, Book" font-size="14.00">192.168.2.1/24</text>
+</g>
+</g>
+</svg>
