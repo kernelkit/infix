@@ -11,6 +11,7 @@ All notable changes to the project are documented in this file.
 - Upgrade Linux kernel to 6.18.67 (LTS)
 - WebUI: the listen port, private key and peers of a WireGuard interface
   can now be changed on the interface page
+- WebUI: the timezone list is now sorted and searchable
 - RESTCONF: a change that fails validation is now answered with the
   reason, not only "Validation failed"
 - A loopback interface other than `lo` is now refused when configured

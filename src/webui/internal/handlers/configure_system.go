@@ -7,6 +7,7 @@ import (
 	"html/template"
 	"log"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -219,6 +220,8 @@ func (h *ConfigureSystemHandler) Overview(w http.ResponseWriter, r *http.Request
 		for _, opt := range schema.OptionsFor(mgr, sys+"/clock/timezone-name") {
 			data.TimezoneOptions = append(data.TimezoneOptions, schema.StripModulePrefix(opt.Value))
 		}
+		// The enum is in zone.tab order, by country code
+		sort.Strings(data.TimezoneOptions)
 	}
 
 	h.render(w, r, h.Template, "configure-system", data)

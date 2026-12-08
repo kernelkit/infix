@@ -105,13 +105,11 @@
         <th>Timezone{{template "field-info" (index $d "timezone")}}</th>
         <td>
           {{$tz := .Timezone}}
-          <select class="cfg-input" name="timezone" form="cfg-clock-tz">
-            {{/* The IANA YANG enum has no UTC / Etc-UTC entry, so when
-                 timezone-name isn't configured we surface that explicitly
-                 instead of letting the browser default to the
-                 alphabetically-first option. Infix interprets an unset
-                 leaf as UTC. */}}
-            {{if eq $tz ""}}<option value="" selected>UTC (default)</option>{{end}}
+          <select class="cfg-input" name="timezone" form="cfg-clock-tz" data-searchable>
+            {{/* The IANA YANG enum has no UTC / Etc-UTC entry and Infix
+                 interprets an unset leaf as UTC, so the empty value is
+                 always offered and saving it deletes the leaf. */}}
+            <option value="" {{if eq $tz ""}}selected{{end}}>UTC (default)</option>
             {{range .TimezoneOptions}}<option {{if eq . $tz}}selected{{end}}>{{.}}</option>{{end}}
           </select>
         </td>
