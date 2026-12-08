@@ -1,0 +1,13 @@
+config BR2_PACKAGE_PROBE
+	bool "probe"
+	select BR2_PACKAGE_PYTHON3
+	select BR2_PACKAGE_ONIEPROM
+	help
+	  System probe.  Runs early at boot, from init.d, and records
+	  vendor, product, VPD, USB ports, Wi-Fi radios, PTP
+	  capabilities and modems in /run/system.json.
+
+	  The steps are modules of the Python package 'probe'.  To
+	  replace one, install a .py file by the same name next to it
+	  from a rootfs overlay.  To replace the probe, install another
+	  /usr/libexec/infix/init.d/00-probe.
