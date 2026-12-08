@@ -155,6 +155,11 @@ A few things to keep in mind:
   word, with the label and help of the schema, and the text field only
   when the box is cleared.  Tick the box in a form that adds an entry
   when the word is what most users want
+- Make a select with more than ten options searchable.  Give it the
+  `data-searchable` attribute, and `app.js` replaces it with a text
+  field that filters the options as the user types.  Sort the options
+  by name in the handler, except when their order in the model means
+  something, e.g., severities or priorities
 - Status pages show operational data only.  When a value is missing
   there, collect it from the live system, or leave it on the configure
   page.  Never fill the gap from the running configuration
