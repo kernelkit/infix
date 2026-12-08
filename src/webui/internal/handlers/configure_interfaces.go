@@ -188,7 +188,8 @@ type cfgIfacePageData struct {
 	// dialog has no per-tile-click latency. WizardTypes feeds the type
 	// pulldown; WizardNames[slug] pre-fills each per-type fieldset's
 	// name input (veth peer under key "veth-peer"); FreePortCandidates
-	// is the bridge/lag ports checkbox list; VlanDefaultName is the
+	// and FreeLagCandidates are the bridge and LAG ports checkbox lists;
+	// VlanDefaultName is the
 	// initial value of the VLAN fieldset's name input
 	// (<first-parent>.1) which JS keeps in sync when parent/vid change.
 	// WizardAsymKeys is the keystore /asymmetric-keys name list for the
@@ -196,6 +197,7 @@ type cfgIfacePageData struct {
 	WizardTypes           []ifaceTypeOption
 	WizardNames           map[string]string
 	FreePortCandidates    []string
+	FreeLagCandidates     []string
 	VlanDefaultName       string
 	WizardAsymKeys        []string          // for WireGuard private-key picker
 	WizardSymKeys         []symKeyEntry     // for WiFi PSK picker (Name + decoded cleartext)
@@ -602,7 +604,8 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 			memberOf[iface.Name] = membership{"lag", iface.LagPort.LAG}
 		}
 	}
-	data.FreePortCandidates = portCandidatesFor("", ifaces, memberOf)
+	data.FreePortCandidates = portCandidatesFor(mgr, "bridge", "", ifaces, memberOf)
+	data.FreeLagCandidates = portCandidatesFor(mgr, "lag", "", ifaces, memberOf)
 
 	// VLAN default name = <first-parent>.1; AllNames is sorted above.
 	if len(data.AllNames) > 0 {
@@ -2178,6 +2181,10 @@ func (h *ConfigureInterfacesHandler) fetchAllInterfaces(ctx context.Context) ([]
 type membership struct{ kind, master string }
 
 func (h *ConfigureInterfacesHandler) buildRows(ifaces []ifaceJSON, oper []ifaceJSON, profiles []qosProfileJSON) []cfgIfaceRow {
+	var mgr *schema.Manager
+	if h.Schema != nil {
+		mgr = h.Schema.Manager()
+	}
 	profByName := make(map[string]qosProfileJSON, len(profiles))
 	for _, p := range profiles {
 		profByName[p.Name] = p
@@ -2305,7 +2312,7 @@ func (h *ConfigureInterfacesHandler) buildRows(ifaces []ifaceJSON, oper []ifaceJ
 			for _, m := range members {
 				row.BridgeMemberSet[m] = true
 			}
-			row.PortCandidates = portCandidatesFor(iface.Name, ifaces, memberOf)
+			row.PortCandidates = portCandidatesFor(mgr, "bridge", iface.Name, ifaces, memberOf)
 			if iface.Bridge != nil && iface.Bridge.VLANs != nil {
 				row.BridgeIs8021Q = true
 				if q := iface.Bridge.VLANs; q != nil {
@@ -2338,7 +2345,7 @@ func (h *ConfigureInterfacesHandler) buildRows(ifaces []ifaceJSON, oper []ifaceJ
 			for _, m := range members {
 				row.BridgeMemberSet[m] = true
 			}
-			row.PortCandidates = portCandidatesFor(iface.Name, ifaces, memberOf)
+			row.PortCandidates = portCandidatesFor(mgr, "lag", iface.Name, ifaces, memberOf)
 		}
 
 		if iface.QoS != nil {
@@ -2369,15 +2376,34 @@ func (h *ConfigureInterfacesHandler) buildRows(ifaces []ifaceJSON, oper []ifaceJ
 	return rows
 }
 
-// portCandidatesFor returns sorted candidate port names for a given bridge or LAG.
-// Included: ports that are free (no master) or already a member of masterName.
-// Excluded: bridge, lag, loopback, dummy, wireguard, tunnel types, and ports
-// enslaved to a different master.
-func portCandidatesFor(masterName string, ifaces []ifaceJSON, memberOf map[string]membership) []string {
+// portCandidatesFor returns the sorted names that can be ports of the
+// bridge or LAG masterName, kind "bridge" or "lag": the free ones and its
+// current members, of a type the model allows as a port, and not stacked
+// on masterName itself.  An empty masterName lists the free ones.
+func portCandidatesFor(mgr *schema.Manager, kind, masterName string, ifaces []ifaceJSON, memberOf map[string]membership) []string {
+	when := portWhen(mgr, kind)
+	lower := make(map[string]string, len(ifaces))
+	for _, iface := range ifaces {
+		if iface.Vlan != nil {
+			lower[iface.Name] = iface.Vlan.LowerLayerIf
+		}
+	}
 	var out []string
 	for _, iface := range ifaces {
-		switch typeSlug(iface.Type) {
-		case "bridge", "lag", "loopback", "dummy", "wireguard", "gre", "gretap", "vxlan":
+		if iface.Name == masterName || typeSlug(iface.Type) == "bridge" {
+			continue
+		}
+		if when != "" {
+			if !schema.EvaluateWhen(mgr, when, map[string]string{"type": iface.Type}) {
+				continue
+			}
+		} else {
+			switch typeSlug(iface.Type) {
+			case "lag", "loopback", "dummy", "wireguard", "gre", "gretap", "vxlan":
+				continue
+			}
+		}
+		if stackedOn(iface.Name, masterName, lower) {
 			continue
 		}
 		m := memberOf[iface.Name]
@@ -2396,6 +2422,43 @@ func portCandidatesFor(masterName string, ifaces []ifaceJSON, memberOf map[strin
 	}
 	sort.Strings(out)
 	return out
+}
+
+// portWhen returns the when of the bridge-port or lag-port container, the
+// interface types the model accepts as a port of that kind.
+func portWhen(mgr *schema.Manager, kind string) string {
+	if mgr == nil {
+		return ""
+	}
+	nodes, err := mgr.Children(ifaceRoot + "/interface")
+	if err != nil {
+		return ""
+	}
+	for _, n := range nodes {
+		if n.Name == kind+"-port" {
+			return n.When
+		}
+	}
+	return ""
+}
+
+// stackedOn reports whether name sits on top of master, directly or
+// through other VLANs.
+func stackedOn(name, master string, lower map[string]string) bool {
+	if master == "" {
+		return false
+	}
+	for i := 0; i < len(lower); i++ {
+		next, ok := lower[name]
+		if !ok || next == "" {
+			return false
+		}
+		if next == master {
+			return true
+		}
+		name = next
+	}
+	return false
 }
 
 func (h *ConfigureInterfacesHandler) addAddr(w http.ResponseWriter, r *http.Request, family, famCap, frag string) {
