@@ -53,6 +53,9 @@ All notable changes to the project are documented in this file.
   others on that port for up to a second
 - DHCP client: an interface could keep its fallback link-local address,
   169.254.x.y, after the DHCP client was removed from it
+- LACP: the operational data of a link aggregate and its member ports
+  could show an old LACP state, e.g., a partner that was not yet
+  collecting and distributing, long after the link was in full use
 - BPi-R3: the system crashed and rebooted in a loop when the Wi-Fi
   firmware failed to start, e.g., with some serial adapters attached
 - A Wi-Fi mesh point stayed down after a radio channel change, until it

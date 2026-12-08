@@ -555,6 +555,52 @@ func TestOnDemandRefreshesStatisticsFromSysfs(t *testing.T) {
 	}
 }
 
+// LACP changes the state of a port without link events, the provider
+// must take it from sysfs on every read.
+func TestOnDemandRefreshesLACPFromSysfs(t *testing.T) {
+	fc := sysfsFiles{
+		"/sys/class/net/lag0/bonding/ad_aggregator":                  "2\n",
+		"/sys/class/net/lag0/bonding/ad_actor_key":                   "9\n",
+		"/sys/class/net/lag0/bonding/ad_partner_key":                 "9\n",
+		"/sys/class/net/lag0/bonding/ad_partner_mac":                 "00:a0:85:00:01:02\n",
+		"/sys/class/net/e2/bonding_slave/ad_aggregator_id":           "2\n",
+		"/sys/class/net/e2/bonding_slave/ad_actor_oper_port_state":   "63\n",
+		"/sys/class/net/e2/bonding_slave/ad_partner_oper_port_state": "63\n",
+	}
+	m := New(nil, nil, nil, nil, tree.New(), fc, slog.Default())
+	m.tree.Set(treeKey, json.RawMessage(`{"interface":[`+
+		`{"name":"lag0","infix-interfaces:lag":{"mode":"lacp","lacp":{"rate":"fast","aggregator-id":1,"partner-key":1,"partner-mac":"00:00:00:00:00:00"}}},`+
+		`{"name":"e2","infix-interfaces:lag-port":{"lag":"lag0","state":"active","lacp":{"aggregator-id":1,"actor-state":["active","in_sync"],"partner-state":["active","short_timeout","aggregating","in_sync"]}}},`+
+		`{"name":"e3","infix-interfaces:lag-port":{"lag":"lag0","state":"active","lacp":{"aggregator-id":1,"actor-state":["active"],"partner-state":["defaulted"]}}},`+
+		`{"name":"e4","infix-interfaces:lag-port":{"lag":"lag1","state":"backup"}}]}`))
+
+	var out struct {
+		Interface []struct {
+			Lag  json.RawMessage `json:"infix-interfaces:lag"`
+			Port json.RawMessage `json:"infix-interfaces:lag-port"`
+		} `json:"interface"`
+	}
+	if err := json.Unmarshal(m.OnDemand(), &out); err != nil {
+		t.Fatal(err)
+	}
+	all := `["active","short_timeout","aggregating","in_sync","collecting","distributing"]`
+	want := `{"lacp":{"actor-key":9,"aggregator-id":2,"partner-key":9,"partner-mac":"00:a0:85:00:01:02","rate":"fast"},"mode":"lacp"}`
+	if got := string(out.Interface[0].Lag); got != want {
+		t.Errorf("lag0: want %s from sysfs, got %s", want, got)
+	}
+	want = `{"lacp":{"actor-state":` + all + `,"aggregator-id":2,"partner-state":` + all + `},"lag":"lag0","state":"active"}`
+	if got := string(out.Interface[1].Port); got != want {
+		t.Errorf("e2: want %s from sysfs, got %s", want, got)
+	}
+	want = `{"lacp":{"actor-state":["active"],"aggregator-id":1,"partner-state":["defaulted"]},"lag":"lag0","state":"active"}`
+	if got := string(out.Interface[2].Port); got != want {
+		t.Errorf("e3: unreadable in sysfs, want link row value kept, got %s", got)
+	}
+	if got := string(out.Interface[3].Port); got != `{"lag":"lag1","state":"backup"}` {
+		t.Errorf("e4: static LAG port, want no lacp container, got %s", got)
+	}
+}
+
 const vlanBridgeLinks = `[
  {"ifindex":5,"ifname":"br0","operstate":"UP","linkinfo":{"info_kind":"bridge","info_data":{"vlan_filtering":1,"vlan_protocol":"802.1Q","mcast_snooping":1}}},
  {"ifindex":6,"ifname":"br1","operstate":"UP","linkinfo":{"info_kind":"bridge","info_data":{"vlan_filtering":0,"vlan_protocol":"802.1Q","mcast_snooping":0}}},

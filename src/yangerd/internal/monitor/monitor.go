@@ -1344,6 +1344,7 @@ func overlay(doc json.RawMessage, stamps map[string]time.Time, now time.Time, fc
 		}
 		refreshDescription(ifaceObj, name, fc)
 		refreshStatistics(ifaceObj, name, fc)
+		refreshLACP(ifaceObj, name, fc)
 		if br, ok := ifaceObj["infix-interfaces:bridge"].(map[string]any); ok && queriers != nil {
 			if qs == nil {
 				qs = queriers()
@@ -1521,6 +1522,68 @@ func refreshStatistics(ifaceObj map[string]any, name string, fc iface.FileChecke
 		}
 	}
 	ifaceObj["statistics"] = stats
+}
+
+// lacpStateFlags name the bits of an LACP port state, bit 0 first.
+var lacpStateFlags = []string{
+	"active", "short_timeout", "aggregating", "in_sync",
+	"collecting", "distributing", "defaulted", "expired",
+}
+
+// refreshLACP replaces the LACP state of a LAG and of a LAG port with
+// the current one from sysfs; it changes without a link event.
+func refreshLACP(ifaceObj map[string]any, name string, fc iface.FileChecker) {
+	if fc == nil || name == "" {
+		return
+	}
+	lag, _ := ifaceObj["infix-interfaces:lag"].(map[string]any)
+	if lacp, _ := lag["lacp"].(map[string]any); lacp != nil {
+		dir := "/sys/class/net/" + name + "/bonding/"
+		sysfsUint(lacp, "aggregator-id", fc, dir+"ad_aggregator")
+		sysfsUint(lacp, "actor-key", fc, dir+"ad_actor_key")
+		sysfsUint(lacp, "partner-key", fc, dir+"ad_partner_key")
+		mac, _ := fc.ReadFile(dir + "ad_partner_mac")
+		if mac = strings.TrimSpace(mac); mac != "" {
+			lacp["partner-mac"] = mac
+		}
+	}
+	port, _ := ifaceObj["infix-interfaces:lag-port"].(map[string]any)
+	if lacp, _ := port["lacp"].(map[string]any); lacp != nil {
+		dir := "/sys/class/net/" + name + "/bonding_slave/"
+		sysfsUint(lacp, "aggregator-id", fc, dir+"ad_aggregator_id")
+		sysfsLACPState(lacp, "actor-state", fc, dir+"ad_actor_oper_port_state")
+		sysfsLACPState(lacp, "partner-state", fc, dir+"ad_partner_oper_port_state")
+	}
+}
+
+// sysfsUint sets a leaf to the number in a sysfs file, if readable.
+func sysfsUint(obj map[string]any, leaf string, fc iface.FileChecker, path string) {
+	if n, err := readUint(fc, path); err == nil {
+		obj[leaf] = n
+	}
+}
+
+// sysfsLACPState sets a leaf-list to the flags of an LACP port state.
+func sysfsLACPState(obj map[string]any, leaf string, fc iface.FileChecker, path string) {
+	n, err := readUint(fc, path)
+	if err != nil {
+		return
+	}
+	flags := []string{}
+	for bit, flag := range lacpStateFlags {
+		if n&(1<<bit) != 0 {
+			flags = append(flags, flag)
+		}
+	}
+	obj[leaf] = flags
+}
+
+func readUint(fc iface.FileChecker, path string) (uint64, error) {
+	raw, err := fc.ReadFile(path)
+	if err != nil {
+		return 0, err
+	}
+	return strconv.ParseUint(strings.TrimSpace(raw), 10, 64)
 }
 
 // query runs one command on a batch worker.  A dead worker asks for a
