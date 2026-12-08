@@ -10,7 +10,7 @@
         <link rel="canonical" href="https://kernelkit.github.io/infix/dev/dhcp/">
       
       
-        <link rel="prev" href="../discovery/">
+        <link rel="prev" href="../dhcp-relay/">
       
       
         <link rel="next" href="../ntp/">
@@ -1292,6 +1292,8 @@
       
         
       
+        
+      
     
     
     
@@ -1347,6 +1349,34 @@
     
   
     Device Discovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dhcp-relay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DHCP Relay
   
 
     
@@ -1442,6 +1472,17 @@
     <span class="md-ellipsis">
       
         Static Host Assignment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#address-per-port" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Address per Port
       
     </span>
   </a>
@@ -2638,6 +2679,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#address-per-port" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Address per Port
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#custom-dhcp-options" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2755,12 +2807,18 @@ configuration for clients.  It supports address pools, static host
 assignments, and customizable DHCP options.  It also serves as a DNS
 proxy for local subnets and can even forward queries to upstream DNS
 servers<sup id="fnref:1"><a class="footnote-ref" href="#fn:1">1</a></sup>.</p>
+<p>For an introduction to DHCP, its options, and its ancestor BOOTP, see
+<a href="../ip/#how-dhcp-works">How DHCP Works</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>When using the CLI, the system automatically enables essential options
-like DNS servers and default gateway based on the system's network
-configuration.  These options can be disabled, changed or overridden,
-at any level: global, subnet, or per-host.</p>
+<p>The first subnet added to the server also enables the default gateway
+and DNS server options, with the address of the system itself.  These
+options can be removed, changed or overridden, at any level: global,
+subnet, or per-host.</p>
+<p>A new /24 subnet gets an address pool, .100 to .250, unless it is
+added with a pool or static hosts of its own.  Change it with <code>set
+pool</code>, or remove it with <code>no pool</code> for a subnet that should only
+serve <a href="#static-host-assignment">static hosts</a>.</p>
 </div>
 <h2 id="basic-configuration">Basic Configuration<a class="headerlink" href="#basic-configuration" title="Permanent link">¶</a></h2>
 <p>The following example configures a DHCP server for subnet 192.168.2.0/24
@@ -2771,9 +2829,8 @@ admin@example:/config/dhcp-server/…/192.168.2.0/24/&gt; <b>set pool start-addr
 admin@example:/config/dhcp-server/…/192.168.2.0/24/&gt; <b>leave</b>
 </code></pre>
 
-<p>When setting up the server from the CLI, the system automatically adds a
-few default DHCP options that will be sent to clients: both DNS server
-and default gateway will use the system address on the matching
+<p>The default DHCP options sent to clients have been added: both DNS
+server and default gateway use the system address on the matching
 interface.</p>
 <pre class="cli"><code>admin@example:/&gt; <b>show running-config</b>
   "infix-dhcp-server:dhcp-server": {
@@ -2808,7 +2865,7 @@ may also want to set up routing.</p>
 </div>
 <h2 id="static-host-assignment">Static Host Assignment<a class="headerlink" href="#static-host-assignment" title="Permanent link">¶</a></h2>
 <p>To reserve specific IP addresses for clients based on their MAC address,
-hostname, or client ID:</p>
+hostname (option 12), or client ID (option 61):</p>
 <pre class="cli"><code>admin@example:/config/dhcp-server/…/192.168.2.0/24/&gt; <b>edit host 192.168.2.10</b>
 admin@example:/config/dhcp-server/…/192.168.2.10/&gt; <b>set match mac-address 00:11:22:33:44:55</b>
 admin@example:/config/dhcp-server/…/192.168.2.10/&gt; <b>set hostname printer</b>
@@ -2827,12 +2884,37 @@ admin@example:/config/dhcp-server/…/192.168.1.50/&gt; <b>leave</b>
 <p>The <code>hex</code> prefix here ensures matching of client ID is done using the
 hexadecimal octets <code>c0:ff:ee</code>, three bytes.  Without the prefix the
 ASCII string "c0:ff:ee", eight bytes, is used.</p>
+<p>A BOOTP client has neither hostname nor client ID.  Match it on its MAC
+address, or on the port it is connected to, see below.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The DHCP server is fully RFC conformant, in the case of option 61 this
 means that using the <code>hex</code> prefix will require the client to set the
 <code>htype</code> field of the option to <code>00</code>.  See RFC 2132 for details.</p>
 </div>
+<h2 id="address-per-port">Address per Port<a class="headerlink" href="#address-per-port" title="Permanent link">¶</a></h2>
+<p>A <a href="../dhcp-relay/">DHCP relay agent</a> can add the relay agent information
+option, <a href="../dhcp-relay/#option-82">option 82</a>, to the requests it relays.
+The option has two parts: the <em>circuit-id</em> identifies the port the
+client is connected to and the <em>remote-id</em> the relay agent.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../img/dhcp-relay.svg" data-desc-position="bottom"><img alt="An address per port with a DHCP relay agent and option 82" src="../img/dhcp-relay.svg"></a></p>
+<p>A host can be matched on these.  Whatever is connected to that port
+then gets the address, without anyone having to know its MAC address:</p>
+<pre class="cli"><code>admin@example:/config/dhcp-server/…/192.168.1.0/24/&gt; <b>edit host 192.168.1.42</b>
+admin@example:/config/dhcp-server/…/192.168.1.42/&gt; <b>set match option82 circuit-id str camera-18</b>
+admin@example:/config/dhcp-server/…/192.168.1.42/&gt; <b>set match option82 remote-id str switch-17</b>
+admin@example:/config/dhcp-server/…/192.168.1.42/&gt; <b>set preempt true</b>
+admin@example:/config/dhcp-server/…/192.168.1.42/&gt; <b>leave</b>
+</code></pre>
+
+<p>Set the circuit-id, the remote-id, or both, in which case both must
+match.  Use <code>hex</code> instead of <code>str</code> for binary values, e.g., a remote-id
+that is a MAC address.</p>
+<p>A lease is normally kept for the client that got it until it expires.
+When a device is replaced, the new one would not get the address of
+the port until then.  With <code>preempt</code> the new client takes over the
+address at once.  Only one client at a time can have the address, so
+use it for ports where a single device is connected.</p>
 <h2 id="custom-dhcp-options">Custom DHCP Options<a class="headerlink" href="#custom-dhcp-options" title="Permanent link">¶</a></h2>
 <p>Configure additional DHCP options globally, per subnet, or per host:</p>
 <pre class="cli"><code>admin@example:/config/dhcp-server/&gt; <b>edit subnet 192.168.2.0/24</b>

@@ -970,6 +970,62 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="IPv4 Address Assignment">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-dhcp-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How DHCP Works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How DHCP Works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bootp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BOOTP
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dhcp-options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DHCP Options
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dhcp-client-options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DHCP Client Options
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1516,6 +1572,8 @@
       
         
       
+        
+      
     
     
     
@@ -1571,6 +1629,34 @@
     
   
     Device Discovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dhcp-relay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DHCP Relay
   
 
     
@@ -2735,6 +2821,62 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="IPv4 Address Assignment">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-dhcp-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How DHCP Works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How DHCP Works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bootp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BOOTP
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dhcp-options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DHCP Options
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dhcp-client-options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DHCP Client Options
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3010,6 +3152,117 @@ concept of a "primary" address.)</p>
 <p>The DHCP address method is only available for <em>LAN</em> interfaces
 (Ethernet, virtual Ethernet (veth), bridge, link aggregates, etc.)</p>
 </div>
+<h3 id="how-dhcp-works">How DHCP Works<a class="headerlink" href="#how-dhcp-works" title="Permanent link">¶</a></h3>
+<p>With DHCP, the Dynamic Host Configuration Protocol, a device gets its
+address and other network settings from a server.  The device is the
+DHCP <em>client</em>.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../img/dhcp-exchange.svg" data-desc-position="bottom"><img alt="A DHCP client gets an address and renews it" src="../img/dhcp-exchange.svg"></a></p>
+<p>A client that starts up has no address and does not know where the
+server is, so it sends a DISCOVER as a broadcast to everyone on its
+LAN.  A server that hears it answers with an OFFER of an address.  The
+client sends a REQUEST for the offered address, again as a broadcast so
+that any other server that made an offer sees which one was taken, and
+the server confirms with an ACK.</p>
+<p>The client now has a <em>lease</em>: the address is its to use for the lease
+time.  When half of that time has passed, the client asks the server to
+renew the lease.  It knows the server by now and sends that request
+directly to it.</p>
+<p>A broadcast is not forwarded by routers.  A server on another network
+never hears the clients, unless there is a <a href="../dhcp-relay/">DHCP relay
+agent</a> on the clients' LAN that passes their requests on
+to it.</p>
+<h4 id="bootp">BOOTP<a class="headerlink" href="#bootp" title="Permanent link">¶</a></h4>
+<p>DHCP builds on the older Bootstrap Protocol, BOOTP.  They share message
+format and UDP ports, 67 for the server and 68 for the client: a DHCP
+message is a BOOTP message that carries DHCP options.  Some of BOOTP is
+therefore still visible:</p>
+<ul>
+<li>the header has a <em>gateway address</em> field, <code>giaddr</code>, which a relay
+  agent sets to its own address, see <a href="../dhcp-relay/">DHCP Relay</a></li>
+<li>the header has fields for a boot file and the server to fetch it
+  from, see <a href="../dhcp/#network-boot">Network Boot</a></li>
+<li>plain BOOTP clients still exist, mostly in bootloaders.  They send a
+  single request, get a single reply, and keep the address forever,
+  there is no lease.  The <a href="../dhcp/">DHCP server</a> answers a BOOTP client
+  that has a <a href="../dhcp/#static-host-assignment">static host</a> entry</li>
+</ul>
+<h4 id="dhcp-options">DHCP Options<a class="headerlink" href="#dhcp-options" title="Permanent link">¶</a></h4>
+<p>Everything except the address itself travels as <em>options</em>.  An option
+is a number, 1-254, followed by a value, and both the name and the
+number are used when talking about one: the <code>router</code> option is option 3.
+Options are sent in both directions, and one of them is added on the
+way:</p>
+<table>
+<thead>
+<tr>
+<th><strong>Opt</strong></th>
+<th><strong>Name</strong></th>
+<th><strong>Sent by</strong></th>
+<th><strong>Description</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>53</td>
+<td>message type</td>
+<td>Both</td>
+<td>DISCOVER, OFFER, REQUEST, ACK, etc.</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>hostname</code></td>
+<td>Client</td>
+<td>The name the client would like to have</td>
+</tr>
+<tr>
+<td>55</td>
+<td>parameter request list</td>
+<td>Client</td>
+<td>The options the client wants from the server</td>
+</tr>
+<tr>
+<td>61</td>
+<td><code>client-id</code></td>
+<td>Client</td>
+<td>Identifies the client instead of its MAC address</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>netmask</code></td>
+<td>Server</td>
+<td>Netmask of the offered address</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>router</code></td>
+<td>Server</td>
+<td>Default gateway</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>dns-server</code></td>
+<td>Server</td>
+<td>DNS server(s)</td>
+</tr>
+<tr>
+<td>51</td>
+<td>lease time</td>
+<td>Server</td>
+<td>How long the client may use the address</td>
+</tr>
+<tr>
+<td>82</td>
+<td>relay agent information</td>
+<td>Relay agent</td>
+<td>Where the client is connected, see <a href="../dhcp-relay/#option-82">Option 82</a></td>
+</tr>
+</tbody>
+</table>
+<p>A server normally only sends the options the client asks for in its
+parameter request list.  Which ones the DHCP client asks for is listed below, and
+what the DHCP server sends is set up in <a href="../dhcp/#custom-dhcp-options">Custom DHCP
+Options</a>.</p>
+<h3 id="dhcp-client-options">DHCP Client Options<a class="headerlink" href="#dhcp-client-options" title="Permanent link">¶</a></h3>
 <p>Supported DHCP (request) options, configurability (Cfg) and defaults,
 are listed below.  Configurable options can be disabled on a per client
 interface basis, some options, like <code>clientid</code> and option 81, are
