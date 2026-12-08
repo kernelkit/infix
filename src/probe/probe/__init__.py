@@ -1,18 +1,31 @@
 """System probe, see 00-probe.  Each step is a module of its own."""
 
+import grp
 import json
 import os
-import shutil
 import sys
 
-from .dmi import DMISystem, probe_dmisystem
-from .dt import DTSystem, probe_dtsystem
 from .modem import probe_modems
 from .ptp import probe_ptp_capabilities
-from .qemu import QEMUSystem, probe_qemusystem
 from .wifi import probe_wifi_radios
 
 SYSTEM_JSON = "/run/system.json"
+
+
+def probe_system(out):
+    if os.path.exists("/sys/firmware/qemu_fw_cfg/rev"):
+        from .qemu import probe_qemusystem
+        return probe_qemusystem(out)
+
+    if os.path.exists("/sys/class/dmi/id"):
+        from .dmi import probe_dmisystem
+        return probe_dmisystem(out)
+
+    if os.path.exists("/sys/firmware/devicetree/base"):
+        from .dt import probe_dtsystem
+        return probe_dtsystem(out)
+
+    return 1
 
 
 def main():
@@ -27,15 +40,7 @@ def main():
         "vpd": {}
     }
 
-    if os.path.exists(QEMUSystem.REV):
-        err = probe_qemusystem(out)
-    elif os.path.exists(DMISystem.BASE):
-        err = probe_dmisystem(out)
-    elif os.path.exists(DTSystem.BASE):
-        err = probe_dtsystem(out)
-    else:
-        return 1
-
+    err = probe_system(out)
     if err:
         return err
 
@@ -51,6 +56,6 @@ def main():
     os.umask(0o337)
     # pylint: disable=invalid-name
     with open(SYSTEM_JSON, "w", encoding="ascii") as f:
-        json.dump(out, f)
-    shutil.chown(SYSTEM_JSON, user="root", group="wheel")
+        f.write(json.dumps(out))
+    os.chown(SYSTEM_JSON, 0, grp.getgrnam("wheel").gr_gid)
     return err

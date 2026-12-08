@@ -1,5 +1,4 @@
 import os
-import subprocess
 
 import onieprom
 
@@ -10,7 +9,6 @@ from .vpd import vpd_inject
 
 class QEMUSystem:
     BASE = "/sys/firmware/qemu_fw_cfg"
-    REV = BASE + "/rev"
     VPD = BASE + "/by_name/opt/vpd/raw"
 
     def product_vpd(self):
@@ -83,5 +81,5 @@ def probe_qemusystem(out):
         out["factory-password-hash"] = admin_hash
 
     # Let others react to the fact that we are running in QEMU
-    subprocess.run("initctl -nbq cond set qemu".split(), check=False)
+    os.spawnlp(os.P_WAIT, "initctl", "initctl", "-nbq", "cond", "set", "qemu")
     return 0

@@ -1,4 +1,3 @@
-import glob
 import os
 import struct
 
@@ -97,9 +96,18 @@ class DTSystem:
     def infix_usb_devices(self, out):
         def all_ports_hardwired(root):
             types = []
-            for path in glob.glob(f"{root}/*-0:1.0/usb*-port*/connect_type"):
-                with open(path) as f:
-                    types.append(f.read().strip())
+            for intf in os.listdir(root):
+                if not intf.endswith("-0:1.0"):
+                    continue
+                for port in os.listdir(os.path.join(root, intf)):
+                    if not port.startswith("usb") or "-port" not in port:
+                        continue
+                    try:
+                        with open(os.path.join(root, intf, port,
+                                               "connect_type")) as f:
+                            types.append(f.read().strip())
+                    except OSError:
+                        pass
             return bool(types) and all(t == "hardwired" for t in types)
 
         names = self.infix.str_array("usb-port-names", ())

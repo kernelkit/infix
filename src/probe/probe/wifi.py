@@ -1,5 +1,4 @@
 import os
-import subprocess
 
 
 def probe_wifi_radios(out):
@@ -15,6 +14,8 @@ def probe_wifi_radios(out):
     radios = sorted(os.listdir(ieee80211))
     if not radios:
         return
+
+    import subprocess
 
     out["wifi-radios"] = []
     for phy in radios:
