@@ -3,6 +3,7 @@
 package handlers
 
 import (
+	"bytes"
 	"crypto/ecdsa"
 	"crypto/rsa"
 	"crypto/x509"
@@ -94,8 +95,8 @@ func (h *ConfigureKeystoreHandler) Overview(w http.ResponseWriter, r *http.Reque
 		entry := cfgAsymKeyEntry{
 			Name:          k.Name,
 			Algorithm:     asymAlgorithm(k),
-			PublicKeyPEM:  derBase64ToPEM(k.PublicKey, pemBlockType(k.PublicKeyFormat)),
-			PrivateKeyPEM: derBase64ToPEM(k.CleartextPrivateKey, pemBlockType(k.PrivateKeyFormat)),
+			PublicKeyPEM:  keyToPEM(k.PublicKey, k.PublicKeyFormat),
+			PrivateKeyPEM: keyToPEM(k.CleartextPrivateKey, k.PrivateKeyFormat),
 		}
 		for _, c := range k.Certificates.Certificate {
 			entry.Certificates = append(entry.Certificates, cfgCertEntry{
@@ -438,6 +439,17 @@ func (h *ConfigureKeystoreHandler) UpdateAsymKey(w http.ResponseWriter, r *http.
 		return
 	}
 
+	var storedPriv, storedPub []byte
+	var ks keystoreWrapper
+	if err := h.RC.Get(r.Context(), keystorePath, &ks); err == nil {
+		for _, k := range ks.Keystore.AsymmetricKeys.AsymmetricKey {
+			if k.Name == name {
+				storedPriv, _ = base64.StdEncoding.DecodeString(k.CleartextPrivateKey)
+				storedPub, _ = base64.StdEncoding.DecodeString(k.PublicKey)
+			}
+		}
+	}
+
 	keyBody := map[string]any{"name": name}
 	if privPEM != "" {
 		block, _ := pem.Decode([]byte(privPEM))
@@ -445,6 +457,12 @@ func (h *ConfigureKeystoreHandler) UpdateAsymKey(w http.ResponseWriter, r *http.
 			renderSaveError(w, fmt.Errorf("invalid private key PEM: no PEM block found"))
 			return
 		}
+		if len(storedPriv) > 0 && bytes.Equal(block.Bytes, storedPriv) {
+			privPEM = ""
+		}
+	}
+	if privPEM != "" {
+		block, _ := pem.Decode([]byte(privPEM))
 		block, err := traditionalPrivateKey(block)
 		if err != nil {
 			renderSaveError(w, err)
@@ -456,11 +474,19 @@ func (h *ConfigureKeystoreHandler) UpdateAsymKey(w http.ResponseWriter, r *http.
 			pubPEM = derivePublicKeyFromDER(block.Bytes, block.Type)
 		}
 	}
+	if block, _ := pem.Decode([]byte(pubPEM)); block != nil && len(storedPub) > 0 && bytes.Equal(block.Bytes, storedPub) {
+		pubPEM = ""
+	}
 	if pubPEM != "" {
 		if err := applyPublicKey(keyBody, pubPEM); err != nil {
 			renderSaveError(w, err)
 			return
 		}
+	}
+
+	if len(keyBody) == 1 {
+		renderSaved(w, "No changes")
+		return
 	}
 
 	body := map[string]any{"ietf-keystore:asymmetric-key": []map[string]any{keyBody}}
@@ -471,6 +497,40 @@ func (h *ConfigureKeystoreHandler) UpdateAsymKey(w http.ResponseWriter, r *http.
 		return
 	}
 	renderSaved(w, "Key updated")
+}
+
+// keyToPEM wraps the base64 DER of a stored key in a PEM block named for
+// what the DER holds, so an X.509 certificate stored as a public key, or a
+// PKCS#8 key stored under rsa-private-key-format, keeps its own label.
+func keyToPEM(b64, format string) string {
+	der, err := base64.StdEncoding.DecodeString(strings.ReplaceAll(b64, "\n", ""))
+	if err != nil || len(der) == 0 {
+		return ""
+	}
+	return string(pem.EncodeToMemory(&pem.Block{Type: derPEMType(der, format), Bytes: der}))
+}
+
+// derPEMType names the PEM block for der, falling back on format.
+func derPEMType(der []byte, format string) string {
+	if _, err := x509.ParseCertificate(der); err == nil {
+		return "CERTIFICATE"
+	}
+	if _, err := x509.ParsePKIXPublicKey(der); err == nil {
+		return "PUBLIC KEY"
+	}
+	if _, err := x509.ParsePKCS1PublicKey(der); err == nil {
+		return "RSA PUBLIC KEY"
+	}
+	if _, err := x509.ParsePKCS1PrivateKey(der); err == nil {
+		return "RSA PRIVATE KEY"
+	}
+	if _, err := x509.ParseECPrivateKey(der); err == nil {
+		return "EC PRIVATE KEY"
+	}
+	if _, err := x509.ParsePKCS8PrivateKey(der); err == nil {
+		return "PRIVATE KEY"
+	}
+	return pemBlockType(format)
 }
 
 // pemBlockType maps a YANG key-format identity string to the corresponding PEM block type.
@@ -530,6 +590,8 @@ func pemTypeToKeyFormat(pemType string) string {
 		return "ietf-crypto-types:rsa-private-key-format"
 	case "PUBLIC KEY":
 		return "ietf-crypto-types:subject-public-key-info-format"
+	case "CERTIFICATE":
+		return "infix-crypto-types:x509-public-key-format"
 	default: // "PRIVATE KEY" (PKCS#8 / one-asymmetric-key) and anything else
 		return "ietf-crypto-types:one-asymmetric-key-format"
 	}
