@@ -1999,7 +1999,7 @@ details[open] > .cfg-multi-summary {
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
 }
-.cfg-multi-body {
+.cfg-multi-body, .cfg-combo-list {
   position: absolute;
   top: 100%;
   left: 0;
@@ -2008,11 +2008,13 @@ details[open] > .cfg-multi-summary {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 0.5rem 0.75rem;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   z-index: 10;
   max-height: 20rem;
   overflow-y: auto;
+}
+.cfg-multi-body {
+  padding: 0.5rem 0.75rem;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -2867,15 +2869,30 @@ body.changes-open.changes-log #cfg-log-btn { color: var(--primary); }
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
 }
-select.cfg-input {
-  appearance: none;
-  -webkit-appearance: none;
+select.cfg-input, .cfg-combo-input {
   padding-right: 2rem;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.6rem center;
+}
+select.cfg-input {
+  appearance: none;
+  -webkit-appearance: none;
   cursor: pointer;
 }
+/* Searchable select, see initSearchableSelect in app.js */
+.cfg-combo { position: relative; }
+.cfg-combo-input { text-overflow: ellipsis; }
+.cfg-combo-list {
+  margin-bottom: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+.cfg-combo-list li { padding: 0.3rem 0.6rem; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cfg-combo-list li.selected { font-weight: 600; }
+.cfg-combo-list li.active { background: var(--primary); color: #fff; }
+.cfg-combo-list li.cfg-combo-empty { color: var(--fg-muted); cursor: default; }
 .cfg-input-sm { max-width: 8rem; }
 /* Inputs in info-table cells must shrink to the column; without this the
    intrinsic min-width of a datetime-local (wide in Firefox) forces the table

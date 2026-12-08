@@ -181,6 +181,7 @@
     initRestoreCheckbox(root);
     initYangTree(root);
     initMultiDropdown(root);
+    initSearchableSelect(root);
     initLogsFilter(root);
     initLogsTail(root);
   }
@@ -428,6 +429,122 @@
       if (!det.contains(evt.target)) det.removeAttribute('open');
     });
   });
+
+  // A <select data-searchable> is replaced by a text field that filters
+  // its options as the user types.  The select stays in the form, hidden,
+  // and carries the value.
+  function initSearchableSelect(root) {
+    (root || document).querySelectorAll('select[data-searchable]:not([data-init])').forEach(function (sel) {
+      sel.dataset.init = 'true';
+      sel.hidden = true;
+
+      var box = document.createElement('div');
+      box.className = 'cfg-combo';
+      var input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'cfg-input cfg-combo-input';
+      input.autocomplete = 'off';
+      input.spellcheck = false;
+      input.setAttribute('role', 'combobox');
+      input.setAttribute('aria-autocomplete', 'list');
+      var list = document.createElement('ul');
+      list.className = 'cfg-combo-list';
+      list.setAttribute('role', 'listbox');
+      box.appendChild(input);
+      box.appendChild(list);
+      sel.after(box);
+
+      var active = -1;
+
+      function norm(s) { return s.toLowerCase().replace(/[_\/\s]+/g, ' ').trim(); }
+      function label() {
+        var opt = sel.options[sel.selectedIndex];
+        return opt ? opt.textContent : '';
+      }
+      function items() { return list.querySelectorAll('li[data-value]'); }
+      function setActive(i) {
+        var lis = items();
+        if (!lis.length) { active = -1; return; }
+        active = Math.max(0, Math.min(i, lis.length - 1));
+        lis.forEach(function (li, n) { li.classList.toggle('active', n === active); });
+        lis[active].scrollIntoView({ block: 'nearest' });
+      }
+      function render(filter) {
+        var words = norm(filter).split(' ').filter(Boolean);
+        var current = -1;
+        list.textContent = '';
+        Array.prototype.forEach.call(sel.options, function (opt) {
+          var text = norm(opt.textContent);
+          if (!words.every(function (w) { return text.indexOf(w) !== -1; })) return;
+          var li = document.createElement('li');
+          li.setAttribute('role', 'option');
+          li.dataset.value = opt.value;
+          li.textContent = opt.textContent;
+          if (opt.selected) {
+            li.classList.add('selected');
+            current = list.children.length;
+          }
+          list.appendChild(li);
+        });
+        if (!list.children.length) {
+          var none = document.createElement('li');
+          none.className = 'cfg-combo-empty';
+          none.textContent = 'No match';
+          list.appendChild(none);
+        }
+        setActive(words.length ? 0 : current);
+      }
+      function show(filter) {
+        list.hidden = false;
+        input.setAttribute('aria-expanded', 'true');
+        render(filter);
+      }
+      function open() {
+        if (!list.hidden) return;
+        show('');
+        input.select();
+      }
+      function close() {
+        list.hidden = true;
+        list.textContent = '';
+        input.setAttribute('aria-expanded', 'false');
+        input.value = label();
+      }
+      function pick(li) {
+        if (li && sel.value !== li.dataset.value) {
+          sel.value = li.dataset.value;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        close();
+      }
+
+      close();
+      input.addEventListener('focus', open);
+      input.addEventListener('click', open);
+      input.addEventListener('blur', close);
+      input.addEventListener('input', function () { show(input.value); });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (list.hidden) open();
+          else setActive(active + (e.key === 'ArrowDown' ? 1 : -1));
+        } else if (e.key === 'Enter') {
+          if (list.hidden) return;
+          e.preventDefault();
+          pick(items()[active]);
+        } else if (e.key === 'Escape' && !list.hidden) {
+          e.preventDefault();
+          close();
+        }
+      });
+      // mousedown, not click: the blur that follows would close the list first
+      list.addEventListener('mousedown', function (e) {
+        e.preventDefault();
+        var li = e.target.closest('li[data-value]');
+        if (li) pick(li);
+      });
+    });
+  }
 
   function initYangTree(scope) {
     var root = scope || document;
