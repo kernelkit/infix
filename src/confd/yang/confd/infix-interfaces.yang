@@ -45,7 +45,9 @@ module infix-interfaces {
   description  "Linux bridge and lag extensions for ietf-interfaces.";
 
   revision 2026-12-06 {
-    description "Only the system loopback, lo, can have type loopback.";
+    description "Only the system loopback, lo, can have type loopback.
+                 Submodule infix-if-qos: the get-statistics action for
+                 the traffic classes of a port.";
     reference "internal";
   }
 

@@ -335,11 +335,34 @@ func TestEgressETS(t *testing.T) {
 	}
 }
 
+func TestEgressETSTable(t *testing.T) {
+	// The table is the ETS object's, the qdisc map is one to one
+	p := port{
+		ETSTable: true,
+		DCB:      dcbTables{PrioTC: []uint8{1, 0, 2, 3, 4, 5, 6, 7}},
+		Qdiscs: json.RawMessage(`[
+			{"kind":"ets","handle":"1:","root":true,"options":{"bands":8,"strict":8,"priomap":[7,6,5,4,3,2,1,0,7,7,7,7,7,7,7,7]}}]`),
+	}
+	want := map[string]any{
+		"priority0": 1.0, "priority1": 0.0, "priority2": 2.0, "priority3": 3.0,
+		"priority4": 4.0, "priority5": 5.0, "priority6": 6.0, "priority7": 7.0,
+	}
+	if got := egressJSON(t, p)["traffic-class-table"]; !reflect.DeepEqual(got, want) {
+		t.Fatalf("got  %v\nwant %v", got, want)
+	}
+
+	// Without the quirk the object says nothing about the port
+	p.ETSTable = false
+	want["priority0"], want["priority1"] = 0.0, 1.0
+	if got := egressJSON(t, p)["traffic-class-table"]; !reflect.DeepEqual(got, want) {
+		t.Fatalf("got  %v\nwant %v", got, want)
+	}
+}
+
 func TestEgressQueues(t *testing.T) {
 	// mqprio and taprio number the classes as the model does
 	p := port{
-		PCPEncoded: true,
-		DCB:        dcbTables{Rewr: []dcbApp{{dcbSelectorDSCP, 1, 8}}},
+		DCB: dcbTables{Rewr: []dcbApp{{dcbSelectorPCP, 1, 0}, {dcbSelectorDSCP, 1, 8}}},
 		Qdiscs: json.RawMessage(`[
 			{"kind":"mqprio","handle":"1:","root":true,"options":{"tc":2,"map":[0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0],"mode":"dcb"}},
 			{"kind":"cbs","handle":"8003:","parent":"1:2","options":{"idleslope":20000,"offload":1}}]`),

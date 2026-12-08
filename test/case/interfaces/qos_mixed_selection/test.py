@@ -82,9 +82,8 @@ with infamy.Test() as test:
             }
         }})
         quanta = [SHARES[tc] * qos.ETS_QUANTUM_UNIT for tc in sorted(SHARES, reverse=True)]
-        until(lambda: qos.scheduler_matches(qos.scheduler(tgtssh, td1), num_tc,
-                                            qos.TABLE_8_5[num_tc],
-                                            strict=num_tc - len(SHARES), quanta=quanta))
+        until(lambda: qos.runs_table(port, num_tc, qos.TABLE_8_5[num_tc],
+                                     strict=num_tc - len(SHARES), quanta=quanta))
         qos.wait_offload(port)
 
     with test.step("Slow the egress port so its queues can fill"):

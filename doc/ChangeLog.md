@@ -15,9 +15,13 @@ All notable changes to the project are documented in this file.
 - A loopback interface other than `lo` is now refused when configured
 - Upgrade from a bundle uploaded to the device over HTTPS, with a token
   from the new `infix-system:request-upload` RPC, see [Upgrading][upgrade-upload]
+- New `get-statistics` action on the `qos` container of a port, reads the
+  frames each traffic class has sent.  `show interface NAME` lists them
 
 ### Fixes
 
+- Fix #1611: background traffic prioritized above best effort on devices
+  with more than one switch chip
 - Fix #1855: member ports of a LAG in LACP mode were missing from
   `show interface` and the operational data
 - Fix Wi-Fi station roaming on Raspberry Pi

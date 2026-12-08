@@ -16,8 +16,9 @@ from infamy.util import until
 PROFILE = "/ietf-system:system/infix-qos:qos-profile"
 
 
-def runs(ssh, port, num_tc, table):
-    return qos.scheduler_matches(qos.scheduler(ssh, port), num_tc, table[num_tc], strict=num_tc)
+def runs(port, table):
+    num_tc = port.traffic_classes
+    return qos.runs_table(port, num_tc, table[num_tc], strict=num_tc)
 
 
 with infamy.Test() as test:
@@ -27,8 +28,8 @@ with infamy.Test() as test:
         tgtssh = env.attach("target", "mgmt", "ssh")
         p0 = target["data1"]
         p1 = target["data2"]
-        port0 = infamy.capability.Port(target, p0)
-        port1 = infamy.capability.Port(target, p1)
+        port0 = infamy.capability.Port(target, p0, tgtssh)
+        port1 = infamy.capability.Port(target, p1, tgtssh)
 
     with test.step("Define profile 'sr' with the ieee-sr traffic class table and put both ports on it"):
         target.put_config_dicts({
@@ -42,8 +43,8 @@ with infamy.Test() as test:
                 {"name": p1, "enabled": True, "infix-interfaces:qos": {"profile": "sr"}},
             ]}},
         })
-        until(lambda: runs(tgtssh, p0, port0.traffic_classes, qos.TABLE_34_1))
-        until(lambda: runs(tgtssh, p1, port1.traffic_classes, qos.TABLE_34_1))
+        until(lambda: runs(port0, qos.TABLE_34_1))
+        until(lambda: runs(port1, qos.TABLE_34_1))
 
     with test.step("Verify both ports report profile 'sr' in use"):
         until(lambda: port0.profile == "sr" and port1.profile == "sr")
@@ -52,8 +53,8 @@ with infamy.Test() as test:
         target.put_config_dicts({"ietf-system": {"system": {"infix-qos:qos-profile": [{
             "name": "sr", "egress": {"traffic-class-table": {"preset": "ieee"}},
         }]}}})
-        until(lambda: runs(tgtssh, p0, port0.traffic_classes, qos.TABLE_8_5))
-        until(lambda: runs(tgtssh, p1, port1.traffic_classes, qos.TABLE_8_5))
+        until(lambda: runs(port0, qos.TABLE_8_5))
+        until(lambda: runs(port1, qos.TABLE_8_5))
 
     with test.step("Reject deleting the profile while ports use it"):
         qos.must_reject("delete of a referenced profile", target, {},

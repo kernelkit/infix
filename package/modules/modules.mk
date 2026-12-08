@@ -24,6 +24,8 @@ define MODULES_CONFIGURE_CMDS
 endef
 
 ifeq ($(BR2_PACKAGE_MODULES_NET_DSA_PASW_TOOL),y)
+MODULES_DEPENDENCIES += python3 python-pyyaml
+
 define INSTALL_PASW_TOOL
 	$(INSTALL) -D -m 0755 $(@D)/drivers/net/dsa/pasw/tools/pasw \
 		$(TARGET_DIR)/usr/sbin/pasw

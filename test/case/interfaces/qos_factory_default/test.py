@@ -14,35 +14,19 @@ Verify that the running configuration carries no qos container, that the
 class count follows the queue count rule, that the root qdisc carries the
 Table 8-5 map for it, and that classification is in place: in the DCB
 tables on a port whose driver has them, as tc flower rules otherwise.
+A switch that picks the queue where a frame comes in takes the map in
+its DCB table instead, and its root qdisc has one class per priority.
 """
 import json
 import infamy
+import infamy.qos as qos
 from infamy.util import until
-
-TABLE_8_5 = {
-    2: [0, 0, 0, 0, 1, 1, 1, 1],
-    3: [0, 0, 0, 0, 1, 1, 2, 2],
-    4: [0, 0, 1, 1, 2, 2, 3, 3],
-    5: [0, 0, 1, 1, 2, 2, 3, 4],
-    6: [1, 0, 2, 2, 3, 3, 4, 5],
-    7: [1, 0, 2, 3, 4, 4, 5, 6],
-    8: [1, 0, 2, 3, 4, 5, 6, 7],
-}
-
 
 def running_qos(target, port):
     running = target.get_config_dict("/ietf-interfaces:interfaces")
     for iface in running["interfaces"]["interface"]:
         if iface["name"] == port:
             return iface.get("qos") or iface.get("infix-interfaces:qos")
-    return None
-
-
-def root_qdisc(ssh, port):
-    out = ssh.runsh(f"tc -j qdisc show dev {port}").stdout
-    for qdisc in json.loads(out or "[]"):
-        if qdisc.get("root"):
-            return qdisc
     return None
 
 
@@ -62,24 +46,16 @@ with infamy.Test() as test:
         assert running_qos(target, port) is None, f"{port} has qos configuration"
 
     with test.step("Verify the class count is the queue count, or eight for one queue"):
-        caps = infamy.capability.Port(target, port, tgtssh).caps
+        cap = infamy.capability.Port(target, port, tgtssh)
+        caps = cap.caps
         queues = tx_queues(tgtssh, port)
         expected = min(queues, 8) if queues > 1 else 8
         print(f"{port}: {queues} tx queues")
         assert caps.get("max-traffic-classes", 8) == expected, caps
         num_tc = expected
 
-    with test.step("Verify the root qdisc carries the Table 8-5 map, all strict"):
-        def default_table():
-            qdisc = root_qdisc(tgtssh, port)
-            if not qdisc:
-                return False
-            opts = qdisc.get("options", {})
-            if qdisc["kind"] == "ets":
-                return (opts.get("bands") == num_tc and opts.get("strict") == num_tc and
-                        opts.get("priomap", [])[:8] == [num_tc - 1 - tc for tc in TABLE_8_5[num_tc]])
-            return False
-        until(default_table)
+    with test.step("Verify the port runs the Table 8-5 map, all strict"):
+        until(lambda: qos.runs_table(cap, num_tc, qos.TABLE_8_5[num_tc], strict=num_tc))
 
     with test.step("Verify classification trusts PCP by default"):
         if caps.get("supported-trust-order"):

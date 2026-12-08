@@ -2,6 +2,8 @@
     "@driver=sparx5-switch": {
 	"comment": "LAN969x switch ports; the gate control list memory is shared by all ports",
 	"qos-trust-order": ["pcp", "dscp", "dscp-pcp"],
+	"qos-ets-table": true,
+	"qos-priority-counters": ["tx_port_green_p", "tx_port_yellow_p"],
 	"qos-offload": ["classification", "remarking", "transmission-selection", "egress-shaper", "credit-based-shaper", "time-aware-shaper"],
 	"qos-root-qdisc": ["ets", "mqprio", "taprio"],
 	"sched-supported-list-max": 3000,

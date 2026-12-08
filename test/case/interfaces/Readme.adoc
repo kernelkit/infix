@@ -146,6 +146,10 @@ include::qos_bridge_classify/Readme.adoc[]
 
 <<<
 
+include::qos_bridge_pcp/Readme.adoc[]
+
+<<<
+
 include::qos_queue_assignment/Readme.adoc[]
 
 <<<

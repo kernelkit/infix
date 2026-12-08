@@ -28,16 +28,16 @@ type schedLimits struct {
 
 // port is what the kernel and the quirks say about one port's QoS.
 type port struct {
-	TxQueues   int
-	Trust      []string // quirk qos-trust-order, nil without DCB
-	Supported  []string // quirk qos-offload
-	Sched      schedLimits
-	DCB        dcbTables       // trust order, app and rewrite tables
-	PCPEncoded bool            // quirk qos-pcp-encoded, the fabric always writes the PCP
-	Qdiscs     json.RawMessage // tc qdisc show
-	Ingress    json.RawMessage // tc filter show ingress, of a port classifying in software
-	Remarks    bool            // the port remarks the DSCP in software
-	Profile    string          // the profile confd applied, from /run/qos
+	TxQueues  int
+	Trust     []string // quirk qos-trust-order, nil without DCB
+	Supported []string // quirk qos-offload
+	Sched     schedLimits
+	DCB       dcbTables       // trust order, app and rewrite tables, ETS object
+	ETSTable  bool            // quirk qos-ets-table, the traffic class table is the ETS object's
+	Qdiscs    json.RawMessage // tc qdisc show
+	Ingress   json.RawMessage // tc filter show ingress, of a port classifying in software
+	Remarks   bool            // the port remarks the DSCP in software
+	Profile   string          // the profile confd applied, from /run/qos
 }
 
 type qdisc struct {

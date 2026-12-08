@@ -49,7 +49,6 @@ SLACK = 8_000                                # ns after the gate opens a waiting
 MARGIN = 50_000                              # ns from the window a waiting probe was sent
 FLOOD_MIN = 400_000_000                      # bps of CS1 the DUT must be sending
 TALKER, LISTENER = "192.168.20.1", "192.168.20.2"
-SET_GATES = "ieee802-dot1q-sched:set-gate-states"
 PKTGEN = "/proc/net/pktgen"
 FLOOD_MAC = "02:00:00:00:00:01"              # unknown to all: the DUT floods it, the listener drops it
 
@@ -108,15 +107,7 @@ def since_open(phase):
 def schedule(dnlink):
     return {"ietf-interfaces": {"interfaces": {"interface": [{
         "name": dnlink,
-        "ieee802-dot1dc-sched-if:gate-parameter-table": {
-            "gate-enabled": True,
-            "admin-cycle-time": {"numerator": 1, "denominator": 1_000_000_000 // CYCLE},
-            "admin-base-time": {"seconds": 0, "nanoseconds": 0},
-            "admin-control-list": {"gate-control-entry": [
-                {"index": i, "operation-name": SET_GATES,
-                 "gate-states-value": mask, "time-interval-value": interval}
-                for i, (mask, interval) in enumerate(WINDOWS)]},
-        },
+        "ieee802-dot1dc-sched-if:gate-parameter-table": qos.gate_table(WINDOWS, cycle=CYCLE),
     }]}}}
 
 

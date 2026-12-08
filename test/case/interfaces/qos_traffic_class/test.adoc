@@ -28,6 +28,10 @@ numbering requires.  The egress shaper must be a tbf root qdisc above
 the same ets table.  The operational datastore must report throughout
 whether the port's switch hardware runs transmission selection.
 
+A switch that picks the queue where a frame comes in takes the map in
+its classification instead: there the DCB table of the port must hold
+the traffic class of each PCP, and the priomap one class per priority.
+
 The port's class count comes from its transmit queues, or eight for a
 single-queue port.
 
@@ -39,7 +43,7 @@ image::topology.svg[QoS Traffic Classes and Transmission Selection topology, ali
 
 . Set up topology and attach to target DUT
 . Configure a custom map, the two lowest classes sharing 67:33
-. Verify the root qdisc carries the custom map and shares
+. Verify the port runs the custom map and shares
 . Verify the offload capability matches the qdisc
 . Switch to the ieee-sr preset and verify SR classes on top
 . Add a 10 Mbps egress shaper and verify the tbf root above the ets table

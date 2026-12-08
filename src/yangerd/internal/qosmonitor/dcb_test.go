@@ -22,7 +22,9 @@ func ieeeReply(t *testing.T, app, rewr [][]byte) []byte {
 	ae := netlink.NewAttributeEncoder()
 	ae.String(dcbAttrIfname, "e1")
 	ae.Nested(dcbAttrIEEE, func(nae *netlink.AttributeEncoder) error {
-		nae.Bytes(1, make([]byte, 59)) // ETS, skipped
+		ets := make([]byte, 59) // struct ieee_ets
+		copy(ets[etsPrioTC:], []byte{1, 0, 2, 3, 4, 5, 6, 7})
+		nae.Bytes(dcbAttrETS, ets)
 		nae.Nested(dcbAttrAppTable, table(app))
 		nae.Nested(dcbAttrTrustTable, func(tae *netlink.AttributeEncoder) error {
 			tae.Uint8(1, dcbSelectorDSCP)
@@ -73,6 +75,7 @@ func TestParseIEEETables(t *testing.T) {
 		Trust:    []uint8{dcbSelectorDSCP, dcbSelectorPCP},
 		App:      []dcbApp{{dcbSelectorDSCP, 5, 46}, {dcbSelectorPCP, 3, 11}},
 		Rewr:     []dcbApp{{dcbSelectorPCP, 3, 3}},
+		PrioTC:   []uint8{1, 0, 2, 3, 4, 5, 6, 7},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got  %+v\nwant %+v", got, want)

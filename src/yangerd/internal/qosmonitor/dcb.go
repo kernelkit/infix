@@ -11,17 +11,22 @@ import (
 const (
 	dcbCmdIEEEGet     = 21
 	dcbAttrIEEE       = 13
+	dcbAttrETS        = 1
 	dcbAttrAppTable   = 3
 	dcbAttrTrustTable = 11
 	dcbAttrRewrTable  = 12
 	dcbSelectorEther  = 1
 	dcbSelectorDSCP   = 5
 	dcbSelectorPCP    = 255
+
+	// struct ieee_ets: three bytes, then eight per array, prio_tc fourth
+	etsPrioTC = 3 + 3*8
 )
 
-// DCB reads the DCB trust order, application and rewrite tables of a
-// port over rtnetlink.  dcb(8) cannot serve as a batch helper for this: it writes
-// one JSON document for the life of the process.  Only the monitor's
+// DCB reads the DCB trust order, application and rewrite tables and the
+// ETS object of a port over rtnetlink.  dcb(8) cannot serve as a batch
+// helper for this: it writes one JSON document for the life of the
+// process.  Only the monitor's
 // worker calls it.
 type DCB struct {
 	conn *netlink.Conn
@@ -51,10 +56,11 @@ type dcbTables struct {
 	Trust    []uint8 // selectors in the order they are trusted
 	App      []dcbApp
 	Rewr     []dcbApp
+	PrioTC   []uint8 // priority to traffic class of the ETS object, nil without one
 }
 
-// Tables reads the port's trust order, its application table and its
-// rewrite table.
+// Tables reads the port's trust order, its application and rewrite
+// tables and its ETS object.
 func (d *DCB) Tables(ifname string) (dcbTables, error) {
 	ae := netlink.NewAttributeEncoder()
 	ae.String(dcbAttrIfname, ifname)
@@ -93,6 +99,10 @@ func parseIEEE(data []byte, t *dcbTables) {
 		ad.Nested(func(nad *netlink.AttributeDecoder) error {
 			for nad.Next() {
 				switch nad.Type() {
+				case dcbAttrETS:
+					if b := nad.Bytes(); len(b) >= etsPrioTC+8 {
+						t.PrioTC = append([]uint8(nil), b[etsPrioTC:etsPrioTC+8]...)
+					}
 				case dcbAttrAppTable:
 					t.App = append(t.App, apps(nad.Bytes())...)
 				case dcbAttrRewrTable:

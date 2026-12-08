@@ -10,6 +10,9 @@ submodule infix-if-qos {
   import ietf-system {
     prefix sys;
   }
+  import ietf-yang-types {
+    prefix yang;
+  }
   import ieee802-dot1q-types {
     prefix dot1q-types;
   }
@@ -34,6 +37,12 @@ submodule infix-if-qos {
      The credit-based and time-aware shapers come from the IEEE 802.1DC
      modules.  VLAN sub-interface PCP mapping stays in
      infix-if-vlan.yang.";
+
+  revision 2026-12-05 {
+    description "Add the get-statistics action, reads the transmit
+                 counters of a port's traffic classes.";
+    reference "internal";
+  }
 
   revision 2026-10-28 {
     description "Add QoS profiles: the pipeline inline or by reference
@@ -195,6 +204,49 @@ submodule infix-if-qos {
 
              Unset, it is sized for ten milliseconds
              at rate, never below one maximum-size frame.";
+        }
+      }
+
+      action get-statistics {
+        description
+          "Read the transmit counters of the port's traffic classes.
+
+           The counters are not operational data.  This action reads
+           them from the port when asked.  A counter is listed only where the
+           port keeps it, and a port that keeps none answers without
+           any traffic class.  On a switch port the counters are the
+           switch's own, for every frame the port sends.
+
+           A switch that counts per priority reports for each traffic
+           class the sum over the priorities in it.  Its counters follow
+           the traffic class table the port runs now: change the table,
+           and the frames already sent count under the new class.";
+
+        output {
+          list traffic-class {
+            key "id";
+            description "Transmit counters of one traffic class.";
+
+            leaf id {
+              type dot1q-types:traffic-class-type;
+              description "Traffic class index.";
+            }
+            leaf out-frames {
+              type yang:counter64;
+              units frames;
+              description "Frames sent from the traffic class.";
+            }
+            leaf out-octets {
+              type yang:counter64;
+              units octets;
+              description "Octets sent from the traffic class.";
+            }
+            leaf out-discards {
+              type yang:counter64;
+              units frames;
+              description "Frames dropped for lack of room in the traffic class.";
+            }
+          }
         }
       }
     }

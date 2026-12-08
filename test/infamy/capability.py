@@ -23,6 +23,7 @@ class Port:
         self._switched = None
         self._driver = None
         self._tx_queues = None
+        self._quirks = {}
 
     @property
     def caps(self):
@@ -62,6 +63,45 @@ class Port:
             self._switched = bool(switch_id.strip()) or "DEVTYPE=dsa" in uevent.split()
 
         return self._switched
+
+    def _has_quirk(self, quirk):
+        """Whether the port has @quirk in the device's interface quirks"""
+        if quirk not in self._quirks:
+            out = self.ssh.runsh(
+                f"/usr/libexec/infix/has-quirk {quirk} {self.name}", retry=True).stdout
+            self._quirks[quirk] = out.strip() == "true"
+
+        return self._quirks[quirk]
+
+    @property
+    def class_at_ingress(self):
+        """Whether the port's switch picks the queue where a frame comes in.
+
+        Such a port takes the traffic class table in its classification:
+        its DCB table holds the traffic class of each PCP, and its
+        scheduler keeps one class per priority.
+        """
+        return self._has_quirk("qos-class-at-ingress")
+
+    @property
+    def ets_table(self):
+        """Whether the port's switch takes the traffic class table as the DCB ETS object.
+
+        The priority to traffic class map of the object then holds the
+        table, and the port's scheduler keeps one class per priority.
+        """
+        return self._has_quirk("qos-ets-table")
+
+    @property
+    def queue_counters(self):
+        """Whether the port's traffic class counters are counted at its queues.
+
+        They are on a port the kernel serves, and on a switch that counts
+        the frames each queue sends.  A switch that counts per priority
+        works its traffic class counters out from the table, so they
+        cannot show which queue a frame took.
+        """
+        return not self.switched or self._has_quirk("qos-queue-counters")
 
     @property
     def driver(self):

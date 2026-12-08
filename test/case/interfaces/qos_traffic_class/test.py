@@ -26,60 +26,18 @@ numbering requires.  The egress shaper must be a tbf root qdisc above
 the same ets table.  The operational datastore must report throughout
 whether the port's switch hardware runs transmission selection.
 
+A switch that picks the queue where a frame comes in takes the map in
+its classification instead: there the DCB table of the port must hold
+the traffic class of each PCP, and the priomap one class per priority.
+
 The port's class count comes from its transmit queues, or eight for a
 single-queue port.
 """
-import json
 import infamy
 import infamy.qos as qos
 from infamy.util import until
 
 # IEEE 802.1Q-2022 Table 8-5 and Table 34-1, indexed by class count
-TABLE_8_5 = {
-    2: [0, 0, 0, 0, 1, 1, 1, 1],
-    3: [0, 0, 0, 0, 1, 1, 2, 2],
-    4: [0, 0, 1, 1, 2, 2, 3, 3],
-    5: [0, 0, 1, 1, 2, 2, 3, 4],
-    6: [1, 0, 2, 2, 3, 3, 4, 5],
-    7: [1, 0, 2, 3, 4, 4, 5, 6],
-    8: [1, 0, 2, 3, 4, 5, 6, 7],
-}
-TABLE_34_1 = {
-    2: [0, 0, 1, 1, 0, 0, 0, 0],
-    3: [0, 0, 1, 2, 0, 0, 0, 0],
-    4: [0, 0, 2, 3, 1, 1, 1, 1],
-    5: [0, 0, 3, 4, 1, 1, 2, 2],
-    6: [0, 0, 4, 5, 1, 1, 2, 3],
-    7: [0, 0, 5, 6, 1, 2, 3, 4],
-    8: [1, 0, 6, 7, 2, 3, 4, 5],
-}
-
-
-def qos_xpath(port, path=""):
-    return f"/ietf-interfaces:interfaces/interface[name='{port}']/infix-interfaces:qos{path}"
-
-
-def root_qdisc(ssh, port):
-    """Return the root qdisc of port as a dict, or None"""
-    out = ssh.runsh(f"tc -j qdisc show dev {port}").stdout
-    for qdisc in json.loads(out or "[]"):
-        if qdisc.get("root"):
-            return qdisc
-    return None
-
-
-def qdisc_matches(qdisc, num_tc, prio_map, strict, quanta):
-    """Check a root qdisc against the expected 802.1Q table"""
-    if not qdisc:
-        return False
-    opts = qdisc.get("options", {})
-    if qdisc["kind"] == "ets":
-        return (opts.get("bands") == num_tc and opts.get("strict") == strict
-                and opts.get("quanta", []) == quanta
-                and opts.get("priomap", [])[:8] == [num_tc - 1 - tc for tc in prio_map])
-    return False
-
-
 with infamy.Test() as test:
     with test.step("Set up topology and attach to target DUT"):
         env = infamy.Env()
@@ -93,10 +51,15 @@ with infamy.Test() as test:
         assert num_tc and 2 <= num_tc <= 8, f"max-traffic-classes {num_tc}"
         offloaded = cap.offloads("transmission-selection")
 
+        def runs(prio_map, strict, quanta, root="ets"):
+            """Whether the port runs the table and layout, under that kind of root qdisc"""
+            return (qos.root_kind(tgtssh, port) == root
+                    and qos.runs_table(cap, num_tc, prio_map, strict, quanta))
+
     with test.step("Configure a custom map, the two lowest classes sharing 67:33"):
         # Table 8-5 with the two lowest classes swapped, so the map is
         # visibly custom on any class count
-        custom = [1 if tc == 0 else 0 if tc == 1 else tc for tc in TABLE_8_5[num_tc]]
+        custom = [1 if tc == 0 else 0 if tc == 1 else tc for tc in qos.TABLE_8_5[num_tc]]
         table = {f"priority{prio}": tc for prio, tc in enumerate(custom)}
 
         target.put_config_dicts({"ietf-interfaces": {
@@ -119,12 +82,11 @@ with infamy.Test() as test:
             }
         }})
 
-    with test.step("Verify the root qdisc carries the custom map and shares"):
-        until(lambda: qdisc_matches(root_qdisc(tgtssh, port), num_tc, custom, num_tc - 2,
-                                    [67 * 1514, 33 * 1514]))
+    with test.step("Verify the port runs the custom map and shares"):
+        until(lambda: runs(custom, num_tc - 2, [67 * 1514, 33 * 1514]))
 
     with test.step("Verify the offload capability matches the qdisc"):
-        taken = root_qdisc(tgtssh, port).get("offloaded", False)
+        taken = qos.root_qdisc(tgtssh, port).get("offloaded", False)
         until(lambda: cap.offloads("transmission-selection") == taken)
 
     with test.step("Switch to the ieee-sr preset and verify SR classes on top"):
@@ -137,8 +99,8 @@ with infamy.Test() as test:
                     }
                 }]
             }
-        }}, delete=[qos_xpath(port, "/egress")])
-        until(lambda: qdisc_matches(root_qdisc(tgtssh, port), num_tc, TABLE_34_1[num_tc], num_tc, []))
+        }}, delete=[qos.xpath(port, "/egress")])
+        until(lambda: runs(qos.TABLE_34_1[num_tc], num_tc, []))
 
     with test.step("Add a 10 Mbps egress shaper and verify the tbf root above the ets table"):
         target.put_config_dicts({"ietf-interfaces": {
@@ -153,21 +115,18 @@ with infamy.Test() as test:
         }})
 
         def shaped():
-            out = tgtssh.runsh(f"tc -j qdisc show dev {port}").stdout
-            qdiscs = json.loads(out or "[]")
-            root = [q for q in qdiscs if q.get("root")]
-            child = [q for q in qdiscs if q.get("parent") == "1:1"]
-            return (root and root[0]["kind"] == "tbf" and root[0]["options"]["rate"] == 1250000
-                    and child and qdisc_matches(child[0], num_tc, TABLE_34_1[num_tc], num_tc, []))
+            root = qos.root_qdisc(tgtssh, port) or {}
+            return (root.get("options", {}).get("rate") == 1250000
+                    and runs(qos.TABLE_34_1[num_tc], num_tc, [], root="tbf"))
         until(shaped)
 
     with test.step("Remove the egress shaper and verify the scheduler is the root again"):
-        target.put_config_dicts({}, delete=[qos_xpath(port, "/egress-shaper")])
-        until(lambda: qdisc_matches(root_qdisc(tgtssh, port), num_tc, TABLE_34_1[num_tc], num_tc, []))
+        target.put_config_dicts({}, delete=[qos.xpath(port, "/egress-shaper")])
+        until(lambda: runs(qos.TABLE_34_1[num_tc], num_tc, []))
 
     with test.step("Remove qos configuration and verify the default table is back"):
-        target.put_config_dicts({}, delete=[qos_xpath(port)])
-        until(lambda: qdisc_matches(root_qdisc(tgtssh, port), num_tc, TABLE_8_5[num_tc], num_tc, []))
+        target.put_config_dicts({}, delete=[qos.xpath(port)])
+        until(lambda: runs(qos.TABLE_8_5[num_tc], num_tc, []))
         assert cap.offloads("transmission-selection") == offloaded
 
     test.succeed()

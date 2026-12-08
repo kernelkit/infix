@@ -1,0 +1,268 @@
+From b32e74373ccbe2e3e1e4abee6bfe2f5a80cbe865 Mon Sep 17 00:00:00 2001
+From: Joachim Wiberg <troglobit@gmail.com>
+Date: Thu, 3 Dec 2026 15:05:03 +0100
+Subject: [PATCH 163/163] net: sparx5: queue frames by the ETS managed object
+
+The queue system looks up the queue of a frame per egress port, from
+the frame's priority, in XQS:QMAP_SE_TBL.  The table was written from
+the priority map of the root qdisc, ets, mqprio or taprio, and reset
+when the qdisc went away.  That made the map of a qdisc the home of the
+priority to traffic class table.
+
+Model the driver on lan966x instead, where the maps of a port are DCB
+objects and a qdisc only says how the queues are served: its ets
+refuses any priomap but the fixed one, and its mqprio and taprio take
+no map.  lan966x has one field for the priority and the queue of a
+frame and needs no table between them.  This chip has the table, so
+take it as the one DCB object made for it, the IEEE ETS managed object.
+Keep it per port, set it with
+
+    dcb ets set dev PORT prio-tc ...
+
+and report it when the object is read.  Its algorithms and shares are
+not used, transmission selection stays with the qdiscs.
+
+ets refuses any map but one band per priority again, as it did before
+the table was written from it, and mqprio and taprio ignore theirs.
+Removing a qdisc no longer resets the table.
+
+Without CONFIG_SPARX5_DCB the table stays as the chip resets it, every
+priority in the queue of its own number.
+
+Signed-off-by: Joachim Wiberg <troglobit@gmail.com>
+---
+ .../ethernet/microchip/sparx5/sparx5_dcb.c    | 41 ++++++++++++++++++-
+ .../ethernet/microchip/sparx5/sparx5_main.h   |  1 +
+ .../ethernet/microchip/sparx5/sparx5_qos.c    | 34 +++++----------
+ .../ethernet/microchip/sparx5/sparx5_qos.h    |  2 +-
+ .../ethernet/microchip/sparx5/sparx5_tas.c    |  4 +-
+ .../net/ethernet/microchip/sparx5/sparx5_tc.c |  8 ++++
+ 6 files changed, 62 insertions(+), 28 deletions(-)
+
+diff --git a/drivers/net/ethernet/microchip/sparx5/sparx5_dcb.c b/drivers/net/ethernet/microchip/sparx5/sparx5_dcb.c
+index a0d35e3b2676..3fe063d3c8cd 100644
+--- a/drivers/net/ethernet/microchip/sparx5/sparx5_dcb.c
++++ b/drivers/net/ethernet/microchip/sparx5/sparx5_dcb.c
+@@ -7,6 +7,7 @@
+ #include <net/dcbnl.h>
+ 
+ #include "sparx5_port.h"
++#include "sparx5_qos.h"
+ 
+ enum sparx5_dcb_apptrust_values {
+ 	SPARX5_DCB_APPTRUST_EMPTY,
+@@ -337,7 +338,43 @@ static int sparx5_dcb_setrewr(struct net_device *dev, struct dcb_app *app)
+ 	return err;
+ }
+ 
++/* The priority to traffic class map of the ETS object picks the queue
++ * of a frame on the port it leaves by.  Transmission selection is set up
++ * with a qdisc, so every class reads as strict here and the algorithms
++ * and shares of a request are not used.
++ */
++static int sparx5_dcb_ieee_getets(struct net_device *dev, struct ieee_ets *ets)
++{
++	struct sparx5_port *port = netdev_priv(dev);
++	int i;
++
++	ets->ets_cap = SPX5_PRIOS;
++	for (i = 0; i < SPX5_PRIOS; i++) {
++		ets->prio_tc[i] = port->prio_tc[i];
++		ets->tc_tsa[i] = IEEE_8021QAZ_TSA_STRICT;
++	}
++
++	return 0;
++}
++
++static int sparx5_dcb_ieee_setets(struct net_device *dev, struct ieee_ets *ets)
++{
++	struct sparx5_port *port = netdev_priv(dev);
++	int i;
++
++	for (i = 0; i < SPX5_PRIOS; i++)
++		if (ets->prio_tc[i] >= SPX5_PRIOS)
++			return -ERANGE;
++
++	memcpy(port->prio_tc, ets->prio_tc, sizeof(port->prio_tc));
++	sparx5_tc_prio_tc_set(port);
++
++	return 0;
++}
++
+ const struct dcbnl_rtnl_ops sparx5_dcbnl_ops = {
++	.ieee_getets = sparx5_dcb_ieee_getets,
++	.ieee_setets = sparx5_dcb_ieee_setets,
+ 	.ieee_setapp = sparx5_dcb_ieee_setapp,
+ 	.ieee_delapp = sparx5_dcb_ieee_delapp,
+ 	.dcbnl_setapptrust = sparx5_dcb_setapptrust,
+@@ -349,13 +386,15 @@ const struct dcbnl_rtnl_ops sparx5_dcbnl_ops = {
+ int sparx5_dcb_init(struct sparx5 *sparx5)
+ {
+ 	struct sparx5_port *port;
+-	int i;
++	int i, prio;
+ 
+ 	for (i = 0; i < sparx5->data->consts->n_ports; i++) {
+ 		port = sparx5->ports[i];
+ 		if (!port)
+ 			continue;
+ 		port->ndev->dcbnl_ops = &sparx5_dcbnl_ops;
++		for (prio = 0; prio < SPX5_PRIOS; prio++)
++			port->prio_tc[prio] = prio;
+ 		/* Initialize [dscp, pcp] default trust */
+ 		sparx5_port_apptrust[port->portno] =
+ 			&sparx5_dcb_apptrust_policies
+diff --git a/drivers/net/ethernet/microchip/sparx5/sparx5_main.h b/drivers/net/ethernet/microchip/sparx5/sparx5_main.h
+index 7445f6c40472..9e24e28fb0d1 100644
+--- a/drivers/net/ethernet/microchip/sparx5/sparx5_main.h
++++ b/drivers/net/ethernet/microchip/sparx5/sparx5_main.h
+@@ -246,6 +246,7 @@ struct sparx5_port {
+ 	bool lag_tx_active;
+ 	u32 ets_handle; /* the ets qdisc the hardware runs */
+ 	u32 tbf_handle; /* the root tbf, which an ets may hang under */
++	u8 prio_tc[SPX5_PRIOS]; /* traffic class per priority, the ETS object */
+ };
+ 
+ enum sparx5_core_clockfreq {
+diff --git a/drivers/net/ethernet/microchip/sparx5/sparx5_qos.c b/drivers/net/ethernet/microchip/sparx5/sparx5_qos.c
+index 3ba5ce1cb0ae..632c5a2fae9f 100644
+--- a/drivers/net/ethernet/microchip/sparx5/sparx5_qos.c
++++ b/drivers/net/ethernet/microchip/sparx5/sparx5_qos.c
+@@ -534,22 +534,20 @@ int sparx5_qos_init(struct sparx5 *sparx5)
+ 	return 0;
+ }
+ 
+-/* Queue each priority in the class @prio_tc says, the identity when NULL */
+-int sparx5_tc_prio_tc_set(struct sparx5_port *port, const u8 *prio_tc)
++/* Queue each priority on the port in the class its ETS object says */
++void sparx5_tc_prio_tc_set(struct sparx5_port *port)
+ {
+ 	struct sparx5 *sparx5 = port->sparx5;
+-	int prio, tc;
++	int prio;
+ 
+ 	/* A port's entries start at its virtual port, 8 * portno at reset */
+ 	for (prio = 0; prio < SPX5_PRIOS; prio++) {
+-		tc = prio_tc ? prio_tc[prio] : prio;
+ 		spx5_wr(port->portno * SPX5_PRIOS + prio, sparx5,
+ 			XQS_MAP_CFG_CFG);
+-		spx5_wr(sparx5_hsch_l0_get_idx(sparx5, port->portno, tc),
++		spx5_wr(sparx5_hsch_l0_get_idx(sparx5, port->portno,
++					       port->prio_tc[prio]),
+ 			sparx5, XQS_QMAP_SE_TBL(0));
+ 	}
+-
+-	return 0;
+ }
+ 
+ int sparx5_tc_mqprio_add(struct net_device *ndev,
+@@ -571,7 +569,7 @@ int sparx5_tc_mqprio_add(struct net_device *ndev,
+ 	netdev_dbg(ndev, "dev->num_tc %u dev->real_num_tx_queues %u\n",
+ 		   ndev->num_tc, ndev->real_num_tx_queues);
+ 
+-	return sparx5_tc_prio_tc_set(netdev_priv(ndev), qopt->prio_tc_map);
++	return 0;
+ }
+ 
+ int sparx5_tc_mqprio_del(struct net_device *ndev)
+@@ -581,7 +579,7 @@ int sparx5_tc_mqprio_del(struct net_device *ndev)
+ 	netdev_dbg(ndev, "dev->num_tc %u dev->real_num_tx_queues %u\n",
+ 		   ndev->num_tc, ndev->real_num_tx_queues);
+ 
+-	return sparx5_tc_prio_tc_set(netdev_priv(ndev), NULL);
++	return 0;
+ }
+ 
+ /* Shape a scheduler element: rate in kbit/s, burst in bytes */
+@@ -661,8 +659,7 @@ int sparx5_tc_ets_add(struct sparx5_port *port,
+ {
+ 	struct sparx5_dwrr dwrr = {0};
+ 	u32 weight[SPX5_PRIOS];
+-	u8 prio_tc[SPX5_PRIOS];
+-	int i, err;
++	int i;
+ 
+ 	for (i = 0; i < SPX5_PRIOS; i++) {
+ 		/* Strict band; skip */
+@@ -679,25 +676,14 @@ int sparx5_tc_ets_add(struct sparx5_port *port,
+ 	}
+ 	sparx5_dwrr_cost_set(&dwrr, weight);
+ 
+-	err = sparx5_dwrr_conf_set(port, &dwrr);
+-	if (err)
+-		return err;
+-
+-	/* Band 0 is served first by tc, queue 7 by the fabric */
+-	for (i = 0; i < SPX5_PRIOS; i++)
+-		prio_tc[i] = SPX5_PRIOS - 1 - params->priomap[i];
+-
+-	return sparx5_tc_prio_tc_set(port, prio_tc);
++	return sparx5_dwrr_conf_set(port, &dwrr);
+ }
+ 
+ int sparx5_tc_ets_del(struct sparx5_port *port)
+ {
+ 	struct sparx5_dwrr dwrr = {0};
+-	int err;
+-
+-	err = sparx5_dwrr_conf_set(port, &dwrr);
+ 
+-	return err ?: sparx5_tc_prio_tc_set(port, NULL);
++	return sparx5_dwrr_conf_set(port, &dwrr);
+ }
+ 
+ int sparx5_tc_cbs_add(struct sparx5_port *port,
+diff --git a/drivers/net/ethernet/microchip/sparx5/sparx5_qos.h b/drivers/net/ethernet/microchip/sparx5/sparx5_qos.h
+index c7f59c0f09f0..106a2f486362 100644
+--- a/drivers/net/ethernet/microchip/sparx5/sparx5_qos.h
++++ b/drivers/net/ethernet/microchip/sparx5/sparx5_qos.h
+@@ -63,7 +63,7 @@ int sparx5_qos_init(struct sparx5 *sparx5);
+ int sparx5_tas_init(struct sparx5 *sparx5);
+ void sparx5_tas_speed(struct sparx5_port *port, int speed);
+ 
+-int sparx5_tc_prio_tc_set(struct sparx5_port *port, const u8 *prio_tc);
++void sparx5_tc_prio_tc_set(struct sparx5_port *port);
+ 
+ /* Multi-Queue Priority */
+ struct tc_mqprio_qopt;
+diff --git a/drivers/net/ethernet/microchip/sparx5/sparx5_tas.c b/drivers/net/ethernet/microchip/sparx5/sparx5_tas.c
+index a1d51d35898e..23e3872dfb3b 100644
+--- a/drivers/net/ethernet/microchip/sparx5/sparx5_tas.c
++++ b/drivers/net/ethernet/microchip/sparx5/sparx5_tas.c
+@@ -434,7 +434,7 @@ int sparx5_tc_taprio_add(struct sparx5_port *port,
+ 
+ 	sparx5_tas_list_state_set(sparx5, SPX5_TAS_STATE_ADVANCING);
+ 
+-	return sparx5_tc_prio_tc_set(port, qopt->mqprio.qopt.prio_tc_map);
++	return 0;
+ }
+ 
+ int sparx5_tc_taprio_del(struct sparx5_port *port)
+@@ -450,7 +450,7 @@ int sparx5_tc_taprio_del(struct sparx5_port *port)
+ 
+ 	sparx5_tas_guard_band_set(port->sparx5, port->portno, NULL);
+ 
+-	return sparx5_tc_prio_tc_set(port, NULL);
++	return 0;
+ }
+ 
+ void sparx5_tas_speed(struct sparx5_port *port, int speed)
+diff --git a/drivers/net/ethernet/microchip/sparx5/sparx5_tc.c b/drivers/net/ethernet/microchip/sparx5/sparx5_tc.c
+index 6dbac5cdf279..ba915470423d 100644
+--- a/drivers/net/ethernet/microchip/sparx5/sparx5_tc.c
++++ b/drivers/net/ethernet/microchip/sparx5/sparx5_tc.c
+@@ -139,6 +139,14 @@ static int sparx5_tc_setup_qdisc_ets(struct net_device *ndev,
+ 
+ 		/* Sanity checks */
+ 		for (i = 0; i < SPX5_PRIOS; ++i) {
++			/* Band 0 is served first by tc, queue 7 by the fabric.
++			 * The traffic class of a priority is the ETS object's.
++			 */
++			if (params->priomap[i] != SPX5_PRIOS - 1 - i) {
++				netdev_err(ndev, "ets must keep one band per priority, highest first; set the traffic class of a priority with dcb ets\n");
++				return -EOPNOTSUPP;
++			}
++
+ 			/* Throw an error if we receive zero weights by tc */
+ 			if (params->quanta[i] && params->weights[i] == 0) {
+ 				pr_err("Invalid ets configuration; band %d has weight zero",

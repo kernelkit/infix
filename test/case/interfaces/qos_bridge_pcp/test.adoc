@@ -1,0 +1,48 @@
+=== QoS Bridge PCP Preservation
+
+ifdef::topdoc[:imagesdir: {topdoc}../../test/case/interfaces/qos_bridge_pcp]
+
+==== Description
+
+A frame should cross a bridge with its priority unchanged, whatever the
+traffic class table does to its queue.  Bridge two ports, send frames
+straight through, and read the PCP they leave with at the egress port:
+
+ - default settings, the `ieee` table: a tagged frame leaves with the PCP
+   it came in with, all eight values, so PCP 0 and 1 are not swapped
+ - the `ieee-sr` table: the same
+ - an untagged frame, tagged on the way out: it leaves with the default
+   priority of the ingress port as PCP, not with its traffic class
+ - a table where two priorities share a traffic class: a tagged frame
+   keeps its PCP, since the class does not tell the priorities apart
+ - a custom `pcp-map`, PCP 3 to priority 6, PCP 0 to priority 4, PCP 7
+   unmapped to the default priority 2: a switch fabric writes the
+   priority as PCP, a frame the kernel forwards keeps its PCP
+
+On a device with several switch chips the two ports may sit on different
+chips, and the frame must come out the same.  The test prints which case
+it ran.  The PCP of an untagged frame is checked only on a switch fabric,
+since the kernel does not write the priority to a tag it adds.
+
+==== Topology
+
+image::topology.svg[QoS Bridge PCP Preservation topology, align=center, scaledwidth=75%]
+
+==== Sequence
+
+. Set up topology and attach to target DUT
+. Configure a VLAN bridge, VLAN 10 tagged and VLAN 20 untagged on ingress
+. Set up host namespaces, VLAN 10 tagged on both, VLAN 20 untagged on the sender
+. Verify classification is offloaded
+. Send tagged frames with PCP 0 to 7 and default settings, verify the PCP is unchanged
+. Verify an untagged frame leaves with PCP 0, the default priority
+. Set default priority 1 on ingress
+. Verify an untagged frame leaves with PCP 1 and tagged frames are unchanged
+. Set the ieee-sr table and default priority 3
+. Verify tagged frames are unchanged and an untagged frame leaves with PCP 3
+. Set a table where two priorities share each traffic class
+. Verify tagged frames keep their PCP
+. Set the ieee table, default priority 2 and a custom pcp-map
+. Verify a fabric writes the mapped priority as PCP and the kernel leaves the PCP
+
+
