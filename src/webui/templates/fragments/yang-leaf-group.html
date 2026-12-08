@@ -91,6 +91,17 @@
               {{else}}
               <span class="{{if not .Config}}text-muted{{end}}">{{if $cv}}{{$cv}}{{else}}—{{end}}</span>
               {{end}}
+            {{else if eq .Kind "leaf-list"}}
+              <input type="hidden" name="{{.Name}}" value="">
+              {{if .Choices}}
+              <select class="cfg-input" name="{{.Name}}" multiple>
+                {{range .Choices}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}
+              </select>
+              {{else}}
+              <textarea class="cfg-input" name="{{.Name}}" rows="3"
+                        title="One value per line">{{range .Values}}{{.}}
+{{end}}</textarea>
+              {{end}}
             {{else if and .Type (eq .Type.Kind "boolean")}}
               <div class="yt-bool-group">
                 <label><input type="radio" name="{{.Name}}" value="true"

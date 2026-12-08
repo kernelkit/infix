@@ -1,0 +1,80 @@
+From 0ed316674490e1845e27c00e059972c7c97d0a0b Mon Sep 17 00:00:00 2001
+From: Mattias Walström <lazzer@gmail.com>
+Date: Tue, 8 Dec 2026 15:56:08 +0100
+Subject: [PATCH 13/13] restconf: qualify a node under an augmented choice
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+Organization: Wires
+
+A container in a case of a choice that augments another module's node
+lost its module name in the libyang path, because its schema parent is
+the case, not the node in the other module.  DELETE and a YANG Patch
+remove of such a node then failed with LY_EVALID.
+
+Signed-off-by: Mattias Walström <lazzer@gmail.com>
+---
+ src/restconf/uri.cpp            | 10 ++++++++--
+ tests/uri-parser.cpp            |  3 +++
+ tests/yang/example-augment.yang | 12 ++++++++++++
+ 3 files changed, 23 insertions(+), 2 deletions(-)
+
+diff --git a/src/restconf/uri.cpp b/src/restconf/uri.cpp
+index f38620e..8704930 100644
+--- a/src/restconf/uri.cpp
++++ b/src/restconf/uri.cpp
+@@ -376,11 +376,17 @@ std::optional<libyang::SchemaNode> findChildSchemaNode(const libyang::SchemaNode
+ 
+ /** @brief Construct a fully qualified name of the node if needed
+  *
+- * @return string in the form <module>:<nodeName> if the parent module does not exist or is different from module of @p node else return only name of @p node.
++ * @return string in the form <module>:<nodeName> if the parent data node does not exist or is from a different module than @p node else return only name of @p node.
++ * Choice and case nodes are not data nodes, so they are skipped when looking for the parent.
+  */
+ std::string maybeQualified(const libyang::SchemaNode& currentNode)
+ {
+-    if (!currentNode.parent() || currentNode.parent()->module().name() != currentNode.module().name()) {
++    auto parent = currentNode.parent();
++    while (parent && (parent->nodeType() == libyang::NodeType::Choice || parent->nodeType() == libyang::NodeType::Case)) {
++        parent = parent->parent();
++    }
++
++    if (!parent || parent->module().name() != currentNode.module().name()) {
+         return currentNode.module().name() + ':' + currentNode.name();
+     } else {
+         return currentNode.name();
+diff --git a/tests/uri-parser.cpp b/tests/uri-parser.cpp
+index 70c61a2..3630465 100644
+--- a/tests/uri-parser.cpp
++++ b/tests/uri-parser.cpp
+@@ -319,6 +319,9 @@ TEST_CASE("URI path parser")
+                              {"/restconf/data/example:a/example-augment:b/c", "/example:a/example-augment:b/c", std::nullopt},
+                              {"/restconf/data/example:a/example-augment:b/example-augment:c", "/example:a/example-augment:b/c", std::nullopt},
+                              {"/restconf/data/example:a/example-augment:b/c/enabled", "/example:a/example-augment:b/c/enabled", std::nullopt},
++                             // a container in a case of an augmented choice needs its module name, the case is not its data parent
++                             {"/restconf/data/example:a/example-augment:d", "/example:a/example-augment:d", std::nullopt},
++                             {"/restconf/data/example:a/example-augment:d/enabled", "/example:a/example-augment:d/enabled", std::nullopt},
+                              // rfc 8527
+                              {"/restconf/ds/ietf-datastores:running/example:tlc/status", "/example:tlc/status", sysrepo::Datastore::Running},
+                              {"/restconf/ds/ietf-datastores:operational/example:tlc/status", "/example:tlc/status", sysrepo::Datastore::Operational},
+diff --git a/tests/yang/example-augment.yang b/tests/yang/example-augment.yang
+index 387fa57..7854cfb 100644
+--- a/tests/yang/example-augment.yang
++++ b/tests/yang/example-augment.yang
+@@ -17,4 +17,16 @@ module example-augment {
+       }
+     }
+   }
++
++  augment "/ex:a" {
++    choice port {
++      case d {
++        container d {
++          leaf enabled {
++            type boolean;
++          }
++        }
++      }
++    }
++  }
+ }

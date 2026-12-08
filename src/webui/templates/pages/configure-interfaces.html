@@ -49,7 +49,7 @@
             {{else if eq .OperStatus "down"}}
             <span class="status-dot status-down"></span>down
             {{else}}
-            <span class="text-muted">{{.OperStatus}}</span>
+            <span class="text-muted">{{if .OperStatus}}{{.OperStatus}}{{else}}—{{end}}</span>
             {{end}}
           </td>
           <td>{{if .MemberOf}}{{.MemberOf}}{{else}}<span class="text-muted">—</span>{{end}}</td>
@@ -1410,12 +1410,12 @@
             <td><input class="cfg-input" type="text" name="name"
                        value="{{index .WizardNames "lag"}}" required></td>
           </tr>
-          {{if .FreePortCandidates}}
+          {{if .FreeLagCandidates}}
           <tr>
             <th>LAG Ports{{template "field-info" "Interfaces to enslave to this LAG. Bonded ports share traffic according to the selected mode."}}</th>
             <td>
               <div class="fw-check-grid">
-                {{range .FreePortCandidates}}
+                {{range .FreeLagCandidates}}
                 <label><input type="checkbox" name="members" value="{{.}}"> {{.}}</label>
                 {{end}}
               </div>

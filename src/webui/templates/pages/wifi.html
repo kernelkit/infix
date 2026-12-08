@@ -13,8 +13,8 @@
 <header class="wifi-radio-title">
   <h2>{{.Name}}</h2>
   <span class="wifi-radio-summary">{{if .Band}}{{.Band}}{{end}}{{if .Channel}} &middot; channel {{.Channel}}{{end}}{{if .ChannelWidth}} &middot; {{.ChannelWidth}}{{end}}</span>
-  <a href="/configure/hardware"
-     hx-get="/configure/hardware"
+  <a href="/configure/interfaces?add=wifi&amp;radio={{.Name | urlquery}}"
+     hx-get="/configure/interfaces?add=wifi&amp;radio={{.Name | urlquery}}"
      hx-target="#content"
      hx-push-url="true"
      class="btn btn-sm btn-outline card-header-action">Configure &rarr;</a>
@@ -55,6 +55,11 @@
       </span>
       {{if .Mode}}<span class="zone-badge">{{.Mode}}</span>{{end}}
     </div>
+    <a href="/configure/interfaces?open={{.Name | urlquery}}"
+       hx-get="/configure/interfaces?open={{.Name | urlquery}}"
+       hx-target="#content"
+       hx-push-url="true"
+       class="btn btn-sm btn-outline card-header-action">Configure &rarr;</a>
   </div>
 
   {{if eq .Mode "station"}}
