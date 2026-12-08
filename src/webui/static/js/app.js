@@ -2810,6 +2810,33 @@ function renderCfgLog() {
     return span;
   }
 
+  // A change inside an inline create pane, e.g. a new PSK, is not an edit
+  // of the form around it
+  document.addEventListener('htmx:confirm', function(e) {
+    var form = e.target && e.target.closest && e.target.closest('form[data-autosave]');
+    var ev = e.detail && e.detail.triggeringEvent;
+    if (!form || !ev || ev.type !== 'change') return;
+    var t = ev.target;
+    if (t && t.closest && t.closest('.ks-create-form, [data-no-autosave]')) e.preventDefault();
+  });
+
+  // An autosave form that fails the browser's validation is not sent; say
+  // why next to the form instead of dropping the edit silently.
+  document.addEventListener('htmx:validation:halted', function(e) {
+    var form = e.target && e.target.closest && e.target.closest('form[data-autosave]');
+    if (!form) return;
+    var bad = form.querySelector(':invalid:not(fieldset):not(form)');
+    var th = bad && bad.closest('tr') && bad.closest('tr').querySelector('th');
+    var lbl = bad && bad.labels && bad.labels[0];
+    var name = bad && (bad.getAttribute('aria-label') ||
+      (lbl && lbl.textContent.trim()) ||
+      (th ? th.textContent.replace(/[\sⓘ]+$/, '').trim() : bad.name));
+    var msg = 'Not staged' + (bad ? ': ' + (name ? name + ', ' : '') + bad.validationMessage : '');
+    cfgLog('error', msg);
+    var span = findSaveStatusSpan({ target: form });
+    if (span) { span.textContent = '✗ ' + msg; span.classList.add('error'); }
+  });
+
   // cfgError: show error message in the .cfg-save-status span of the submitting form.
   // Falls back to the enclosing .info-card when the form itself has no status
   // span — useful when multiple forms in one card share a single feedback slot
@@ -3128,6 +3155,8 @@ function renderCfgLog() {
     Idiomorph.defaults.callbacks.beforeNodeMorphed = function(oldNode) {
       return !(oldNode.nodeType === 1 && oldNode.hasAttribute('data-refresh-keep'));
     };
+    // A re-render never overwrites the field the user is typing in
+    Idiomorph.defaults.ignoreActiveValue = true;
   }
 
   // Toggles the user opened or closed, e.g. a bridge or an mDNS host,
