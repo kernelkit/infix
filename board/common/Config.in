@@ -55,7 +55,7 @@ config IX_QEMU_SCRIPTS
 
 config IX_UBOOT_UNLOCKED
 	bool "Unlocked U-Boot"
-	depends on BR2_TARGET_UBOOT
+	depends on BR2_TARGET_UBOOT && IX_TRUSTED_KEYS
 	help
 	  Build a U-Boot that always boots in developer mode, i.e. with
 	  access to the boot menu and shell, and without requiring the
