@@ -32,6 +32,12 @@ submodule infix-if-bridge {
   contact      "kernelkit@googlegroups.com";
   description  "Linux bridge extension for ietf-interfaces.";
 
+  revision 2026-12-09 {
+    description
+      "Add operational state for the port number of a bridge port.";
+    reference "internal";
+  }
+
   revision 2026-10-22 {
     description
       "Add static unicast forwarding database entries, the bridge aging
@@ -996,6 +1002,18 @@ submodule infix-if-bridge {
       }
       mandatory true;
       description "Bridge interface to which this interface is attached.";
+    }
+
+    leaf port-number {
+      config false;
+      type uint16 {
+        range "1..max";
+      }
+      description
+        "Number the bridge has given the port.
+
+         It is the number in the spanning tree port ID, and what the
+         BRIDGE-MIB calls dot1dBasePort.";
     }
 
     container flood {

@@ -399,6 +399,7 @@ func TestTransformBridgePortLowerLayer(t *testing.T) {
 				"mcast_flood":      true,
 				"fastleave":        true,
 				"multicast_router": 2,
+				"no":               "0x1f",
 			},
 		},
 	}}
@@ -408,6 +409,9 @@ func TestTransformBridgePortLowerLayer(t *testing.T) {
 	lower := eth2["infix-interfaces:bridge-port"].(map[string]any)
 	if lower["bridge"] != "br0" {
 		t.Fatalf("bridge lower bridge = %v", lower["bridge"])
+	}
+	if lower["port-number"] != float64(31) {
+		t.Fatalf("bridge lower port-number = %v", lower["port-number"])
 	}
 	mcast := lower["multicast"].(map[string]any)
 	if mcast["router"] != "permanent" {
