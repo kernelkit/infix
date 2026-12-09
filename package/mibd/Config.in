@@ -1,0 +1,13 @@
+config BR2_PACKAGE_MIBD
+	bool "mibd"
+	depends on BR2_PACKAGE_NETSNMP
+	select BR2_PACKAGE_SYSREPO
+	select BR2_PACKAGE_LIBSRX
+	select BR2_PACKAGE_LIBITE
+	help
+	  AgentX sub-agent for the MIBs net-snmp has no module for:
+	  BRIDGE-MIB, Q-BRIDGE-MIB, ENTITY-MIB and ENTITY-SENSOR-MIB.
+	  Reads the operational datastore, read-only.  confd starts it
+	  with the SNMP agent.
+
+	  https://github.com/kernelkit/infix
