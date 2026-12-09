@@ -9,6 +9,7 @@ image::basic.svg[align=center, scaledwidth=50%]
 - Allowed services: SSH (port 22), DHCPv6-client, mySSH (custom, port 222)
 - All other ports (HTTP, HTTPS, Telnet, etc.) blocked
 - Check that unused interfaces are automatically assigned to default zone
+- Check that the firewall survives a change of bridge ports
 """
 
 import infamy
@@ -180,5 +181,49 @@ with infamy.Test() as test:
                 if filtered:
                     print(f"Unexpected, filtered ports: {', '.join(filtered)}")
                 test.fail()
+
+        with test.step("Add a bridge, br0, with one end of a veth pair as its port"):
+            target.put_config_dicts({
+                "ietf-interfaces": {
+                    "interfaces": {
+                        "interface": [
+                            {
+                                "name": "br0",
+                                "type": "infix-if-type:bridge",
+                                "enabled": True
+                            },
+                            {
+                                "name": "veth0a",
+                                "type": "infix-if-type:veth",
+                                "enabled": True,
+                                "infix-interfaces:veth": {
+                                    "peer": "veth0b"
+                                },
+                                "infix-interfaces:bridge-port": {
+                                    "bridge": "br0"
+                                }
+                            },
+                            {
+                                "name": "veth0b",
+                                "type": "infix-if-type:veth",
+                                "enabled": True,
+                                "infix-interfaces:veth": {
+                                    "peer": "veth0a"
+                                }
+                            }
+                        ]
+                    }
+                }
+            })
+
+        with test.step("Verify br0 is assigned to the default zone"):
+            infamy.Firewall.wait_for_operational(
+                target, {"public-untrusted-net": {"interface": ["br0"]}})
+
+        with test.step("Verify SSH service is still allowed"):
+            scanner = infamy.PortScanner(ns)
+            ssh_result = scanner.scan_port(TARGET_IP, 22, timeout=2)
+            assert ssh_result["status"] in ["open", "closed"], \
+                f"SSH port should be allowed, got: {ssh_result['status']}"
 
     test.succeed()

@@ -63,6 +63,10 @@ All notable changes to the project are documented in this file.
 
 ### Fixes
 
+- Firewall: a change to a bridge port or LAG member, with nothing changed
+  in the firewall, left the firewall without zones and policies.  All
+  traffic to the device was then rejected until the firewall was
+  reconfigured or the device rebooted
 - Fix #1611: background traffic prioritized above best effort on devices
   with more than one switch chip
 - Fix #1855: member ports of a LAG in LACP mode were missing from

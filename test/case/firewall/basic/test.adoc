@@ -12,6 +12,7 @@ image::basic.svg[align=center, scaledwidth=50%]
 - Allowed services: SSH (port 22), DHCPv6-client, mySSH (custom, port 222)
 - All other ports (HTTP, HTTPS, Telnet, etc.) blocked
 - Check that unused interfaces are automatically assigned to default zone
+- Check that the firewall survives a change of bridge ports
 
 ==== Topology
 
@@ -28,5 +29,8 @@ image::topology.svg[Basic Firewall for End Devices topology, align=center, scale
 . Verify custom mySSH service is allowed
 . Verify HTTP service override (8080 allowed, 80 blocked)
 . Verify other ports are blocked
+. Add a bridge, br0, with one end of a veth pair as its port
+. Verify br0 is assigned to the default zone
+. Verify SSH service is still allowed
 
 
