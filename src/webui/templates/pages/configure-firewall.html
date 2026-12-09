@@ -208,17 +208,9 @@
                     <tr>
                       <th>Address sets{{template "field-info" (index $d "zone-address-set")}}</th>
                       <td colspan="2">
-                        <details class="cfg-multi">
-                          <summary class="cfg-multi-summary">{{if .AddressSet}}{{.AddrSetsTxt}}{{else}}(None){{end}}</summary>
-                          <div class="cfg-multi-body">
-                            {{range $.AddressSetNames}}
-                            <label class="cfg-multi-item">
-                              <input type="checkbox" name="address-sets" value="{{.}}" {{if index $z.AddrSetSet .}}checked{{end}}>
-                              {{.}}
-                            </label>
-                            {{end}}
-                          </div>
-                        </details>
+                        <select class="cfg-input" name="address-sets" aria-label="Address sets" multiple>
+{{range $.AddressSetNames}}<option value="{{.}}" {{if index $z.AddrSetSet .}}selected{{end}}>{{.}}</option>{{end}}
+</select>
                       </td>
                     </tr>
                     {{end}}
@@ -226,7 +218,7 @@
                       <th>Services{{template "field-info" (index $d "zone-service")}}</th>
                       <td>
                         {{if $.ServiceOptions}}
-                        <select class="cfg-input" name="services" multiple size="8">
+                        <select class="cfg-input" name="services" aria-label="Services" multiple>
                           {{range $.ServiceOptions}}
                           <option value="{{.Value}}" {{if index $z.ServiceSet .Value}}selected{{end}}>{{.Label}}</option>
                           {{end}}
@@ -235,7 +227,7 @@
                         <textarea class="cfg-input" name="services" rows="3"
                                   placeholder="One service per line (e.g. ssh, http)">{{.ServicesTxt}}</textarea>
                         {{end}}
-                        <span class="text-muted" style="font-size:0.8em;display:block;margin-top:0.25em">Applied when action is reject or drop. Ctrl/⌘-click to select multiple.</span>
+                        <span class="text-muted" style="font-size:0.8em;display:block;margin-top:0.25em">Applied when action is reject or drop.</span>
                       </td>
                       <td class="cfg-reset-col">
                         <button type="button" class="btn btn-secondary btn-sm" title="Reset to YANG default"
@@ -408,33 +400,17 @@
                     <tr>
                       <th>Ingress zones{{template "field-info" (index $d "policy-ingress")}}</th>
                       <td colspan="2">
-                        <details class="cfg-multi">
-                          <summary class="cfg-multi-summary">{{if .IngressDisplay}}{{.IngressDisplay}}{{else}}(None){{end}}</summary>
-                          <div class="cfg-multi-body">
-                            {{range $.ZoneNames}}
-                            <label class="cfg-multi-item">
-                              <input type="checkbox" name="ingress" value="{{.}}" {{if index $p.IngressSet .}}checked{{end}}>
-                              {{.}}
-                            </label>
-                            {{end}}
-                          </div>
-                        </details>
+                        <select class="cfg-input" name="ingress" aria-label="Ingress zones" multiple>
+{{range $.ZoneNames}}<option value="{{.}}" {{if index $p.IngressSet .}}selected{{end}}>{{.}}</option>{{end}}
+</select>
                       </td>
                     </tr>
                     <tr>
                       <th>Egress zones{{template "field-info" (index $d "policy-egress")}}</th>
                       <td colspan="2">
-                        <details class="cfg-multi">
-                          <summary class="cfg-multi-summary">{{if .EgressDisplay}}{{.EgressDisplay}}{{else}}(None){{end}}</summary>
-                          <div class="cfg-multi-body">
-                            {{range $.ZoneNames}}
-                            <label class="cfg-multi-item">
-                              <input type="checkbox" name="egress" value="{{.}}" {{if index $p.EgressSet .}}checked{{end}}>
-                              {{.}}
-                            </label>
-                            {{end}}
-                          </div>
-                        </details>
+                        <select class="cfg-input" name="egress" aria-label="Egress zones" multiple>
+{{range $.ZoneNames}}<option value="{{.}}" {{if index $p.EgressSet .}}selected{{end}}>{{.}}</option>{{end}}
+</select>
                       </td>
                     </tr>
                     <tr>
@@ -490,31 +466,17 @@
                   <tr>
                     <th>Ingress zones{{template "field-info" (index $d "policy-ingress")}}</th>
                     <td colspan="2">
-                      <details class="cfg-multi">
-                        <summary class="cfg-multi-summary">(None)</summary>
-                        <div class="cfg-multi-body">
-                          {{range .ZoneNames}}
-                          <label class="cfg-multi-item">
-                            <input type="checkbox" name="ingress" value="{{.}}"> {{.}}
-                          </label>
-                          {{end}}
-                        </div>
-                      </details>
+                      <select class="cfg-input" name="ingress" aria-label="Ingress zones" multiple>
+{{range .ZoneNames}}<option value="{{.}}">{{.}}</option>{{end}}
+</select>
                     </td>
                   </tr>
                   <tr>
                     <th>Egress zones{{template "field-info" (index $d "policy-egress")}}</th>
                     <td colspan="2">
-                      <details class="cfg-multi">
-                        <summary class="cfg-multi-summary">(None)</summary>
-                        <div class="cfg-multi-body">
-                          {{range .ZoneNames}}
-                          <label class="cfg-multi-item">
-                            <input type="checkbox" name="egress" value="{{.}}"> {{.}}
-                          </label>
-                          {{end}}
-                        </div>
-                      </details>
+                      <select class="cfg-input" name="egress" aria-label="Egress zones" multiple>
+{{range .ZoneNames}}<option value="{{.}}">{{.}}</option>{{end}}
+</select>
                     </td>
                   </tr>
                   <tr>

@@ -121,6 +121,9 @@ All notable changes to the project are documented in this file.
   and adding the first entry of a list no longer fails
 - WebUI: a DHCP client ID, DUID or route preference could not be
   cleared, and ARP check and information-only could not be turned off
+- WebUI: picking a service for a firewall zone dropped the ones already
+  picked, unless Ctrl or Shift was held.  Fields that take several
+  values now have a checkbox per value, and long lists a search field
 - A bridge with, e.g., LLDP in `ieee-group-forward` did not forward it
   between switch ports on LAN969x
 

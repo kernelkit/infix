@@ -285,28 +285,14 @@
                       <td>
                         {{if .EthSupported}}
                         {{$advertised := .EthAdvertised}}
-                        <details class="cfg-multi">
-                          <summary class="cfg-multi-summary">
-                            {{if $advertised}}
-                              {{range $i, $v := $advertised}}{{if $i}}, {{end}}{{shortPMD $v}}{{end}}
-                            {{else}}(All){{end}}
-                          </summary>
-                          <div class="cfg-multi-body">
-                            <label class="cfg-multi-item cfg-multi-all">
-                              <input type="checkbox" data-multi-all {{if not $advertised}}checked{{end}}>
-                              (All)
-                            </label>
-                            {{range .EthSupported}}
-                            {{$cur := .}}
-                            {{$selected := false}}
-                            {{range $advertised}}{{if eq . $cur}}{{$selected = true}}{{end}}{{end}}
-                            <label class="cfg-multi-item">
-                              <input type="checkbox" name="advertised" value="{{.}}" {{if $selected}}checked{{end}}>
-                              {{shortPMD .}}
-                            </label>
-                            {{end}}
-                          </div>
-                        </details>
+                        <select class="cfg-input" name="advertised" aria-label="Advertised speeds" multiple>
+                          {{range .EthSupported}}
+                          {{$cur := .}}
+                          {{$selected := false}}
+                          {{range $advertised}}{{if eq . $cur}}{{$selected = true}}{{end}}{{end}}
+                          <option value="{{.}}" {{if $selected}}selected{{end}}>{{shortPMD .}}</option>
+                          {{end}}
+                        </select>
                         {{else}}
                         <span class="text-muted">No supported-PMD data from device.</span>
                         {{end}}

@@ -164,6 +164,15 @@ A few things to keep in mind:
   field that filters the options as the user types.  Sort the options
   by name in the handler, except when their order in the model means
   something, e.g., severities or priorities
+- A new field that takes several values is a `<select multiple>` in
+  the template, and `app.js` replaces it with one checkbox per option,
+  so a click changes that value and no other.  With more than ten
+  options it lists the chosen ones only, and a search field adds
+  another.  Never show the browser's own multiple select: a plain
+  click there drops every other choice, and keeping them takes a Ctrl
+  or Shift click that nobody finds.  Give the select an `aria-label`
+  when its `name` is not the label on the page, screen readers
+  announce it for the group
 - Status pages show operational data only.  When a value is missing
   there, collect it from the live system, or leave it on the configure
   page.  Never fill the gap from the running configuration
