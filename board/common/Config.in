@@ -53,6 +53,16 @@ config IX_QEMU_SCRIPTS
 	  directory, which can be used to launch virtual Infix
 	  instances.
 
+config IX_UBOOT_UNLOCKED
+	bool "Unlocked U-Boot"
+	depends on BR2_TARGET_UBOOT
+	help
+	  Build a U-Boot that always boots in developer mode, i.e. with
+	  access to the boot menu and shell, and without requiring the
+	  board's developer mode button, if it has one, to be pressed.
+
+	  Never enable this in a bootloader meant for production.
+
 menuconfig IX_TRUSTED_KEYS
 	bool "Trusted keys for image"
 	help

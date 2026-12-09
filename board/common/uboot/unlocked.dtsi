@@ -1,0 +1,7 @@
+/ {
+	config {
+		environment {
+			ixbtn-devmode = "setenv dev_mode yes; echo Enabled";
+		};
+	};
+};
