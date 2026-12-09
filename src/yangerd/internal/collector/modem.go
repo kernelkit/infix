@@ -138,6 +138,17 @@ func (c *HardwareCollector) modemComponents(named map[string]mmmonitor.Modem, sy
 			"name":  name,
 			"class": "infix-hardware:modem",
 		}
+		for _, l := range []struct{ leaf, val string }{
+			{"mfg-name", m.Manufacturer},
+			{"model-name", m.Model},
+			{"hardware-rev", m.HardwareRevision},
+			{"firmware-rev", m.Revision},
+			{"serial-num", m.EquipmentIdentifier},
+		} {
+			if l.val != "" {
+				component[l.leaf] = l.val
+			}
+		}
 		if phys != nil {
 			if uri := asString(phys["uri"]); uri != "" {
 				component["uri"] = []interface{}{uri}

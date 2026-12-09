@@ -56,6 +56,8 @@ All notable changes to the project are documented in this file.
   forward delay and max age set by the root bridge, in the operational
   datastore.  Each port shows the root bridge and root path cost of its
   designated bridge
+- A modem now shows its manufacturer, model, revisions and serial number
+  in the standard leaves of its hardware component, as other hardware does
 - WebUI: new DHCP Services page under Configuration.  For the DHCP
   server it has the subnets with their pool, options and static hosts.
   For the DHCP relay agent it has the interfaces to relay from, the
