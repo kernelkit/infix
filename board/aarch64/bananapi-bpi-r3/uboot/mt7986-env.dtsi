@@ -22,10 +22,6 @@
 		/* The driver wants DM (16k) directly followed by DSP */
 		en8811h_load_firmware = "load mmc ${en8811h_fw_part} 0x44000000 ${en8811h_fw_dm_dir} && load mmc ${en8811h_fw_part} 0x44004000 ${en8811h_fw_dsp_dir} && setenv fw_addr 0x44000000 && setenv fw_size 0x24000";
 
-                       /* This is a development platform, keep
-                        * developer mode statically enabled.
-                        */
-                       ixbtn-devmode = "setenv dev_mode yes; echo Enabled";
                        ixbtn-factory = "echo \"No button available, use bootmenu\"";
                };
        };

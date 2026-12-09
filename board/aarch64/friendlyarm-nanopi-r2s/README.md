@@ -170,7 +170,8 @@ however that the default signing keys are the public!
 Also, default builds allow modifying and saving the U-Boot environment
 (see below), which you may want to disable to secure the device.  The
 device also runs in *developer mode*, allowing full U-Boot shell access,
-which you may also want to disable in a full production setting.
+which you may also want to disable in a full production setting, by
+turning off `IX_UBOOT_UNLOCKED` in the bootloader build.
 
 
 MAC Addresses

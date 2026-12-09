@@ -17,8 +17,6 @@
 			scriptaddr = "0x48000000";
 			ramdisk_addr_r = "0x49000000";
 
-			/* No user button, this is a development platform */
-			ixbtn-devmode = "setenv dev_mode yes; echo Enabled";
 			ixbtn-factory = "echo \"No button, use bootmenu\"";
 		};
 	};

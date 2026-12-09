@@ -43,9 +43,6 @@
 	scriptaddr        = "0x68000000";
 	ramdisk_addr_r    = "0x6a000000";
 
-	/* Development boards and test rigs, keep developer mode enabled. */
-	ixbtn-devmode = "setenv dev_mode yes; echo Enabled";
-
 	/* No button command built, whether or not the board has one. */
 	ixbtn-factory = "echo Unavailable";
 };
