@@ -21,29 +21,24 @@ const (
 
 // modemStateJSON mirrors infix-hardware:modem-state.
 type modemStateJSON struct {
-	Manufacturer     string     `json:"manufacturer"`
-	Model            string     `json:"model"`
-	HardwareRevision string     `json:"hardware-revision"`
-	FirmwareVersion  string     `json:"firmware-version"`
-	SerialNumber     string     `json:"serial-number"`
-	USBVendorID      string     `json:"usb-vendor-id"`
-	USBProductID     string     `json:"usb-product-id"`
-	IMSI             string     `json:"imsi"`
-	ICCID            string     `json:"iccid"`
-	SelectedCarrier  string     `json:"selected-carrier"`
-	State            string     `json:"state"`
-	FailedReason     string     `json:"state-failed-reason"`
-	PowerState       string     `json:"power-state"`
-	EnabledLocks     []string   `json:"enabled-locks"`
-	PhoneNumber      []string   `json:"phone-number"`
-	SignalQuality    *yangInt64 `json:"signal-quality"`
-	SignalRecent     *bool      `json:"signal-quality-recent"`
-	SignalRSSI       *yangInt64 `json:"signal-rssi"`
-	SignalRSRP       *yangInt64 `json:"signal-rsrp"`
-	SignalRSRQ       string     `json:"signal-rsrq"`
-	SignalSINR       string     `json:"signal-sinr"`
-	LastChange       string     `json:"last-change"`
-	Cellular         *struct {
+	USBVendorID     string     `json:"usb-vendor-id"`
+	USBProductID    string     `json:"usb-product-id"`
+	IMSI            string     `json:"imsi"`
+	ICCID           string     `json:"iccid"`
+	SelectedCarrier string     `json:"selected-carrier"`
+	State           string     `json:"state"`
+	FailedReason    string     `json:"state-failed-reason"`
+	PowerState      string     `json:"power-state"`
+	EnabledLocks    []string   `json:"enabled-locks"`
+	PhoneNumber     []string   `json:"phone-number"`
+	SignalQuality   *yangInt64 `json:"signal-quality"`
+	SignalRecent    *bool      `json:"signal-quality-recent"`
+	SignalRSSI      *yangInt64 `json:"signal-rssi"`
+	SignalRSRP      *yangInt64 `json:"signal-rsrp"`
+	SignalRSRQ      string     `json:"signal-rsrq"`
+	SignalSINR      string     `json:"signal-sinr"`
+	LastChange      string     `json:"last-change"`
+	Cellular        *struct {
 		Registration string `json:"registration-state"`
 		ServiceState string `json:"service-state"`
 		OperatorName string `json:"operator-name"`
@@ -115,12 +110,14 @@ func networkName(t string) string {
 }
 
 func summarizeModem(c hwComponentJSON) modemSummary {
-	m := modemSummary{Name: c.Name, State: "unknown", StateClass: "status-down"}
+	m := modemSummary{
+		Name: c.Name, Manufacturer: c.MfgName, Model: c.ModelName,
+		State: "unknown", StateClass: "status-down",
+	}
 	ms := c.ModemState
 	if ms == nil {
 		return m
 	}
-	m.Manufacturer, m.Model = ms.Manufacturer, ms.Model
 	if ms.State != "" {
 		m.State = ms.State
 	}
@@ -301,11 +298,11 @@ func buildModemDetail(d *modemDetailData, comps []hwComponentJSON) bool {
 	if ms == nil {
 		ms = &modemStateJSON{}
 	}
-	add(&d.Hardware, "Manufacturer", ms.Manufacturer)
-	add(&d.Hardware, "Model", ms.Model)
-	add(&d.Hardware, "Hardware Revision", ms.HardwareRevision)
-	add(&d.Hardware, "Firmware Version", ms.FirmwareVersion)
-	add(&d.Hardware, "Serial Number", ms.SerialNumber)
+	add(&d.Hardware, "Manufacturer", modem.MfgName)
+	add(&d.Hardware, "Model", modem.ModelName)
+	add(&d.Hardware, "Hardware Revision", modem.HardwareRev)
+	add(&d.Hardware, "Firmware Version", modem.FirmwareRev)
+	add(&d.Hardware, "Serial Number", modem.SerialNum)
 	if ms.USBVendorID != "" && ms.USBProductID != "" {
 		add(&d.Hardware, "USB ID", ms.USBVendorID+":"+ms.USBProductID)
 	}

@@ -441,6 +441,7 @@ type hwComponentJSON struct {
 	ModelName   string           `json:"model-name"`
 	SerialNum   string           `json:"serial-num"`
 	HardwareRev string           `json:"hardware-rev"`
+	FirmwareRev string           `json:"firmware-rev"`
 	PhysAddress string           `json:"infix-hardware:phys-address"`
 	URI         []string         `json:"uri"`
 	ModemState  *modemStateJSON  `json:"infix-hardware:modem-state"`

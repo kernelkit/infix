@@ -13,6 +13,8 @@
           "model": "EM06-E",
           "signal-quality": 64
         },
+        "mfg-name": "Quectel",
+        "model-name": "EM06-E",
         "name": "modem0"
       },
       {
@@ -21,6 +23,8 @@
           "manufacturer": "Quectel",
           "model": "EM06-E"
         },
+        "mfg-name": "Quectel",
+        "model-name": "EM06-E",
         "name": "modem1"
       }
     ]
