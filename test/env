@@ -257,8 +257,17 @@ if [ "$containerize" ]; then
     mkdir -p "$HOME/.infix"
     touch "$HOME/.infix/.ash_history"
 
-    # shellcheck disable=SC2016,SC2046,SC2086,SC2119
-    exec $(runner) run \
+    # Rootless podman may pick the same host port twice for --publish-all
+    errlog=$(mktemp)
+    errfifo=$(mktemp -u)
+    mkfifo "$errfifo"
+    trap 'rm -f "$errlog" "$errfifo"' EXIT
+
+    for try in 1 2 3 4; do
+	tee "$errlog" <"$errfifo" >&2 &
+
+	# shellcheck disable=SC2016,SC2046,SC2086,SC2119
+	$(runner) run \
 	 --cap-add=NET_RAW \
 	 --cap-add=NET_ADMIN \
 	 --device=/dev/net/tun \
@@ -285,7 +294,13 @@ if [ "$containerize" ]; then
 	 $kvm \
 	 $INFIX_RUNNER_ARGS \
 	 $INFIX_TEST \
-	 "$0" -C "$@"
+	 "$0" -C "$@" 2>"$errfifo" && rc=0 || rc=$?
+	wait
+
+	grep -q 'rootlessport conflict' "$errlog" || break
+	[ "$try" -lt 4 ] && >&2 echo "Host port conflict, retrying ..."
+    done
+    exit $rc
 else
     if [ ! -f ~/.9pm.rc ]; then
        cat <<-EOF >~/.9pm.rc
