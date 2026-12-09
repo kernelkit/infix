@@ -4,3 +4,6 @@
 
 - name: MIB Coverage
   case: coverage/test.py
+
+- name: Bridge and Entity MIBs
+  case: bridge/test.py
