@@ -42,10 +42,23 @@ define UBOOT_PRE_BUILD_INSTALL_ENV
 	@$(call IXMSG,"Installing Infix environment extensions")
 	cp -f $(BR2_EXTERNAL_INFIX_PATH)/board/common/uboot/env.dtsi \
 		$(@D)/arch/$(UBOOT_ARCH)/dts/infix-env.dtsi
+	cp -f $(BR2_EXTERNAL_INFIX_PATH)/board/common/uboot/unlocked.dtsi \
+		$(@D)/arch/$(UBOOT_ARCH)/dts/infix-unlocked.dtsi
 	cp -af $(BR2_EXTERNAL_INFIX_PATH)/board/common/uboot/scripts \
 		$(@D)/arch/$(UBOOT_ARCH)/dts/
 endef
 UBOOT_PRE_BUILD_HOOKS += UBOOT_PRE_BUILD_INSTALL_ENV
+
+# Boards replace CONFIG_DEVICE_TREE_INCLUDES in their own fragments, so
+# append to whatever the merged config ended up with. += joins with
+# a space, so the leading empty line is what starts a new command.
+ifeq ($(IX_UBOOT_UNLOCKED),y)
+define UBOOT_KCONFIG_FIXUP_CMDS +=
+
+	sed -i -e '/^CONFIG_DEVICE_TREE_INCLUDES=/{/infix-unlocked\.dtsi/!s/"$$/ infix-unlocked.dtsi"/}' \
+		$(@D)/.config
+endef
+endif
 
 # Stamp non-release builds so they cannot be mistaken for a release,
 # U-Boot's setlocalversion picks up .scmversion, see issue #919.
