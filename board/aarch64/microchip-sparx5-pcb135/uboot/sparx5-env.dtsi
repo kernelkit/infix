@@ -1,0 +1,18 @@
+/*
+ * DRAM starts at 0x7_0000_0000.  The addresses mirror the layout used
+ * on other Infix boards: the kernel is staged 64 MiB in, clear of
+ * where booti relocates it to at the start of DRAM.
+ */
+&env {
+	boot_targets = "mmc0";
+
+	loadaddr          = "0x703000000";
+	vpd_addr_r        = "0x703e00000";
+	fdt_addr_r        = "0x703f00000";
+	kernel_addr_r     = "0x704000000";
+	fdtoverlay_addr_r = "0x707f00000";
+	scriptaddr        = "0x708000000";
+	ramdisk_addr_r    = "0x70a000000";
+
+	ixbtn-factory = "echo \"No button available, use bootmenu\"";
+};
