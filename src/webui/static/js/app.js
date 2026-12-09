@@ -2788,6 +2788,19 @@ function renderCfgLog() {
   //   4. .cfg-save-status inside the enclosing .info-card (shared feedback slot),
   //      when it shows
   //   5. a new one at the end of the form
+  // Put a notice in a status span; a newer notice replaces the older one
+  // along with its pending clear
+  function showStatus(span, text, kind, ms) {
+    clearTimeout(span._cfgClear);
+    span.textContent = text;
+    span.classList.remove('saved', 'error');
+    span.classList.add(kind);
+    span._cfgClear = setTimeout(function() {
+      span.textContent = '';
+      span.classList.remove(kind);
+    }, ms);
+  }
+
   function findSaveStatusSpan(e) {
     var box = e.target && e.target.closest('.ks-create-form');
     if (box) {
@@ -2846,7 +2859,7 @@ function renderCfgLog() {
     var msg = 'Not staged' + (bad ? ': ' + (name ? name + ', ' : '') + bad.validationMessage : '');
     cfgLog('error', msg);
     var span = findSaveStatusSpan({ target: form });
-    if (span) { span.textContent = '✗ ' + msg; span.classList.add('error'); }
+    if (span) showStatus(span, '✗ ' + msg, 'error', 30000);
   });
 
   // cfgError: show error message in the .cfg-save-status span of the submitting form.
@@ -2862,19 +2875,17 @@ function renderCfgLog() {
       openModal(msg, null, { alert: true });
       return;
     }
-    span.textContent = '✗ ' + msg;
-    span.classList.add('error');
-    // Keep error visible until dismissed (click) or 30 s timeout.
-    var tid = setTimeout(function() {
-      span.textContent = '';
-      span.classList.remove('error');
-    }, 30000);
-    span.addEventListener('click', function once() {
-      clearTimeout(tid);
-      span.textContent = '';
-      span.classList.remove('error');
-      span.removeEventListener('click', once);
-    });
+    // Visible until dismissed with a click or for 30 s
+    showStatus(span, '✗ ' + msg, 'error', 30000);
+    if (!span._cfgDismiss) {
+      span._cfgDismiss = true;
+      span.addEventListener('click', function() {
+        if (!span.classList.contains('error')) return;
+        clearTimeout(span._cfgClear);
+        span.textContent = '';
+        span.classList.remove('error');
+      });
+    }
   });
 
   // Show "Saved ✓" feedback when a card Save succeeds.
@@ -2934,13 +2945,7 @@ function renderCfgLog() {
     var msg = e.detail && e.detail.value ? e.detail.value : 'Staged';
     cfgLog('ok', msg);
     function showSaved(span) {
-      if (!span) return;
-      span.textContent = '✓ ' + msg;
-      span.classList.add('saved');
-      setTimeout(function() {
-        span.textContent = '';
-        span.classList.remove('saved');
-      }, 3000);
+      if (span) showStatus(span, '✓ ' + msg, 'saved', 3000);
     }
     showSaved(findSaveStatusSpan(e));
 
