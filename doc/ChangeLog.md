@@ -48,6 +48,10 @@ All notable changes to the project are documented in this file.
     delegated prefixes, can now be read from the interface.  It is shown
     by `show interface IFNAME` and on the page of the interface in the
     WebUI, see [DHCP Client Status][dhcp-client]
+- SNMP: the agent now also serves BRIDGE-MIB, Q-BRIDGE-MIB, ENTITY-MIB and
+  ENTITY-SENSOR-MIB, read-only like the rest, see [SNMP][snmp], issue #496
+- A bridge port now shows its `port-number` in the operational datastore,
+  the number that identifies it in spanning tree and in the BRIDGE-MIB
 - WebUI: new DHCP Services page under Configuration.  For the DHCP
   server it has the subnets with their pool, options and static hosts.
   For the DHCP relay agent it has the interfaces to relay from, the
