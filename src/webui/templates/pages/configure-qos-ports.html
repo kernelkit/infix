@@ -53,7 +53,7 @@
         <tr class="key-detail-row" id="key-detail-qosport-{{$i}}">
           <td colspan="3" class="key-detail-cell">
             <div class="key-detail-body">
-              <form hx-post="/configure/qos/ports/{{$p.Name}}" hx-swap="none">
+              <form hx-post="/configure/qos/ports/{{$p.Name}}" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                 {{$qp := printf "/ietf-interfaces:interfaces/interface=%s/infix-interfaces:qos" $p.Name}}
                 <table class="info-table">
                   <tr>
@@ -89,7 +89,6 @@
                   {{template "qos-settings-fields" (dict "P" $p.Editor "Path" $qp "Back" "/configure/qos/ports" "Page" $)}}
                 </details>
                 <div class="cfg-card-footer" style="padding-left:0">
-                  <button class="btn btn-primary btn-sm" type="submit">Save</button>
                   <span class="cfg-save-status"></span>
                 </div>
               </form>

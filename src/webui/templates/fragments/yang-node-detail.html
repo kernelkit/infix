@@ -26,7 +26,7 @@
        fresh candidate so confd-inferred values surface. */}}
   <form class="yt-edit-form"
         hx-put="/configure/tree/node?path={{.Path | urlquery}}"
-        hx-swap="none">
+        hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
     <div class="cfg-card-footer">
       <label class="yt-value-label">
         {{if .UsingDefault -}}
@@ -89,7 +89,6 @@
                  {{if and .UsingDefault .Default}}placeholder="{{.Default}}"{{end}}>
         {{end}}
       </label>
-      <button class="btn btn-primary" type="submit">Save</button>
       {{if not .Mandatory}}
       <button class="btn btn-secondary" type="button"
               title="Reset to YANG default"

@@ -2411,7 +2411,10 @@ function openModal(message, onConfirm, opts) {
       var row   = delBtn.closest('tr');
       var tbody = row && row.closest('tbody');
       if (row) { row.remove(); }
-      if (tbody) { renumber(tbody); }
+      if (tbody) {
+        renumber(tbody);
+        tbody.dispatchEvent(new Event('change', { bubbles: true }));
+      }
     }
   });
 })();
@@ -2810,6 +2813,15 @@ function renderCfgLog() {
     return span;
   }
 
+  // A control bound with form="…" from outside its autosave form, e.g. the
+  // time zone, saves that form too
+  document.addEventListener('change', function(e) {
+    var t = e.target, form = t && t.form;
+    if (form && form.hasAttribute('data-autosave') && !form.contains(t)) {
+      form.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
+
   // A change inside an inline create pane, e.g. a new PSK, is not an edit
   // of the form around it
   document.addEventListener('htmx:confirm', function(e) {
@@ -2971,7 +2983,7 @@ function renderCfgLog() {
       var formKey = form && form.getAttribute('hx-put');
       if (node) {
         htmx.ajax('GET', '/configure/tree/node?path=' + encodeURIComponent(node),
-          { target: '#yang-detail', swap: 'innerHTML' }).then(function() {
+          { target: '#yang-detail', swap: 'morph:innerHTML' }).then(function() {
             if (!formKey) return;
             var fresh = detail.querySelector('form[hx-put="' + formKey + '"] .cfg-save-status');
             showSaved(fresh);
@@ -3936,6 +3948,7 @@ function renderCfgLog() {
       if (row) {
         row.querySelectorAll('input[type=checkbox]').forEach(function(c) { c.checked = false; });
         row.querySelector('input[type=number]').value = guard;
+        row.dispatchEvent(new Event('change', { bubbles: true }));
       }
     }
     setTimeout(function() { render(form); }, 0);

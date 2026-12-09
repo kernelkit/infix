@@ -64,7 +64,7 @@
   {{if not $ro}}
   <form class="yt-group-form"
         hx-put="/configure/tree/group?path={{.Path | urlquery}}{{if .ParentPath}}&parent={{.ParentPath | urlquery}}{{end}}"
-        hx-swap="none">
+        hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
   {{end}}
     <div class="yt-group-list">
       {{range .Leaves}}
@@ -169,7 +169,6 @@
     </div>
     {{if not $ro}}
     <div class="cfg-card-footer">
-      <button class="btn btn-primary" type="submit">Save</button>
       <span class="cfg-save-status"></span>
     </div>
   </form>
@@ -297,7 +296,7 @@
     {{if not $sub.ReadOnly}}
     <form class="yt-group-form"
           hx-put="/configure/tree/group?path={{$sub.Path | urlquery}}&parent={{$sub.ParentPath | urlquery}}"
-          hx-swap="none">
+          hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
     {{end}}
       <div class="yt-group-list">
         {{range $sub.Leaves}}
@@ -388,7 +387,6 @@
       </div>
       {{if not $sub.ReadOnly}}
       <div class="cfg-card-footer">
-        <button class="btn btn-primary" type="submit">Save</button>
         <span class="cfg-save-status"></span>
       </div>
     </form>

@@ -78,7 +78,7 @@
         <tr class="key-detail-row" id="key-detail-dns-{{$i}}">
           <td colspan="4" class="key-detail-cell">
             <div class="key-detail-body">
-              <form hx-post="/configure/system/dns/servers/{{$s.Name}}" hx-swap="none">
+              <form hx-post="/configure/system/dns/servers/{{$s.Name}}" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                 <table class="info-table">
                   <tr>
                     <th>Address{{template "field-info" (index $.Desc "address")}}</th>
@@ -93,7 +93,6 @@
                   </tr>
                 </table>
                 <div class="cfg-card-footer" style="padding-left:0">
-                  <button class="btn btn-primary btn-sm" type="submit">Save</button>
                   <span class="cfg-save-status"></span>
                 </div>
               </form>

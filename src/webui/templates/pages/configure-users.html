@@ -61,14 +61,13 @@
                 {{/* Login shell — match the option's bare .Label against the
                      user's effective ShellLabel; .Value carries a module prefix
                      the stored shell does not. */}}
-                <form hx-post="/configure/users/{{.Name}}/shell" hx-swap="none">
+                <form hx-post="/configure/users/{{.Name}}/shell" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                   <div class="section-subtitle">Login Shell</div>
                   <select class="cfg-input" name="shell" style="max-width:16rem">
                     {{$shell := .ShellLabel}}
                     {{range $.ShellOptions}}<option value="{{.Value}}" {{if eq .Label $shell}}selected{{end}}>{{.Label}}{{if .IsDefault}} (default){{end}}</option>{{end}}
                   </select>
                   <div class="cfg-card-footer" style="padding-left:0">
-                    <button class="btn btn-primary btn-sm" type="submit">Save</button>
                     <span class="cfg-save-status"></span>
                   </div>
                 </form>

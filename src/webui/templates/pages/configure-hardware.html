@@ -150,7 +150,7 @@
 
 {{define "hw-usb-form"}}
 {{$p := printf "/ietf-hardware:hardware/component=%s" .Name}}
-<form hx-post="/configure/hardware/usb/{{.Name}}" hx-swap="none" class="cfg-radio-form">
+<form hx-post="/configure/hardware/usb/{{.Name}}" hx-swap="none" class="cfg-radio-form" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
   <table class="info-table">
     <tr>
       <th>State{{template "field-info" .DescAdminState}}</th>
@@ -169,7 +169,6 @@
     </tr>
   </table>
   <div class="cfg-card-footer">
-    <button class="btn btn-primary btn-sm" type="submit">Save</button>
     <span class="cfg-save-status"></span>
   </div>
 </form>
@@ -179,7 +178,7 @@
 {{$p := printf "/ietf-hardware:hardware/component=%s" .Name}}
 {{$rp := printf "%s/infix-hardware:wifi-radio" $p}}
 <form hx-post="/configure/hardware/wifi/{{.Name}}" hx-swap="none" class="cfg-radio-form"
-      data-wifi-caps="{{.RadioCaps}}" data-wifi-radio="{{.Name}}">
+      data-wifi-caps="{{.RadioCaps}}" data-wifi-radio="{{.Name}}" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
   <table class="info-table">
     <tr>
       <th>Band{{template "field-info" .DescBand}}</th>
@@ -214,7 +213,6 @@
     </tr>
   </table>
   <div class="cfg-card-footer">
-    <button class="btn btn-primary btn-sm" type="submit">Save</button>
     <span class="cfg-save-status"></span>
   </div>
 </form>
