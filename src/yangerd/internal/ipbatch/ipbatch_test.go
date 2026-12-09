@@ -5,7 +5,9 @@ import (
 	"errors"
 	"log/slog"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -205,4 +207,27 @@ func TestRefreshDuringRestart(t *testing.T) {
 		time.Sleep(50 * time.Millisecond)
 	}
 	t.Fatal("no live subprocess after refreshes")
+}
+
+// The canary must leave ip able to look up addresses by interface
+// index, which is how the monitor asks for them.
+func TestNewThenAddrByIndex(t *testing.T) {
+	if _, err := exec.LookPath("ip"); err != nil {
+		t.Skip("no ip")
+	}
+	b, err := New(context.Background(), slog.Default(), WithDetails())
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	t.Cleanup(b.Close)
+
+	for i := 0; i < 2; i++ {
+		raw, err := b.Query("addr show dev if1")
+		if err != nil {
+			t.Fatalf("query %d: %v", i, err)
+		}
+		if !strings.Contains(string(raw), `"ifindex":1`) {
+			t.Fatalf("query %d: got %s", i, raw)
+		}
+	}
 }

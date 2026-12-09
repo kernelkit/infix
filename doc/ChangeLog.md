@@ -56,6 +56,9 @@ All notable changes to the project are documented in this file.
 - LACP: the operational data of a link aggregate and its member ports
   could show an old LACP state, e.g., a partner that was not yet
   collecting and distributing, long after the link was in full use
+- Every address or link change on an interface made the system read
+  the state of all interfaces again, a heavy load on small systems when
+  many interfaces change at once
 - BPi-R3: the system crashed and rebooted in a loop when the Wi-Fi
   firmware failed to start, e.g., with some serial adapters attached
 - A Wi-Fi mesh point stayed down after a radio channel change, until it

@@ -90,13 +90,14 @@ type Batch struct {
 	died  chan struct{} // kicked when the subprocess goes away
 }
 
-// New starts `ip -json [opts] -force -batch -`.
+// New starts `ip -json [opts] -force -batch -`.  The canary is not a
+// "link show": after one, ip exits on "addr show dev if<N>".
 func New(ctx context.Context, log *slog.Logger, opts ...Option) (*Batch, error) {
 	args := []string{"-json"}
 	for _, o := range opts {
 		o(&args)
 	}
-	return Start(ctx, log, append([]string{"ip"}, append(args, "-force", "-batch", "-")...), "link show lo")
+	return Start(ctx, log, append([]string{"ip"}, append(args, "-force", "-batch", "-")...), "addr show dev lo")
 }
 
 // NewBridge starts `bridge -json -d -force -batch -`.  -d adds the
