@@ -13,7 +13,7 @@ static struct mib_table base_ports = {
 	.index = { ASN_INTEGER }, .max_col = 3,
 };
 static struct mib_scalars stp = {
-	.name = "dot1dStp", MIB_OID(DOT1D, 2), .ids = { 1, 2, 3, 4, 5, 7, 12, 13, 14 },
+	.name = "dot1dStp", MIB_OID(DOT1D, 2), .ids = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14 },
 };
 static struct mib_table stp_ports = {
 	.name = "dot1dStpPortTable", MIB_OID(DOT1D, 2, 15),
@@ -118,6 +118,9 @@ static void load_stp_port(const struct br_port *port)
 
 	node = lydx_get_child(cist, "designated");
 	if (node) {
+		if (bridge_id(node, "root-id", id))
+			mib_set_buf(row, 6, ASN_OCTET_STR, id, 8);
+		mib_set_leaf(row, 7, ASN_INTEGER32, node, "root-path-cost", 1);
 		if (bridge_id(node, "bridge-id", id))
 			mib_set_buf(row, 8, ASN_OCTET_STR, id, 8);
 		if (port_id(node, id))
@@ -155,10 +158,16 @@ static void load_stp(const struct bridge *br)
 
 	if (bridge_id(cist, "root-id", id))
 		mib_set_buf(stp.row, 5, ASN_OCTET_STR, id, 8);
+	mib_set_leaf(stp.row, 6, ASN_INTEGER32, cist, "root-path-cost", 1);
 	mib_set_num(stp.row, 7, ASN_INTEGER32,
 		    bridge_port_num(br, lydx_get_cattr(cist, "root-port")));
 
 	/* Timeout, in hundredths of a second */
+	node = lydx_get_child(bstp, "root-times");
+	mib_set_leaf(stp.row, 8, ASN_INTEGER32, node, "max-age", 100);
+	/* The hello time is the bridge's own, the root's is not known */
+	mib_set_leaf(stp.row, 9, ASN_INTEGER32, bstp, "hello-time", 100);
+	mib_set_leaf(stp.row, 11, ASN_INTEGER32, node, "forward-delay", 100);
 	mib_set_leaf(stp.row, 12, ASN_INTEGER32, bstp, "max-age", 100);
 	mib_set_leaf(stp.row, 13, ASN_INTEGER32, bstp, "hello-time", 100);
 	mib_set_leaf(stp.row, 14, ASN_INTEGER32, bstp, "forward-delay", 100);

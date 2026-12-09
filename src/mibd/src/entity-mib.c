@@ -143,6 +143,7 @@ static void load_sensor(struct lyd_node *node, size_t i)
 {
 	struct lyd_node *data = lydx_get_child(node, "sensor-data");
 	struct mib_row *row;
+	time_t when;
 
 	if (!data || !lydx_get_cattr(data, "value"))
 		return;
@@ -161,6 +162,13 @@ static void load_sensor(struct lyd_node *node, size_t i)
 	mib_set_num(row, 5, ASN_INTEGER, leaf_enum(data, "oper-status", sensor_states,
 						   NELEMS(sensor_states), 1));
 	mib_set_str(row, 6, leaf_str(data, "units-display"));
+	if (leaf_time(data, "value-timestamp", &when)) {
+		long up = netsnmp_get_agent_uptime();
+		long age = (time(NULL) - when) * 100;
+
+		/* sysUpTime when the value was read */
+		mib_set_num(row, 7, ASN_TIMETICKS, up - MAX(0, MIN(age, up)));
+	}
 	mib_set_leaf(row, 8, ASN_UNSIGNED32, data, "value-update-rate", 1);
 	mib_row_add(&sensors, row);
 }
