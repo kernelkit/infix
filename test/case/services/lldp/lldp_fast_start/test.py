@@ -8,6 +8,7 @@ sent message-fast-tx seconds apart.
 import re
 import time
 import infamy
+from infamy.util import until
 
 from scapy.all import Ether, sendp
 from scapy.contrib.lldp import (
@@ -15,6 +16,8 @@ from scapy.contrib.lldp import (
 )
 
 HOST_MAC = "02:01:02:03:04:05"
+# With the capture that follows, well inside message-tx-interval
+QUIET = 10
 FROM_TARGET = f"ether proto 0x88cc and not ether src {HOST_MAC}"
 
 
@@ -31,6 +34,12 @@ def timestamps(snif):
     """Arrival time, in seconds, of every LLDP frame in the capture"""
     return [float(ts) for ts in
             re.findall(r"^(\d+\.\d+) LLDP", snif.tcpdump("-tt"), flags=re.M)]
+
+
+def quiet(snif):
+    """True when LLDP has been seen, but not for the last QUIET seconds"""
+    seen = timestamps(snif)
+    return seen and time.time() - seen[-1] > QUIET
 
 
 with infamy.Test() as test:
@@ -60,11 +69,10 @@ with infamy.Test() as test:
                         }
                     }
                 })
-                time.sleep(5)
 
-        with test.step("Verify LLDP frame on host:data"):
-            if not timestamps(snif):
-                test.fail()
+            # Frames LLDP sends while it starts would be counted below
+            with test.step("Wait for LLDP frames on host:data to stop"):
+                until(lambda: quiet(snif))
 
         snif = infamy.Sniffer(netns, FROM_TARGET)
         with snif:
@@ -76,9 +84,8 @@ with infamy.Test() as test:
             seen = timestamps(snif)
             gaps = [round(b - a, 1) for a, b in zip(seen, seen[1:])]
             print(f"host: LLDP frames at {seen}, {gaps} seconds apart")
-            if len(seen) != 4:
-                test.fail()
-            if not all(1.5 < gap < 2.5 for gap in gaps):
+            if len(seen) != 4 or not all(1.5 < gap < 2.5 for gap in gaps):
+                print(snif.tcpdump("-tt -v"))
                 test.fail()
 
     test.succeed()
