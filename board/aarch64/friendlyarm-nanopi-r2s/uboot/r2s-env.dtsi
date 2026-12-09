@@ -9,9 +9,6 @@
 			 * enabled only when the hardware is present. */
 			ixvariant = "if mmc dev 0; then setenv fdtfile rockchip/rk3328-nanopi-r2s-plus.dtb; else setenv fdtfile rockchip/rk3328-nanopi-r2s.dtb; fi";
 
-			/* This is a development platform, hard code developer mode */
-			ixbtn-devmode = "setenv dev_mode yes; echo Enabled";
-
 			/* Override default definitiion to add LED feedback */
                         ixbtn-factory = "
 if button factory-reset; then

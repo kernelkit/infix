@@ -63,8 +63,9 @@ Booting the Board
 3. Power up the board, 5V DC via the micro USB port
 4. Find the assigned IP and SSH in, default login: `admin` / `admin`
 
-The board has no user button, so U-Boot always runs in developer mode.
-Use `bootmenu` on the console for factory reset.
+The board has no user button, so the bootloader is built unlocked
+(`IX_UBOOT_UNLOCKED`) and U-Boot always runs in developer mode.  Use
+`bootmenu` on the console for factory reset.
 
 LEDs and Buttons
 ----------------
