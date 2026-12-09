@@ -67,6 +67,10 @@ All notable changes to the project are documented in this file.
   in the firewall, left the firewall without zones and policies.  All
   traffic to the device was then rejected until the firewall was
   reconfigured or the device rebooted
+- Spanning tree: some valid changes of `forward-delay` and `max-age` were
+  refused, e.g., 10 and 18 seconds from the defaults, and left the
+  interfaces unconfigured.  A `max-age` above 2 × (`forward-delay` - 1)
+  is now refused when the configuration is validated
 - Fix #1611: background traffic prioritized above best effort on devices
   with more than one switch chip
 - Fix #1855: member ports of a LAG in LACP mode were missing from

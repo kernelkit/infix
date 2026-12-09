@@ -34,7 +34,10 @@ submodule infix-if-bridge {
 
   revision 2026-12-09 {
     description
-      "Add operational state for the port number of a bridge port.";
+      "Add operational state for the port number of a bridge port.
+
+       Refuse a spanning tree max age above twice the forward delay
+       minus one second.";
     reference "internal";
   }
 
@@ -901,6 +904,9 @@ submodule infix-if-bridge {
             range "6..40";
           }
           default 20;
+          must ". <= 2 * (../forward-delay - 1)" {
+            error-message "Max age must not exceed 2 * (forward-delay - 1)";
+          }
           reference "IEEE 802.1Q-2018 13.25";
         }
 

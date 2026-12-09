@@ -406,7 +406,7 @@ int bridge_mstpd_gen(struct lyd_node *cifs)
 
 static int gen_stp(struct ixif_br *br)
 {
-	struct lyd_node *stp;
+	struct lyd_node *stp, *dstp;
 	FILE *mstpctl;
 
 	if (mst_changed(br->dif, br->cif))
@@ -445,11 +445,16 @@ static int gen_stp(struct ixif_br *br)
 	fprintf(mstpctl, "sethello %s %s\n", br->name,
 		lydx_get_cattr(stp, "hello-time"));
 
-	fprintf(mstpctl, "setfdelay %s %s\n", br->name,
-		lydx_get_cattr(stp, "forward-delay"));
+	/* mstpd checks max age against the forward delay it has, so raise that first */
+	dstp = lydx_get_descendant(lyd_child(br->dif), "bridge", "stp", NULL);
+	if (dstp && (lydx_get_child(dstp, "forward-delay") || lydx_get_child(dstp, "max-age")))
+		fprintf(mstpctl, "setfdelay %s 30\n", br->name);
 
 	fprintf(mstpctl, "setmaxage %s %s\n", br->name,
 		lydx_get_cattr(stp, "max-age"));
+
+	fprintf(mstpctl, "setfdelay %s %s\n", br->name,
+		lydx_get_cattr(stp, "forward-delay"));
 
 	fprintf(mstpctl, "settxholdcount %s %s\n", br->name,
 		lydx_get_cattr(stp, "transmit-hold-count"));
