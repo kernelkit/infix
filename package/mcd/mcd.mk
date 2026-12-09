@@ -4,7 +4,7 @@
 #
 ################################################################################
 
-MCD_VERSION = 3.1
+MCD_VERSION = 3.2
 MCD_SITE    = https://github.com/kernelkit/mcd/releases/download/v$(MCD_VERSION)
 MCD_LICENSE = BSD-3-Clause
 MCD_LICENSE_FILES = LICENSE
