@@ -493,8 +493,9 @@ func tcTime(bridge string, count, since uint32) time.Time {
 
 func buildBridgeSTP(name string, bs *CISTBridgeStatus) map[string]any {
 	cist := map[string]any{
-		"bridge-id": bridgeIDMap(bs.BridgeID),
-		"root-id":   bridgeIDMap(bs.DesignatedRoot),
+		"bridge-id":      bridgeIDMap(bs.BridgeID),
+		"root-id":        bridgeIDMap(bs.DesignatedRoot),
+		"root-path-cost": bs.RootPathCost,
 	}
 
 	bid := bridgeIDMap(bs.BridgeID)
@@ -527,7 +528,11 @@ func buildBridgeSTP(name string, bs *CISTBridgeStatus) map[string]any {
 		"max-age":             int(bs.BridgeMaxAge),
 		"transmit-hold-count": int(bs.TxHoldCount),
 		"max-hops":            int(bs.MaxHops),
-		"cist":                cist,
+		"root-times": map[string]any{
+			"forward-delay": int(bs.RootForwardDelay),
+			"max-age":       int(bs.RootMaxAge),
+		},
+		"cist": cist,
 	}
 
 	return stp
@@ -540,8 +545,10 @@ func buildPortSTP(ps *CISTPortStatus) map[string]any {
 		"disputed":           ps.Disputed,
 		"external-path-cost": int(ps.ExternalPortPathCost),
 		"designated": map[string]any{
-			"bridge-id": bridgeIDMap(ps.DesignatedBridge),
-			"port-id":   portIDMap(ps.DesignatedPort),
+			"bridge-id":      bridgeIDMap(ps.DesignatedBridge),
+			"port-id":        portIDMap(ps.DesignatedPort),
+			"root-id":        bridgeIDMap(ps.DesignatedRoot),
+			"root-path-cost": ps.DesignatedExternalCost,
 		},
 	}
 

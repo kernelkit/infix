@@ -52,6 +52,10 @@ All notable changes to the project are documented in this file.
   ENTITY-SENSOR-MIB, read-only like the rest, see [SNMP][snmp], issue #496
 - A bridge port now shows its `port-number` in the operational datastore,
   the number that identifies it in spanning tree and in the BRIDGE-MIB
+- A bridge with spanning tree now shows its root path cost, and the
+  forward delay and max age set by the root bridge, in the operational
+  datastore.  Each port shows the root bridge and root path cost of its
+  designated bridge
 - WebUI: new DHCP Services page under Configuration.  For the DHCP
   server it has the subnets with their pool, options and static hosts.
   For the DHCP relay agent it has the interfaces to relay from, the

@@ -15,6 +15,9 @@ Then, assign explicit priorities to all bridges and ports, and verify
 that a spanning tree rooted at A is formed, with B, C, and D all
 directly connected to A.
 
+Finally, change the timers on A, and verify that B, C, and D report
+the timers, the root path cost and the designated root they get from A.
+
 ==== Topology
 
 image::topology.svg[Bridge STP Basic topology, align=center, scaledwidth=75%]
@@ -30,5 +33,9 @@ image::topology.svg[Bridge STP Basic topology, align=center, scaledwidth=75%]
 . Verify that A, B, C and D agrees on A being the root bridge
 . Verify that B, C and D all use their direct connection to on A
 . Verify that host:a can reach host:{b,c,d}
+. Set forward delay 10 and max age 18 on A
+. Verify that B, C and D use forward delay 10 and max age 18
+. Verify that the root path cost of B, C and D is the cost of their port to A
+. Verify that A is the designated root, at cost 0, on the port to A of B, C and D
 
 

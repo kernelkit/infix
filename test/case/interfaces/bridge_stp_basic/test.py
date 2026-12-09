@@ -12,8 +12,12 @@ Then, assign explicit priorities to all bridges and ports, and verify
 that a spanning tree rooted at A is formed, with B, C, and D all
 directly connected to A.
 
+Finally, change the timers on A, and verify that B, C, and D report
+the timers, the root path cost and the designated root they get from A.
+
 """
 import infamy
+from infamy.iface import get_bridge
 from infamy.util import parallel, until
 
 
@@ -119,23 +123,45 @@ def num_blocking(dut):
     return num
 
 
-def bridge_id(dut, id):
-    br0 = dut.get_data("/ietf-interfaces:interfaces/interface[name='br0']")\
-        ["interfaces"]["interface"]["br0"]
-
-    cist = br0.get("bridge", {}).get("stp", {}).get("cist", {})
-
-    if not (cid := cist.get(id)):
-        return None
-
+def fmt_id(cid):
     return f"{cid['priority']:1x}.{cid['system-id']:03x}.{cid['address']}"
 
 
-def port_role(dut, port):
-    iface = dut.get_data(f"/ietf-interfaces:interfaces/interface[name='{port}']")\
-        ["interfaces"]["interface"][port]
+def bridge_stp(dut):
+    return get_bridge(dut, "br0").get("stp", {})
 
-    return iface.get("bridge-port", {}).get("stp", {}).get("cist", {}).get("role")
+
+def bridge_id(dut, id):
+    if not (cid := bridge_stp(dut).get("cist", {}).get(id)):
+        return None
+
+    return fmt_id(cid)
+
+
+def port_cist(dut, port):
+    oper = dut.get_iface(port) or {}
+
+    return oper.get("bridge-port", {}).get("stp", {}).get("cist", {})
+
+
+def port_role(dut, port):
+    return port_cist(dut, port).get("role")
+
+
+def root_path_cost_ok(dut):
+    cost = bridge_stp(dut).get("cist", {}).get("root-path-cost")
+    port = port_cist(dut, dut["a"]).get("external-path-cost")
+    print(f"{dut.name}: root-path-cost {cost}, path cost towards A {port}")
+
+    return cost and cost == port
+
+
+def designated_root(dut):
+    des = port_cist(dut, dut["a"]).get("designated", {})
+    if not (cid := des.get("root-id")):
+        return None, None
+
+    return fmt_id(cid), des.get("root-path-cost")
 
 
 with infamy.Test() as test:
@@ -180,5 +206,32 @@ with infamy.Test() as test:
         parallel(lambda: ns["a"].must_reach("10.0.0.2"),
                  lambda: ns["a"].must_reach("10.0.0.3"),
                  lambda: ns["a"].must_reach("10.0.0.4"))
+
+    with test.step("Set forward delay 10 and max age 18 on A"):
+        a.put_config_dicts({
+            "ietf-interfaces": {
+                "interfaces": {
+                    "interface": [{
+                        "name": "br0",
+                        "bridge": {
+                            "stp": {
+                                "forward-delay": 10,
+                                "max-age": 18,
+                            },
+                        },
+                    }],
+                }
+            }
+        })
+
+    with test.step("Verify that B, C and D use forward delay 10 and max age 18"):
+        times = {"forward-delay": 10, "max-age": 18}
+        until(lambda: all(map(lambda n: bridge_stp(n).get("root-times") == times, (b, c, d))), 60)
+
+    with test.step("Verify that the root path cost of B, C and D is the cost of their port to A"):
+        until(lambda: all(map(root_path_cost_ok, (b, c, d))), 60)
+
+    with test.step("Verify that A is the designated root, at cost 0, on the port to A of B, C and D"):
+        until(lambda: all(map(lambda n: designated_root(n) == (a_id, 0), (b, c, d))), 60)
 
     test.succeed()
