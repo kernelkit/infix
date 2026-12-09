@@ -352,6 +352,21 @@ func (h *ConfigureKeystoreHandler) UpdateCert(w http.ResponseWriter, r *http.Req
 		return
 	}
 
+	var ks keystoreWrapper
+	if err := h.RC.Get(r.Context(), keystorePath, &ks); err == nil {
+		for _, k := range ks.Keystore.AsymmetricKeys.AsymmetricKey {
+			if k.Name != keyName {
+				continue
+			}
+			for _, c := range k.Certificates.Certificate {
+				if c.Name == certName && c.CertData == certB64 {
+					renderSaved(w, "No changes")
+					return
+				}
+			}
+		}
+	}
+
 	body := map[string]any{
 		"ietf-keystore:certificate": []map[string]any{{
 			"name":      certName,

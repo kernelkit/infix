@@ -103,3 +103,33 @@ func TestUnchangedKeySaveWritesNothing(t *testing.T) {
 		t.Errorf("unchanged save: %d %q", w.Code, got)
 	}
 }
+
+func TestUnchangedCertificateSaveWritesNothing(t *testing.T) {
+	der64 := base64.StdEncoding.EncodeToString([]byte("not really a certificate"))
+	rc := testutil.NewMockFetcher()
+	rc.SetResponse(keystorePath, map[string]any{"ietf-keystore:keystore": map[string]any{
+		"asymmetric-keys": map[string]any{"asymmetric-key": []map[string]any{{
+			"name": "gencert",
+			"certificates": map[string]any{"certificate": []map[string]any{{
+				"name": "self-signed", "cert-data": der64,
+			}}},
+		}}},
+	}})
+	h := &ConfigureKeystoreHandler{RC: rc}
+
+	for _, tc := range []struct{ pem, want string }{
+		{derBase64ToPEM(der64, "CERTIFICATE"), "No changes"},
+		{"-----BEGIN CERTIFICATE-----\nMAA=\n-----END CERTIFICATE-----\n", "Certificate updated"},
+	} {
+		form := url.Values{"cert_data": {tc.pem}}
+		req := httptest.NewRequest("POST", "/configure/keystore/asymmetric/gencert/certs/self-signed", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.SetPathValue("name", "gencert")
+		req.SetPathValue("certname", "self-signed")
+		w := httptest.NewRecorder()
+		h.UpdateCert(w, req)
+		if got := w.Header().Get("HX-Trigger"); !strings.Contains(got, tc.want) {
+			t.Errorf("want %q: %d %q", tc.want, w.Code, got)
+		}
+	}
+}
