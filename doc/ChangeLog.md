@@ -70,6 +70,8 @@ All notable changes to the project are documented in this file.
   version is shown as pending until the reboot
 - WebUI: saving in Edit all only writes the settings that were changed,
   and adding the first entry of a list no longer fails
+- WebUI: a DHCP client ID, DUID or route preference could not be
+  cleared, and ARP check and information-only could not be turned off
 - A bridge with, e.g., LLDP in `ieee-group-forward` did not forward it
   between switch ports on LAN969x
 
