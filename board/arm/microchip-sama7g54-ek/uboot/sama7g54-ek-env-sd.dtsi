@@ -12,7 +12,6 @@
 			ixbootdelay = "0.5";
 			bootdelay = "-2";
 			bootmenu_delay = "10";
-			ixbtn-devmode = "setenv dev_mode yes; echo Enabled";
 			ixbtn-factory = "echo \"No button, use bootmenu\"";
 		};
 	};
