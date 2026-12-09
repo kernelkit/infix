@@ -2525,7 +2525,7 @@ func (h *ConfigureInterfacesHandler) SaveIPv4Settings(w http.ResponseWriter, r *
 func (h *ConfigureInterfacesHandler) SaveIPv6Settings(w http.ResponseWriter, r *http.Request) {
 	h.saveIPSettings(w, r, "ietf-ip:ipv6", "IPv6", "iface-ipv6-block", map[string]string{
 		"dhcp":  "infix-dhcpv6-client:dhcp",
-		"slaac": "autoconf",
+		"slaac": "ietf-ip:autoconf",
 	})
 }
 
