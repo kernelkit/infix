@@ -310,6 +310,12 @@ func (h *ConfigureInterfacesHandler) shapeClasses(r *http.Request, slope map[int
 		eg = ifs[0].QoS.Egress
 	}
 	shaped := qosShapedClasses(eg)
+	bandwidth := map[int]bool{}
+	if eg != nil {
+		for _, c := range eg.Classes {
+			bandwidth[c.ID] = c.Bandwidth != 0
+		}
+	}
 
 	var add []map[string]any
 	for id := range slope {
@@ -321,7 +327,11 @@ func (h *ConfigureInterfacesHandler) shapeClasses(r *http.Request, slope map[int
 		if slope[id] {
 			continue
 		}
-		path := qosPath + "/egress/traffic-class=" + strconv.Itoa(id) + "/algorithm"
+		// A class left with nothing but its id goes too
+		path := qosPath + "/egress/traffic-class=" + strconv.Itoa(id)
+		if bandwidth[id] {
+			path += "/algorithm"
+		}
 		if err := h.RC.Delete(ctx, path); err != nil && !restconf.IsNotFound(err) {
 			return err
 		}
