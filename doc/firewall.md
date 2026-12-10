@@ -241,17 +241,33 @@ individual end devices access at runtime.
 > to HOST services is still controlled by the zone's `action` and `service`
 > settings.  A common pattern is to keep the interface or default zone
 > restrictive (`reject`/`drop`) and attach the address set to a separate
-> trusted zone with `action accept`, as shown below.
+> zone with `action accept`, as shown below.
 
 <pre class="cli"><code>admin@example:/> <b>configure</b>
-admin@example:/config/> <b>edit firewall address-set allowed</b>
-admin@example:/config/firewall/…/allowed/> <b>set description "End devices granted access"</b>
-admin@example:/config/firewall/…/allowed/> <b>set entry 192.168.1.40</b>
-admin@example:/config/firewall/…/allowed/> <b>end</b>
-admin@example:/config/firewall/> <b>edit zone trusted</b>
-admin@example:/config/firewall/…/trusted/> <b>set action accept</b>
-admin@example:/config/firewall/…/trusted/> <b>set address-set allowed</b>
-admin@example:/config/firewall/…/trusted/> <b>leave</b>
+admin@example:/config/> <b>edit firewall address-set trusted</b>
+admin@example:/config/firewall/…/trusted/> <b>set description "End devices granted access"</b>
+admin@example:/config/firewall/…/trusted/> <b>set entry 192.168.1.40</b>
+admin@example:/config/firewall/…/trusted/> <b>end</b>
+admin@example:/config/firewall/> <b>edit zone mgmt</b>
+admin@example:/config/firewall/…/mgmt/> <b>set action accept</b>
+admin@example:/config/firewall/…/mgmt/> <b>set address-set trusted</b>
+admin@example:/config/firewall/…/mgmt/> <b>leave</b>
+</code></pre>
+
+A block list is the same thing with the opposite action: an address set
+in a zone with `action drop` and no policies.  Traffic from a member of
+the set is dropped, to the device and through it, whichever interface it
+arrives on, also one in a zone with `action accept`.
+
+<pre class="cli"><code>admin@example:/> <b>configure</b>
+admin@example:/config/> <b>edit firewall address-set blocklist</b>
+admin@example:/config/firewall/…/blocklist/> <b>set description "Addresses denied all access"</b>
+admin@example:/config/firewall/…/blocklist/> <b>set entry 198.51.100.0/24</b>
+admin@example:/config/firewall/…/blocklist/> <b>end</b>
+admin@example:/config/firewall/> <b>edit zone blocked</b>
+admin@example:/config/firewall/…/blocked/> <b>set action drop</b>
+admin@example:/config/firewall/…/blocked/> <b>set address-set blocklist</b>
+admin@example:/config/firewall/…/blocked/> <b>leave</b>
 </code></pre>
 
 ### Static and Dynamic Entries
@@ -267,16 +283,16 @@ Entries come in two kinds:
 
 From admin-exec context in the CLI:
 
-<pre class="cli"><code>admin@example:/> <b>firewall address-set allowed add 192.168.1.42</b>
-admin@example:/> <b>show firewall address-set allowed</b>
-name                : allowed
+<pre class="cli"><code>admin@example:/> <b>firewall address-set trusted add 192.168.1.42</b>
+admin@example:/> <b>show firewall address-set trusted</b>
+name                : trusted
 family              : ipv4
 timeout             : none
 
 ENTRY            TYPE     EXPIRES
 192.168.1.40     static
 192.168.1.42     dynamic
-admin@example:/> <b>firewall address-set allowed remove 192.168.1.42</b>
+admin@example:/> <b>firewall address-set trusted remove 192.168.1.42</b>
 </code></pre>
 
 The same actions are available over NETCONF and RESTCONF, e.g., allowing a
@@ -285,7 +301,7 @@ device from a network management system:
 ```json
 ~$ curl -kX POST -u admin:admin -H "Content-Type: application/yang-data+json" \
         -d '{"infix-firewall:input": {"entry": "192.168.1.42"}}'              \
-        https://example.local/restconf/data/infix-firewall:firewall/address-set=allowed/add
+        https://example.local/restconf/data/infix-firewall:firewall/address-set=trusted/add
 ```
 
 Static entries can only be removed by changing the configuration, the
@@ -299,9 +315,15 @@ limited lifetime.  Such sets are dynamic-only: static entries cannot be
 configured, and entries cannot be removed manually, they expire on their
 own.  This suits time-limited access grants and automated ban lists.
 
+Here a second set joins `blocklist` in the `blocked` zone from above.  An
+address added to it is shut out for an hour:
+
 <pre class="cli"><code>admin@example:/config/firewall/> <b>edit address-set banned</b>
 admin@example:/config/firewall/…/banned/> <b>set timeout 3600</b>
-admin@example:/config/firewall/…/banned/> <b>leave</b>
+admin@example:/config/firewall/…/banned/> <b>end</b>
+admin@example:/config/firewall/> <b>edit zone blocked</b>
+admin@example:/config/firewall/…/blocked/> <b>set address-set banned</b>
+admin@example:/config/firewall/…/blocked/> <b>leave</b>
 admin@example:/> <b>firewall address-set banned add 203.0.113.99</b>
 </code></pre>
 
