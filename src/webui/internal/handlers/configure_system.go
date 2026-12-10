@@ -102,6 +102,7 @@ type cfgDNSPageData struct {
 	Error string
 	DNS   cfgDNSJSON
 	Desc  map[string]string // leaf name → YANG description (field-info ⓘ)
+	Port  bool              // the device has the port leaf, a YANG feature
 }
 
 // ─── Handler ─────────────────────────────────────────────────────────────────
@@ -269,6 +270,7 @@ func (h *ConfigureSystemHandler) OverviewDNS(w http.ResponseWriter, r *http.Requ
 			"address": schema.DescriptionOf(mgr, dr+"/server/udp-and-tcp/address"),
 			"port":    schema.DescriptionOf(mgr, dr+"/server/udp-and-tcp/port"),
 		}
+		data.Port = mgr.Has(dr + "/server/udp-and-tcp/port")
 	}
 	s, errMsg := h.loadSystem(r)
 	data.Error = errMsg
@@ -442,10 +444,12 @@ func (h *ConfigureSystemHandler) DeleteNTPServer(w http.ResponseWriter, r *http.
 	// The last server takes the ntp container with it, an enabled client
 	// without servers is not what the user asked for.
 	var wrap struct {
-		NTP cfgNTPJSON `json:"ietf-system:ntp"`
+		System struct {
+			NTP cfgNTPJSON `json:"ntp"`
+		} `json:"ietf-system:system"`
 	}
 	err := h.RC.Get(r.Context(), ntpCandPath, &wrap)
-	if err == nil && len(wrap.NTP.Servers) == 0 {
+	if err == nil && len(wrap.System.NTP.Servers) == 0 {
 		err = h.RC.Delete(r.Context(), ntpCandPath)
 	}
 	if err != nil && !restconf.IsNotFound(err) && !restconf.IsDataMissing(err) {

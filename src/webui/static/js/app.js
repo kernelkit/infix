@@ -1332,7 +1332,8 @@ document.addEventListener('htmx:pushedIntoHistory', function() {
 function setBlockEnabled(el, on) {
   el.hidden = !on;
   el.querySelectorAll('input,select,textarea,button').forEach(function (ctrl) {
-    if (on && ctrl.closest('[hidden]')) return;
+    // from the parent: a select shown as a picker is hidden itself
+    if (on && ctrl.parentElement.closest('[hidden]')) return;
     ctrl.disabled = !on;
   });
 }
@@ -1554,6 +1555,9 @@ function setBlockEnabled(el, on) {
     setBlockEnabled(form, false);
     form.querySelectorAll('input, textarea').forEach(function (i) { i.value = ''; });
     resetMaskedInputs(form);
+    // the picker now holds the new key: stage the form that uses it
+    var host = form.closest('form[data-autosave]');
+    if (host) setTimeout(function () { host.dispatchEvent(new Event('change', { bubbles: true })); }, 100);
   });
 
   // Wizard "Edit" / "+ Add" buttons that share an inline create form.
@@ -2893,7 +2897,9 @@ function renderCfgLog() {
     }
     var form = e.target && e.target.closest('form');
     if (form) {
-      var inside = form.querySelector('.cfg-save-status');
+      // the first one that shows: a form may hold one in a part it hides
+      var all = form.querySelectorAll('.cfg-save-status');
+      var inside = Array.prototype.find.call(all, function (el) { return el.offsetParent !== null; }) || all[0];
       if (inside) return inside;
       if (form.id) {
         var bound = document.querySelector('.cfg-save-status[data-cfg-status-for="' + form.id + '"]');

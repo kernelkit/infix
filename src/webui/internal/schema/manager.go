@@ -265,6 +265,13 @@ func normalizeLeafrefPath(p string) string {
 	return "/" + strings.Join(segs, "/")
 }
 
+// Has reports whether the device has the node at path: it is in the
+// schema and the features it depends on are enabled.
+func (m *Manager) Has(path string) bool {
+	e, err := m.entryAt(path)
+	return err == nil && m.enabled(e)
+}
+
 // Default returns the YANG default value for the leaf at path, if any.
 func (m *Manager) Default(path string) (string, bool) {
 	e, err := m.entryAt(path)

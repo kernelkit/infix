@@ -479,7 +479,7 @@ func (h *ConfigureDHCPServerHandler) SaveSettings(w http.ResponseWriter, r *http
 	p.Merge(dhcpSrvPath, map[string]any{"infix-dhcp-server:dhcp-server": map[string]any{
 		"enabled": r.FormValue("enabled") == "on",
 	}})
-	h.patch(w, r, p, "settings", "DHCP server settings saved")
+	h.patch(w, r, p, "settings", "DHCP server settings staged")
 }
 
 // AddSubnet adds a subnet, with a pool or for static hosts only.
@@ -557,7 +557,7 @@ func (h *ConfigureDHCPServerHandler) SaveSubnet(w http.ResponseWriter, r *http.R
 		p.Remove(path)
 	}
 	p.Merge(base, map[string]any{"infix-dhcp-server:subnet": []map[string]any{entry}})
-	h.patch(w, r, p, "save "+name, "Subnet "+name+" saved")
+	h.patch(w, r, p, "save "+name, "Subnet "+name+" staged")
 }
 
 // DeleteSubnet removes a subnet and its static hosts.
@@ -633,6 +633,8 @@ func (h *ConfigureDHCPServerHandler) DeleteOption(w http.ResponseWriter, r *http
 	p.Remove(dhcpScopePath(r) + "/option=" + restconf.EscapeKey(id))
 	h.patch(w, r, p, "delete option "+id, "Option "+id+" deleted")
 }
+
+const dhcpHostMACPath = "/infix-dhcp-server:dhcp-server/subnet/host/match/mac-address"
 
 // dhcpMatchFromForm reads what a static host is matched on.
 func dhcpMatchFromForm(r *http.Request) (map[string]any, error) {
@@ -711,6 +713,11 @@ func (h *ConfigureDHCPServerHandler) saveHost(w http.ResponseWriter, r *http.Req
 		renderSaveError(w, err)
 		return
 	}
+	// refused late, the device keeps the host without its match
+	if mac, ok := match["mac-address"].(string); ok && !leafPatternOK(h.Schema.Manager(), dhcpHostMACPath, mac) {
+		renderSaveError(w, fmt.Errorf("match-value: %q is not a MAC address", mac))
+		return
+	}
 	host := map[string]any{"address": addr, "match": match, "preempt": r.FormValue("preempt") == "on"}
 	base := dhcpSubnetPath(name) + "/host=" + restconf.EscapeKey(addr)
 	p := restconf.NewYangPatch(candidatePath)
@@ -744,7 +751,7 @@ func (h *ConfigureDHCPServerHandler) SaveHost(w http.ResponseWriter, r *http.Req
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
-	h.saveHost(w, r, r.URL.Query().Get("host"), "saved")
+	h.saveHost(w, r, r.URL.Query().Get("host"), "staged")
 }
 
 // DeleteHost removes a static host.

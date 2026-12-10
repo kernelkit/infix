@@ -668,6 +668,12 @@ func (h *ConfigureInterfacesHandler) CreateInterface(w http.ResponseWriter, r *h
 		return
 	}
 
+	var exists json.RawMessage
+	if err := h.RC.Get(r.Context(), ifacePath(name), &exists); err == nil && len(exists) > 0 {
+		renderSaveError(w, fmt.Errorf("name: an interface named %s already exists", name))
+		return
+	}
+
 	switch typeSlug(ifType) {
 	case "bridge":
 		bridge := map[string]any{}
@@ -1176,8 +1182,9 @@ func (h *ConfigureInterfacesHandler) WizardCreateRadio(w http.ResponseWriter, r 
 		"infix-hardware:wifi-radio": radio,
 	}
 	body := map[string]any{"ietf-hardware:component": []map[string]any{comp}}
-	path := candidatePath + "/ietf-hardware:hardware/component=" + restconf.EscapeKey(name)
-	if err := h.RC.Put(r.Context(), path, body); err != nil {
+	p := restconf.NewYangPatch(candidatePath).Merge(hwComponentTarget(name), body)
+	removeUnset(p, hwComponentTarget(name)+"/infix-hardware:wifi-radio", radio, "band")
+	if err := h.RC.YangPatch(r.Context(), p); err != nil {
 		log.Printf("wizard create radio %q: %v", name, err)
 		renderSaveError(w, err)
 		return
@@ -1809,7 +1816,10 @@ func (h *ConfigureInterfacesHandler) SaveBridgeSTP(w http.ResponseWriter, r *htt
 				stp[pair.yang] = v
 			}
 		}
+		pruneDefaults(h.manager(), ifSchemaPath+"/infix-interfaces:bridge/stp", stp)
 		p.Merge(target, map[string]any{"infix-interfaces:bridge": map[string]any{"stp": stp}})
+		removeUnset(p, target+"/stp", stp, "force-protocol", "hello-time", "forward-delay",
+			"max-age", "transmit-hold-count", "max-hops")
 		msg = "STP staged"
 	} else {
 		p.Remove(target + "/stp")
@@ -1923,6 +1933,7 @@ func (h *ConfigureInterfacesHandler) SaveWifi(w http.ResponseWriter, r *http.Req
 				renderSaveError(w, fmt.Errorf("802.11r requires WPA2/WPA3 security, not an open network"))
 				return
 			}
+			pruneDefaults(h.manager(), ifSchemaPath+"/infix-interfaces:wifi/access-point/roaming", roaming)
 			if len(roaming) > 0 {
 				leaf["roaming"] = roaming
 			}

@@ -4,6 +4,7 @@ package handlers
 
 import (
 	"fmt"
+	"regexp"
 
 	"infix/webui/internal/restconf"
 	"infix/webui/internal/schema"
@@ -31,13 +32,13 @@ func formLeafDefault(mgr *schema.Manager, path, raw string) bool {
 
 // pruneDefaults drops from body, the JSON of the container at the schema
 // path, every leaf that formLeafDefault tells is at its default, and
-// every container that is left empty.
+// every container that is left empty, unless its presence is a setting.
 func pruneDefaults(mgr *schema.Manager, path string, body map[string]any) {
 	for name, v := range body {
 		child := path + "/" + name
 		if sub, ok := v.(map[string]any); ok {
 			pruneDefaults(mgr, child, sub)
-			if len(sub) == 0 {
+			if node := leafAt(mgr, child); len(sub) == 0 && (node == nil || node.Presence == "") {
 				delete(body, name)
 			}
 		} else if formLeafDefault(mgr, child, fmt.Sprint(v)) {
@@ -55,6 +56,17 @@ func removeUnset(p *restconf.YangPatch, target string, body map[string]any, leav
 			p.Remove(target + "/" + leaf)
 		}
 	}
+}
+
+// leafPatternOK reports whether value fits the pattern of the leaf at the
+// schema path.  A leaf without one, or not in the schema, takes anything.
+func leafPatternOK(mgr *schema.Manager, path, value string) bool {
+	node := leafAt(mgr, path)
+	if node == nil || node.Type == nil || node.Type.Pattern == "" {
+		return true
+	}
+	re, err := regexp.Compile("^(?:" + node.Type.Pattern + ")$")
+	return err != nil || re.MatchString(value)
 }
 
 func leafAt(mgr *schema.Manager, path string) *schema.Node {

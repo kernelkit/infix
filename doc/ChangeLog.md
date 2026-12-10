@@ -152,6 +152,20 @@ All notable changes to the project are documented in this file.
 - WebUI: View all showed a setting the device does not report as `false`
 - WebUI: a ping count out of range, and a bad pattern in the log filter,
   were taken without a word
+- WebUI: deleting one NTP server removed all of them
+- WebUI: a firewall policy could not be added, its zone fields stayed
+  disabled
+- WebUI: adding an interface with the name of an existing one changed
+  the type of that interface.  The name is now refused
+- WebUI: an error from the Add Interface dialog, or from the WiFi
+  settings of an interface, was not shown
+- WebUI: a new WiFi secret created from the interface page was not put
+  to use on the interface
+- WebUI: enabling spanning tree on a bridge, a port's own QoS settings
+  and 802.11r stored default values that nobody had set
+- WebUI: the names of users, QoS profiles and files on the Advanced page
+  were not checked before they were sent
+- WebUI: the DNS client page offered a port setting the device lacks
 - A bridge with, e.g., LLDP in `ieee-group-forward` did not forward it
   between switch ports on LAN969x
 

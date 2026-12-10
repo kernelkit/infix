@@ -451,7 +451,7 @@ func (h *ConfigureDHCPRelayHandler) SaveSettings(w http.ResponseWriter, r *http.
 		renderSaveError(w, err)
 		return
 	}
-	renderSavedRedirect(w, "DHCP relay settings saved", dhcpPage)
+	renderSavedRedirect(w, "DHCP relay settings staged", dhcpPage)
 }
 
 // AddInterface starts relaying from an interface, with the defaults.
@@ -590,7 +590,7 @@ func (h *ConfigureDHCPRelayHandler) SaveInterface(w http.ResponseWriter, r *http
 		renderSaveError(w, err)
 		return
 	}
-	renderSavedRedirect(w, "DHCP relay on "+name+" saved", dhcpPage)
+	renderSavedRedirect(w, "DHCP relay on "+name+" staged", dhcpPage)
 }
 
 // DeleteInterface stops relaying from an interface.

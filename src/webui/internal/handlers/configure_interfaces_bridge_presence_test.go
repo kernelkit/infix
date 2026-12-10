@@ -31,8 +31,14 @@ func TestSaveBridgeSTPMergesFromBridge(t *testing.T) {
 		"stp-enabled":    {"on"},
 		"stp-hello-time": {"3"},
 	})
-	if len(rc.Patches) != 1 || len(rc.Patches[0].Edits) != 1 {
+	// the merge, then a remove for each of the five settings left out
+	if len(rc.Patches) != 1 || len(rc.Patches[0].Edits) != 6 {
 		t.Fatalf("patches: %+v", rc.Patches)
+	}
+	for _, e := range rc.Patches[0].Edits[1:] {
+		if e.Op != "remove" || !strings.Contains(e.Target, "/infix-interfaces:bridge/stp/") {
+			t.Errorf("edit: %s %s", e.Op, e.Target)
+		}
 	}
 	e := rc.Patches[0].Edits[0]
 	if e.Op != "merge" || !strings.HasSuffix(e.Target, "/interface=br0/infix-interfaces:bridge") {
