@@ -26,14 +26,16 @@ The test verifies that:
 2. the client associates to the "campus" SSID
 3. traffic reaches the client across the mesh backhaul: the host behind
    gw1 pings the client, which is attached to one of the gw APs
-4. the client roams: it is connected to one of the three gw APs, and when
+4. a node lists the paths it uses through the mesh: after the host
+   behind gw1 has pinged gw2 and gw3, gw1 has an active path to each
+5. the client roams: it is connected to one of the three gw APs, and when
    that AP is taken down it moves to another gw with the same SSID and
    mobility domain, its BSSID changes, and traffic recovers
-5. the mesh survives a change of its settings: with a new mesh id on all
+6. the mesh survives a change of its settings: with a new mesh id on all
    three nodes they form the mesh again
 
 In simulation every radio hears every other at the same strength, so
-nothing makes the client drift between APs.  Step 4 forces the move
+nothing makes the client drift between APs.  Step 5 forces the move
 instead, which checks that a second AP accepts the client and that the
 backhaul re-converges.
 
@@ -51,6 +53,8 @@ image::topology.svg[WiFi Mesh backhaul with roaming Access Points topology, alig
 . Verify the client associates to the 'campus' SSID
 . Verify the client is connected to one of the campus APs
 . Verify the client is reachable across the mesh
+. Verify gw2 and gw3 answer ping from the host across the mesh
+. Verify gw1 lists an active mesh path to gw2 and to gw3
 . Take down the client's current AP to force a roam
 . Verify the client roams to another node's AP
 . Verify connectivity is restored after roaming

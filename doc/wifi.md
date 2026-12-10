@@ -915,6 +915,31 @@ admin@example:/config/interface/wifi-mesh/> <b>leave</b>
   interface can be added to a bridge as a mesh portal
 - `security secret`: Keystore reference for the WPA3-SAE passphrase
 
+### Mesh paths
+
+A mesh point finds a path to another node when it has traffic for it,
+and forgets the path when it has been idle.  `show interface` on the
+mesh interface lists the paths in use, after the connected peers:
+
+<pre class="cli"><code>admin@example:/> <b>show interface wifi-mesh</b>
+...
+MESH PATHS:
+<span class="header">DESTINATION        NEXT HOP           HOPS  METRIC  ACTIVE  EXPIRES</span>
+02:00:00:00:02:00  02:00:00:00:02:00     1     171  yes        4.9s
+02:00:00:00:03:00  02:00:00:00:02:00     2     342  yes        3.1s
+</code></pre>
+
+`NEXT HOP` is the peer that traffic for the node is sent to.  For a node
+that is a peer, it is the node itself.  A lower `METRIC` is a better
+path.  `EXPIRES` is the time left until the path is looked up again.
+
+The list has no entry for a node the device has not sent traffic to
+lately.  Ping the node and it shows up.
+
+Over NETCONF and [RESTCONF](scripting-restconf.md) the paths are read
+with the `get-mesh-paths` action on the `mesh-point` container of the
+interface, they are not in the operational datastore.
+
 ### Mesh portal (bridge integration)
 
 To connect the wireless mesh to a wired LAN, add the mesh interface to

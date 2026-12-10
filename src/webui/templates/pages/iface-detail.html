@@ -153,6 +153,38 @@
 </section>
 {{end}}
 
+{{if .WiFiMeshPaths}}
+<section class="info-card">
+  <div class="card-header">Mesh Paths</div>
+  <div class="data-table-wrap">
+    <table class="data-table">
+    <thead>
+      <tr>
+        <th>Destination</th>
+        <th>Next Hop</th>
+        <th>Hops</th>
+        <th>Metric</th>
+        <th>Active</th>
+        <th>Expires</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .WiFiMeshPaths}}
+      <tr>
+        <td>{{.Destination}}</td>
+        <td>{{.NextHop}}</td>
+        <td class="num">{{.Hops}}</td>
+        <td class="num">{{.Metric}}</td>
+        <td>{{if .Active}}yes{{else}}no{{end}}</td>
+        <td class="num">{{.Expires}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  </div>
+</section>
+{{end}}
+
 {{if .WGPeers}}
 <section class="info-card">
   <div class="card-header">WireGuard Peers</div>

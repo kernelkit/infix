@@ -181,12 +181,13 @@ def find_container(data, name: str):
     return None
 
 
-def run_action(ifname: str, path: str, what: str):
+def run_action(ifname: str, path: str, what: str, quiet: bool = False):
     """Run an action below an interface, its output as JSON, None when it fails"""
     xpath = f"/ietf-interfaces:interfaces/interface[name='{ifname}']{path}"
     result = subprocess.run(["rpc", "-j", xpath], capture_output=True, text=True)
     if result.returncode != 0:
-        print(result.stderr.strip() or f"reading the {what} failed")
+        if not quiet:
+            print(result.stderr.strip() or f"reading the {what} failed")
         return None
     try:
         return json.loads(result.stdout)
@@ -205,6 +206,13 @@ def qos_statistics(ifname: str) -> list:
     """Run the get-statistics action on a port's qos, [] when it keeps no counters"""
     out = run_action(ifname, "/infix-interfaces:qos/get-statistics", "QoS statistics")
     return find_lists(out, "traffic-class", "id") if out is not None else []
+
+
+def mesh_paths(ifname: str) -> list:
+    """Run the get-mesh-paths action on a mesh point, [] when it has no paths or is down"""
+    out = run_action(ifname, "/infix-interfaces:wifi/mesh-point/get-mesh-paths", "mesh paths",
+                     quiet=True)
+    return find_lists(out, "path", "destination") if out is not None else []
 
 
 def find_lists(data, name: str, key: str) -> list:
@@ -458,6 +466,9 @@ def interface(args: List[str]) -> None:
                 if "infix-interfaces:qos" in entry:
                     if classes := qos_statistics(iface):
                         entry["infix-interfaces:qos"]["statistics"] = {"traffic-class": classes}
+                if mesh := entry.get("infix-interfaces:wifi", {}).get("mesh-point"):
+                    if paths := mesh_paths(iface):
+                        mesh["paths"] = {"path": paths}
                 if entry.get("type") != "infix-if-type:ethernet":
                     continue
                 if frame := ethernet_statistics(iface):

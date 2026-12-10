@@ -770,6 +770,7 @@ type ifaceDetailData struct {
 	TSN              *ifaceTSNStatus // what the port's shapers run, nil for none
 	WGPeers          []wgPeerEntry
 	WiFiStations     []wifiStaEntry
+	WiFiMeshPaths    []meshPathEntry
 	Desc             map[string]string
 }
 
@@ -989,6 +990,60 @@ func formatOptCount(n *yangInt64) string {
 		return "—"
 	}
 	return formatCount(int64(*n))
+}
+
+// meshPathJSON is one path in the output of the get-mesh-paths action.
+type meshPathJSON struct {
+	Destination string  `json:"destination"`
+	NextHop     string  `json:"next-hop"`
+	HopCount    *int    `json:"hop-count"`
+	Metric      *uint32 `json:"metric"`
+	Active      bool    `json:"active"`
+	Expires     *uint32 `json:"expires"`
+}
+
+type meshPathEntry struct {
+	Destination string
+	NextHop     string
+	Hops        string
+	Metric      string
+	Active      bool
+	Expires     string
+}
+
+// meshPaths runs the get-mesh-paths action on a mesh point.  A mesh
+// point that is down, or an action that fails, gives no card rather
+// than a page error.
+func (h *InterfacesHandler) meshPaths(r *http.Request, name string) []meshPathEntry {
+	var reply struct {
+		Output struct {
+			Path []meshPathJSON `json:"path"`
+		} `json:"infix-interfaces:output"`
+	}
+
+	path := "/data/ietf-interfaces:interfaces/interface=" + restconf.EscapeKey(name) +
+		"/infix-interfaces:wifi/mesh-point/get-mesh-paths"
+	if err := h.RC.CallRPC(r.Context(), path, nil, &reply); err != nil {
+		log.Printf("interface %s: get-mesh-paths: %v", name, err)
+		return nil
+	}
+
+	paths := make([]meshPathEntry, 0, len(reply.Output.Path))
+	for _, p := range reply.Output.Path {
+		e := meshPathEntry{Destination: p.Destination, NextHop: p.NextHop, Active: p.Active}
+		if p.HopCount != nil {
+			e.Hops = fmt.Sprintf("%d", *p.HopCount)
+		}
+		if p.Metric != nil {
+			e.Metric = fmt.Sprintf("%d", *p.Metric)
+		}
+		if p.Expires != nil {
+			e.Expires = fmt.Sprintf("%.1f s", float64(*p.Expires)/1000)
+		}
+		paths = append(paths, e)
+	}
+	sort.Slice(paths, func(i, j int) bool { return paths[i].Destination < paths[j].Destination })
+	return paths
 }
 
 // ethFrameStats runs the get-statistics action on an Ethernet port.
@@ -1231,6 +1286,9 @@ func (h *InterfacesHandler) Detail(w http.ResponseWriter, r *http.Request) {
 	data.Desc = h.fieldDescriptions()
 	if iface.Type == "infix-if-type:ethernet" {
 		data.EthFrameStats = h.ethFrameStats(r, name)
+	}
+	if iface.WiFi != nil && iface.WiFi.MeshPoint != nil {
+		data.WiFiMeshPaths = h.meshPaths(r, name)
 	}
 	if iface.Wwan != nil {
 		h.cellularDetail(r, iface.Wwan, &data)

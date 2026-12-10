@@ -22,6 +22,10 @@ All notable changes to the project are documented in this file.
   from the new `infix-system:request-upload` RPC, see [Upgrading][upgrade-upload]
 - New `get-statistics` action on the `qos` container of a port, reads the
   frames each traffic class has sent.  `show interface NAME` lists them
+- New `get-mesh-paths` action on the `mesh-point` container of a Wi-Fi
+  interface, lists the mesh nodes the device has a path to and the peer
+  each is reached through.  `show interface NAME` and the interface
+  page in the WebUI list them, see [Mesh Paths][mesh-paths]
 - DHCP changes:
   - New DHCP relay agent, with support for option 82, the relay agent
     information option.  It relays per bridge port, to a server in the
@@ -94,6 +98,7 @@ All notable changes to the project are documented in this file.
 
 [upgrade-upload]: https://www.kernelkit.org/infix/latest/upgrade/#uploading-a-bundle
 [dhcp-relay]: https://www.kernelkit.org/infix/latest/dhcp-relay/
+[mesh-paths]: https://www.kernelkit.org/infix/latest/wifi/#mesh-paths
 [dhcp-port]: https://www.kernelkit.org/infix/latest/dhcp/#address-per-port
 [bpi-r3-buttons]: https://github.com/kernelkit/infix/tree/main/board/aarch64/bananapi-bpi-r3#buttons
 

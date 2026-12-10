@@ -259,6 +259,24 @@ def mesh_peer_macs(target, ifname="wifi0"):
     return {peer.get("mac-address", "").lower() for peer in mesh_peers(target, ifname)}
 
 
+def mesh_paths(target, ifname="wifi0"):
+    """Paths the get-mesh-paths action lists for ifname, by destination.
+
+    The numbers are integers and active a boolean on both transports.
+    """
+    xpath = f"/ietf-interfaces:interfaces/interface[name='{ifname}']" \
+            "/infix-interfaces:wifi/mesh-point/get-mesh-paths"
+    paths = target.call_action_output(xpath).get("path", [])
+    if isinstance(paths, dict):
+        paths = [paths]
+    for path in paths:
+        for key in ("hop-count", "metric", "expires", "path-changes"):
+            if key in path:
+                path[key] = int(path[key])
+        path["active"] = str(path.get("active")).lower() == "true"
+    return {path["destination"].lower(): path for path in paths}
+
+
 def _stations_json(ifnames):
     """Shell command printing what yangerd reports for each interface"""
     names = ",".join(repr(n) for n in ifnames)

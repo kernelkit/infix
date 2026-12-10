@@ -24,14 +24,16 @@ The test verifies that:
 2. the client associates to the "campus" SSID
 3. traffic reaches the client across the mesh backhaul: the host behind
    gw1 pings the client, which is attached to one of the gw APs
-4. the client roams: it is connected to one of the three gw APs, and when
+4. a node lists the paths it uses through the mesh: after the host
+   behind gw1 has pinged gw2 and gw3, gw1 has an active path to each
+5. the client roams: it is connected to one of the three gw APs, and when
    that AP is taken down it moves to another gw with the same SSID and
    mobility domain, its BSSID changes, and traffic recovers
-5. the mesh survives a change of its settings: with a new mesh id on all
+6. the mesh survives a change of its settings: with a new mesh id on all
    three nodes they form the mesh again
 
 In simulation every radio hears every other at the same strength, so
-nothing makes the client drift between APs.  Step 4 forces the move
+nothing makes the client drift between APs.  Step 5 forces the move
 instead, which checks that a second AP accepts the client and that the
 backhaul re-converges.
 """
@@ -47,13 +49,15 @@ WIFI_PSK = "infixinfix"
 CLIENT_IP = "10.0.0.9"
 HOST_IP = "10.0.0.1"
 GWS = ["gw1", "gw2", "gw3"]
+GW_IPS = {"gw1": "10.0.0.11", "gw2": "10.0.0.12", "gw3": "10.0.0.13"}
 
 SECRETS = {"mesh-secret": MESH_PSK, "wifi-secret": WIFI_PSK}
 
 
-def gw_config(mesh, ap, uplink=None):
+def gw_config(mesh, ap, ip, uplink=None):
     interfaces = [
-        {"name": "br0", "type": "infix-if-type:bridge", "enabled": True},
+        {"name": "br0", "type": "infix-if-type:bridge", "enabled": True,
+         "ietf-ip:ipv4": {"address": [{"ip": ip, "prefix-length": 24}]}},
         wifi.iface("wifi0", {
             "radio": mesh,
             "mesh-point": {
@@ -113,7 +117,7 @@ with infamy.Test() as test:
     with test.step("Configure gw1, gw2, gw3 as mesh nodes with a roaming AP"):
         gw1_uplink = gw1["uplink"]
         parallel(*[lambda name=name, dut=dut:
-                   dut.put_config_dicts(gw_config(dut["mesh"], dut["ap"],
+                   dut.put_config_dicts(gw_config(dut["mesh"], dut["ap"], GW_IPS[name],
                                                   uplink=gw1_uplink if name == "gw1" else None))
                    for name, dut in gws])
 
@@ -179,6 +183,18 @@ with infamy.Test() as test:
 
         with test.step("Verify the client is reachable across the mesh"):
             until(lambda: reaches(CLIENT_IP), interval=2)
+
+        with test.step("Verify gw2 and gw3 answer ping from the host across the mesh"):
+            until(lambda: reaches(GW_IPS["gw2"]) and reaches(GW_IPS["gw3"]), interval=2)
+
+        with test.step("Verify gw1 lists an active mesh path to gw2 and to gw3"):
+            def paths_to_peers():
+                paths = wifi.mesh_paths(gw1)
+                return all(paths.get(mac, {}).get("active") and
+                           paths[mac].get("next-hop", "").lower() in (mesh_macs["gw2"], mesh_macs["gw3"])
+                           for mac in (mesh_macs["gw2"], mesh_macs["gw3"]))
+            until(lambda: reaches(GW_IPS["gw2"]) and reaches(GW_IPS["gw3"]) and paths_to_peers(),
+                  interval=2)
 
         with test.step("Take down the client's current AP to force a roam"):
             first_dut.put_config_dicts({"ietf-interfaces": {"interfaces": {
