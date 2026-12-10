@@ -369,6 +369,7 @@ type dhcpv4CfgJSON struct {
 	Arping          *bool            `json:"arping,omitempty"`
 	RoutePreference *uint32          `json:"route-preference,omitempty"`
 	Options         []dhcpOptionJSON `json:"option,omitempty"`
+	Lease           *dhcpLeaseJSON   `json:"lease,omitempty"`
 }
 
 type dhcpv6CfgJSON struct {
@@ -376,6 +377,27 @@ type dhcpv6CfgJSON struct {
 	InformationOnly *bool            `json:"information-only,omitempty"`
 	RoutePreference *uint32          `json:"route-preference,omitempty"`
 	Options         []dhcpOptionJSON `json:"option,omitempty"`
+	Lease           *dhcpLeaseJSON   `json:"lease,omitempty"`
+}
+
+// dhcpLeaseJSON is the operational lease of a DHCP or DHCPv6 client.
+type dhcpLeaseJSON struct {
+	State     string   `json:"state"`
+	Server    string   `json:"server"`
+	LeaseTime uint32   `json:"lease-time"`
+	Acquired  string   `json:"acquired"`
+	Renewed   string   `json:"renewed"`
+	Expires   string   `json:"expires"`
+	Updated   string   `json:"updated"`
+	Router    []string `json:"router"`
+	DNS       []string `json:"dns-server"`
+	Search    []string `json:"search"`
+	NTP       []string `json:"ntp-server"`
+	Hostname  string   `json:"hostname"`
+	Prefixes  []struct {
+		Prefix     string `json:"prefix"`
+		ValidUntil string `json:"valid-until"`
+	} `json:"delegated-prefix"`
 }
 
 type ipCfg struct {
@@ -472,6 +494,19 @@ type ifaceEntry struct {
 type addrEntry struct {
 	Address string
 	Origin  string
+}
+
+// dhcpLease is one client's lease on the interface detail page.
+type dhcpLease struct {
+	Title string
+	Rows  []dhcpLeaseRow
+}
+
+// dhcpLeaseRow names its schema description with Key, see fieldDescriptions.
+type dhcpLeaseRow struct {
+	Label string
+	Key   string
+	Value string
 }
 
 // InterfacesHandler serves the interfaces pages.
@@ -750,6 +785,7 @@ type ifaceDetailData struct {
 	SupportedPMDs    []string // short names (what the PHY can do)
 	AdvertisedPMDs   []string // short names (what autoneg announces)
 	Addresses        []addrEntry
+	Leases           []dhcpLease
 	WiFiMode         string // "Access Point", "Station" or "Mesh Point"
 	WiFiSSID         string
 	WiFiBSSID        string // station: AP currently associated to
@@ -868,6 +904,13 @@ func buildDetailData(r *http.Request, iface *ifaceJSON) ifaceDetailData {
 				Origin:  a.Origin,
 			})
 		}
+	}
+
+	if iface.IPv4 != nil && iface.IPv4.DHCP != nil {
+		d.Leases = appendLease(d.Leases, "DHCP Client", "dhcp", iface.IPv4.DHCP.Lease)
+	}
+	if iface.IPv6 != nil && iface.IPv6.DHCPv6 != nil {
+		d.Leases = appendLease(d.Leases, "DHCPv6 Client", "dhcpv6", iface.IPv6.DHCPv6.Lease)
 	}
 
 	if prettyIfType(iface.Type) == ifTypeEthernet {
@@ -1227,6 +1270,58 @@ func buildWifiStaEntry(s wifiStaJSON) wifiStaEntry {
 	return e
 }
 
+// appendLease adds the lease of a client, rows without a value left out.
+func appendLease(leases []dhcpLease, title, key string, l *dhcpLeaseJSON) []dhcpLease {
+	if l == nil {
+		return leases
+	}
+	lease := dhcpLease{Title: title}
+	row := func(label, leaf, value string) {
+		if value != "" {
+			lease.Rows = append(lease.Rows, dhcpLeaseRow{label, key + "-" + leaf, value})
+		}
+	}
+	row("State", "state", l.State)
+	row("Server", "server", l.Server)
+	if l.LeaseTime > 0 {
+		row("Lease time", "lease-time", formatDuration(int64(l.LeaseTime)))
+	}
+	row("Acquired", "acquired", formatLeaseTime(l.Acquired))
+	row("Renewed", "renewed", formatLeaseTime(l.Renewed))
+	row("Expires", "expires", formatLeaseTime(l.Expires))
+	row("Updated", "updated", formatLeaseTime(l.Updated))
+	for _, p := range l.Prefixes {
+		v := p.Prefix
+		if until := formatLeaseTime(p.ValidUntil); until != "" {
+			v += ", valid until " + until
+		}
+		row("Delegated prefix", "delegated-prefix", v)
+	}
+	row("Router", "router", strings.Join(l.Router, ", "))
+	row("DNS server", "dns-server", strings.Join(l.DNS, ", "))
+	row("Search", "search", strings.Join(l.Search, ", "))
+	row("NTP server", "ntp-server", strings.Join(l.NTP, ", "))
+	row("Hostname", "hostname", l.Hostname)
+	return append(leases, lease)
+}
+
+// formatLeaseTime renders a YANG date-and-time as local time with how
+// long ago, or how far ahead, it is.
+func formatLeaseTime(s string) string {
+	if s == "" {
+		return ""
+	}
+	t, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		return s
+	}
+	local := t.Local().Format("2006-01-02 15:04:05")
+	if d := time.Until(t); d > 0 {
+		return fmt.Sprintf("%s (in %s)", local, formatRelDuration(d))
+	}
+	return fmt.Sprintf("%s (%s ago)", local, formatRelDuration(time.Since(t)))
+}
+
 // formatLastChange renders a YANG date-and-time as local time with its age.
 func formatLastChange(s string) string {
 	if s == "" {
@@ -1341,7 +1436,7 @@ func (h *InterfacesHandler) fieldDescriptions() map[string]string {
 	}
 	ifPath := "/ietf-interfaces:interfaces/interface"
 	ethPath := ifPath + "/ieee802-ethernet-interface:ethernet"
-	return map[string]string{
+	desc := map[string]string{
 		"mtu":             schema.DescriptionOf(mgr, ifPath+"/ietf-ip:ipv4/mtu"),
 		"last-change":     schema.DescriptionOf(mgr, ifPath+"/last-change"),
 		"higher-layer-if": schema.DescriptionOf(mgr, ifPath+"/higher-layer-if"),
@@ -1359,6 +1454,18 @@ func (h *InterfacesHandler) fieldDescriptions() map[string]string {
 		"tsn-oper-base":   schema.DescriptionOf(mgr, ifPath+"/ieee802-dot1dc-sched-if:gate-parameter-table/oper-base-time"),
 		"tsn-pending":     schema.DescriptionOf(mgr, ifPath+"/ieee802-dot1dc-sched-if:gate-parameter-table/config-pending"),
 	}
+	leases := map[string]string{
+		"dhcp":   ifPath + "/ietf-ip:ipv4/infix-dhcp-client:dhcp/lease/",
+		"dhcpv6": ifPath + "/ietf-ip:ipv6/infix-dhcpv6-client:dhcp/lease/",
+	}
+	for key, path := range leases {
+		for _, leaf := range []string{"state", "server", "lease-time", "acquired", "renewed",
+			"expires", "updated", "delegated-prefix", "router", "dns-server", "search",
+			"ntp-server", "hostname"} {
+			desc[key+"-"+leaf] = schema.DescriptionOf(mgr, path+leaf)
+		}
+	}
+	return desc
 }
 
 // Counters renders the counters fragment for htmx polling (GET
