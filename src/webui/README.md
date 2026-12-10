@@ -158,9 +158,9 @@ A few things to keep in mind:
   setting that is not set, a form shows the YANG default
   (`shownLeaf`), and may say so with a muted `(default)` beside it
   (class `yt-default-hint`).  On save, a value equal to that default is
-  not written: leave the leaf out of a body that replaces its
-  container (`pruneDefaults`), and remove it when the body is merged
-  (`formLeafDefault`).  The leaf then stays unset and the pending
+  not written: leave the leaf out of the body (`pruneDefaults`), and
+  when the body is merged, remove the leaves it left out
+  (`removeUnset`).  The leaf then stays unset and the pending
   changes list only what the user changed.  A form writes the settings
   it shows and no others, so it merges into a container that holds
   more.  Mind a presence container whose presence means something,
