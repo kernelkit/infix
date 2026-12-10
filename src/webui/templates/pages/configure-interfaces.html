@@ -77,7 +77,7 @@
 
               {{/* ── General ──────────────────────────────────────────── */}}
               {{$ip := printf "/ietf-interfaces:interfaces/interface=%s" .Name}}
-              <form hx-post="/configure/interfaces/{{.Name}}" hx-swap="none">
+              <form hx-post="/configure/interfaces/{{.Name}}" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                 <h4 class="cfg-section-head">General</h4>
                 <table class="info-table">
                   <tr>
@@ -126,8 +126,6 @@
                   </tr>
                 </table>
                 <div class="cfg-card-footer" style="padding-left:0">
-                  <button class="btn btn-primary btn-sm" type="submit">Save</button>
-                  <button type="button" class="btn btn-sm" data-close-detail="iface-{{$i}}">Cancel</button>
                   <span class="cfg-save-status"></span>
                 </div>
               </form>
@@ -154,7 +152,7 @@
               {{if .IsBridgePort}}
               <div style="margin-top:1rem">
                 <h4 class="cfg-section-head">Bridge Port Settings</h4>
-                <form hx-post="/configure/interfaces/{{.Name}}/bridge-port" hx-swap="none">
+                <form hx-post="/configure/interfaces/{{.Name}}/bridge-port" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                   <table class="info-table">
                     <tr>
                       <th>Bridge{{template "field-info" (index $d "bp-bridge")}}</th>
@@ -232,7 +230,6 @@
                     </tr>
                   </table>
                   <div class="cfg-card-footer" style="padding-left:0">
-                    <button class="btn btn-primary btn-sm" type="submit">Save Bridge Port</button>
                     <button type="button" class="btn btn-outline btn-sm"
                             hx-delete="/configure/interfaces/{{.Name}}/bridge-port"
                             hx-swap="none"
@@ -251,7 +248,7 @@
                 <p class="text-muted" style="font-size:0.9em">
                   LACP state is operational-only; configure the LAG itself on its own row.
                 </p>
-                <form hx-post="/configure/interfaces/{{.Name}}/lag-port" hx-swap="none">
+                <form hx-post="/configure/interfaces/{{.Name}}/lag-port" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                   <table class="info-table">
                     <tr>
                       <th>LAG{{template "field-info" (index $d "lp-lag")}}</th>
@@ -260,7 +257,6 @@
                     </tr>
                   </table>
                   <div class="cfg-card-footer" style="padding-left:0">
-                    <button class="btn btn-primary btn-sm" type="submit">Save LAG Port</button>
                     <button type="button" class="btn btn-outline btn-sm"
                             hx-delete="/configure/interfaces/{{.Name}}/lag-port"
                             hx-swap="none"
@@ -277,7 +273,7 @@
               {{$ep := printf "%s/ieee802-ethernet-interface:ethernet" $ip}}
               <div style="margin-top:1rem">
                 <h4 class="cfg-section-head">Ethernet</h4>
-                <form hx-post="/configure/interfaces/{{.Name}}/ethernet" hx-swap="none">
+                <form hx-post="/configure/interfaces/{{.Name}}/ethernet" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                   <table class="info-table">
                     <tr>
                       <th>Auto-negotiation{{template "field-info" (index $d "eth-autoneg")}}</th>
@@ -360,7 +356,6 @@
                     </tr>
                   </table>
                   <div class="cfg-card-footer">
-                    <button class="btn btn-primary" type="submit">Save</button>
                     <span class="cfg-save-status"></span>
                   </div>
                 </form>
@@ -419,7 +414,7 @@
                      row lists the modes it belongs to and the mode radios
                      reveal the matching set, so an interface can be
                      switched between station, AP and mesh in place. */}}
-                <form hx-post="/configure/interfaces/{{$ifname}}/wifi" hx-swap="none" data-wifi-editor>
+                <form hx-post="/configure/interfaces/{{$ifname}}/wifi" hx-swap="none" data-wifi-editor hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                   <table class="info-table">
                     <tr>
                       <th>Radio{{template "field-info" (index $d "wifi-radio")}}</th>
@@ -705,7 +700,6 @@
                     </div>
                   </details>
                   <div class="cfg-card-footer" style="padding-left:0">
-                    <button class="btn btn-primary btn-sm" type="submit">Save WiFi</button>
                     <span class="cfg-save-status"></span>
                   </div>
                 </form>
@@ -719,7 +713,7 @@
 
                 {{/* Bridge settings */}}
                 <h4 class="cfg-section-head">Bridge Settings</h4>
-                <form hx-post="/configure/interfaces/{{.Name}}/bridge" hx-swap="none">
+                <form hx-post="/configure/interfaces/{{.Name}}/bridge" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                   <table class="info-table">
                     <tr>
                       <th>Type{{template "field-info" (index $d "bridge-type")}}</th>
@@ -752,7 +746,6 @@
                   </table>
 
                   <div class="cfg-card-footer" style="padding-left:0">
-                    <button class="btn btn-primary btn-sm" type="submit">Save Bridge</button>
                     <span class="cfg-save-status"></span>
                   </div>
                 </form>
@@ -764,7 +757,7 @@
                      so the user sees the actual default; the reset
                      button drops the candidate value and lets YANG
                      re-apply. */}}
-                <form hx-post="/configure/interfaces/{{.Name}}/bridge/stp" hx-swap="none">
+                <form hx-post="/configure/interfaces/{{.Name}}/bridge/stp" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                   <details style="margin-top:0.75rem">
                     <summary style="cursor:pointer;font-size:0.9em;color:var(--text-muted);padding:0.25rem 0">
                       Spanning Tree Protocol
@@ -868,14 +861,13 @@
                       </tr>
                     </table>
                     <div class="cfg-card-footer" style="padding-left:0;margin-top:0.5rem">
-                      <button class="btn btn-primary btn-sm" type="submit">Save STP</button>
                       <span class="cfg-save-status"></span>
                     </div>
                   </details>
                 </form>
 
                 {{if not .BridgeIs8021Q}}
-                <form hx-post="/configure/interfaces/{{.Name}}/bridge/multicast" hx-swap="none">
+                <form hx-post="/configure/interfaces/{{.Name}}/bridge/multicast" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                   <details style="margin-top:0.5rem">
                     <summary style="cursor:pointer;font-size:0.9em;color:var(--text-muted);padding:0.25rem 0">
                       Multicast Snooping
@@ -928,7 +920,6 @@
                       </tr>
                     </table>
                     <div class="cfg-card-footer" style="padding-left:0;margin-top:0.5rem">
-                      <button class="btn btn-primary btn-sm" type="submit">Save Multicast</button>
                       <span class="cfg-save-status"></span>
                     </div>
                   </details>
@@ -979,7 +970,7 @@
                       <tr class="key-detail-row" id="key-detail-vlan-{{$i}}-{{$vi}}">
                         <td colspan="{{add (len $r.BridgeMembers) 3}}" class="key-detail-cell">
                           <div class="key-detail-body">
-                            <form hx-post="/configure/interfaces/{{$r.Name}}/bridge/vlans/{{.VID}}" hx-swap="none">
+                            <form hx-post="/configure/interfaces/{{$r.Name}}/bridge/vlans/{{.VID}}" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                               <table class="info-table">
                                 <tr>
                                   <th>Untagged</th>
@@ -1013,8 +1004,6 @@
                                 </tr>
                               </table>
                               <div class="cfg-card-footer" style="padding-left:0">
-                                <button class="btn btn-primary btn-sm" type="submit">Save VLAN</button>
-                                <button type="button" class="btn btn-sm" data-close-detail="vlan-{{$i}}-{{$vi}}">Cancel</button>
                                 <span class="cfg-save-status"></span>
                               </div>
                             </form>
@@ -1088,7 +1077,7 @@
               <div style="margin-top:1rem">
                 <h4 class="cfg-section-head">Members</h4>
                 {{if $r.PortCandidates}}
-                <form hx-post="/configure/interfaces/{{.Name}}/lag/members" hx-swap="none">
+                <form hx-post="/configure/interfaces/{{.Name}}/lag/members" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                   <div class="fw-check-scroll" style="margin-bottom:0.5rem">
                     <div class="fw-check-grid">
                       {{range $r.PortCandidates}}
@@ -1098,7 +1087,6 @@
                     </div>
                   </div>
                   <div class="cfg-card-footer" style="padding-left:0">
-                    <button class="btn btn-primary btn-sm" type="submit">Save Members</button>
                     <span class="cfg-save-status"></span>
                   </div>
                 </form>
@@ -1107,7 +1095,7 @@
                 {{end}}
 
                 <h4 class="cfg-section-head" style="margin-top:1rem">LAG Settings</h4>
-                <form hx-post="/configure/interfaces/{{.Name}}/lag" hx-swap="none">
+                <form hx-post="/configure/interfaces/{{.Name}}/lag" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                   {{$lagMode := ""}}{{if and .Lag .Lag.Mode}}{{$lagMode = .Lag.Mode}}{{end}}
                   <table class="info-table">
                     <tr>
@@ -1166,7 +1154,6 @@
                     </tr>
                   </table>
                   <div class="cfg-card-footer" style="padding-left:0">
-                    <button class="btn btn-primary btn-sm" type="submit">Save LAG Settings</button>
                     <span class="cfg-save-status"></span>
                   </div>
                 </form>
@@ -1178,7 +1165,7 @@
               {{$wg := .WireGuard}}
               <div style="margin-top:1rem">
                 <h4 class="cfg-section-head">WireGuard</h4>
-                <form hx-post="/configure/interfaces/{{.Name}}/wireguard" hx-swap="none">
+                <form hx-post="/configure/interfaces/{{.Name}}/wireguard" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                   <table class="info-table">
                     <tr>
                       <th>Private key{{template "field-info" (index $d "wg-key")}}</th>
@@ -1206,7 +1193,6 @@
                     </tr>
                   </table>
                   <div class="cfg-card-footer" style="padding-left:0">
-                    <button class="btn btn-primary btn-sm" type="submit">Save WireGuard Settings</button>
                     <span class="cfg-save-status"></span>
                   </div>
                 </form>
@@ -1896,7 +1882,7 @@
                 {{$ipv4Form := printf "ipv4-form-%s" $.Name}}
                 {{$ipv4Fold := printf "ipv4-dhcp-%s" $.Name}}
                 <h5 class="cfg-subsection-head">IPv4{{template "field-info" (index $.Desc "ipv4-address")}}</h5>
-                <form id="{{$ipv4Form}}" hx-post="/configure/interfaces/{{.Name}}/ipv4/settings" hx-target="#ipv4-block-{{.Name}}" hx-swap="outerHTML">
+                <form id="{{$ipv4Form}}" hx-post="/configure/interfaces/{{.Name}}/ipv4/settings" hx-target="#ipv4-block-{{.Name}}" hx-swap="morph:outerHTML" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                   <div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-bottom:0.5rem">
                     <label style="display:flex;align-items:center;gap:0.35rem;cursor:pointer;font-weight:normal">
                       <input type="checkbox" name="forwarding" value="true"
@@ -1925,7 +1911,7 @@
                 <details id="{{$ipv4Fold}}" class="cfg-fold" {{if .JustSaved}}open{{end}} {{if not .DHCPv4Enabled}}hidden{{end}}>
                   <summary>DHCP Settings &amp; Options</summary>
                   <div class="cfg-fold-body">
-                    <form hx-post="/configure/interfaces/{{.Name}}/ipv4/dhcp/settings" hx-swap="none">
+                    <form hx-post="/configure/interfaces/{{.Name}}/ipv4/dhcp/settings" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                       <table class="info-table">
                         <tr>
                           <th>Client ID</th>
@@ -1945,7 +1931,6 @@
                         </tr>
                       </table>
                       <div class="cfg-card-footer" style="padding-left:0">
-                        <button class="btn btn-primary btn-sm" type="submit">Save</button>
                         <span class="cfg-save-status"></span>
                       </div>
                     </form>
@@ -2019,7 +2004,6 @@
                 </form>
 
                 <div class="cfg-card-footer" style="padding-left:0">
-                  <button form="{{$ipv4Form}}" type="submit" class="btn btn-primary btn-sm">Save IPv4 Settings</button>
                   <span class="cfg-save-status{{if .SavedMsg}} saved{{end}}" data-cfg-status-for="{{$ipv4Form}}">{{if .SavedMsg}}✓ {{.SavedMsg}}{{end}}</span>
                 </div>
 </div>
@@ -2030,7 +2014,7 @@
                 {{$ipv6Form := printf "ipv6-form-%s" $.Name}}
                 {{$ipv6Fold := printf "ipv6-dhcp-%s" $.Name}}
                 <h5 class="cfg-subsection-head" style="margin-top:0.75rem">IPv6{{template "field-info" (index $.Desc "ipv6-address")}}</h5>
-                <form id="{{$ipv6Form}}" hx-post="/configure/interfaces/{{.Name}}/ipv6/settings" hx-target="#ipv6-block-{{.Name}}" hx-swap="outerHTML">
+                <form id="{{$ipv6Form}}" hx-post="/configure/interfaces/{{.Name}}/ipv6/settings" hx-target="#ipv6-block-{{.Name}}" hx-swap="morph:outerHTML" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                   <div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-bottom:0.5rem">
                     <label style="display:flex;align-items:center;gap:0.35rem;cursor:pointer;font-weight:normal">
                       <input type="checkbox" name="forwarding" value="true"
@@ -2055,7 +2039,7 @@
                 <details id="{{$ipv6Fold}}" class="cfg-fold" {{if .JustSaved}}open{{end}} {{if not .DHCPv6Enabled}}hidden{{end}}>
                   <summary>DHCPv6 Settings &amp; Options</summary>
                   <div class="cfg-fold-body">
-                    <form hx-post="/configure/interfaces/{{.Name}}/ipv6/dhcp/settings" hx-swap="none">
+                    <form hx-post="/configure/interfaces/{{.Name}}/ipv6/dhcp/settings" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                       <table class="info-table">
                         <tr>
                           <th>DUID</th>
@@ -2075,7 +2059,6 @@
                         </tr>
                       </table>
                       <div class="cfg-card-footer" style="padding-left:0">
-                        <button class="btn btn-primary btn-sm" type="submit">Save</button>
                         <span class="cfg-save-status"></span>
                       </div>
                     </form>
@@ -2149,7 +2132,6 @@
                 </form>
 
                 <div class="cfg-card-footer" style="padding-left:0">
-                  <button form="{{$ipv6Form}}" type="submit" class="btn btn-primary btn-sm">Save IPv6 Settings</button>
                   <span class="cfg-save-status{{if .SavedMsg}} saved{{end}}" data-cfg-status-for="{{$ipv6Form}}">{{if .SavedMsg}}✓ {{.SavedMsg}}{{end}}</span>
                 </div>
 </div>

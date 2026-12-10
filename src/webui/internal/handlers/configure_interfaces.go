@@ -2525,7 +2525,7 @@ func (h *ConfigureInterfacesHandler) SaveIPv4Settings(w http.ResponseWriter, r *
 func (h *ConfigureInterfacesHandler) SaveIPv6Settings(w http.ResponseWriter, r *http.Request) {
 	h.saveIPSettings(w, r, "ietf-ip:ipv6", "IPv6", "iface-ipv6-block", map[string]string{
 		"dhcp":  "infix-dhcpv6-client:dhcp",
-		"slaac": "autoconf",
+		"slaac": "ietf-ip:autoconf",
 	})
 }
 
@@ -2628,30 +2628,43 @@ func (h *ConfigureInterfacesHandler) renderIPBlock(w http.ResponseWriter, r *htt
 }
 
 func (h *ConfigureInterfacesHandler) SaveIPv4DHCPSettings(w http.ResponseWriter, r *http.Request) {
+	h.saveDHCPSettings(w, r, "ietf-ip:ipv4/infix-dhcp-client:dhcp", "client-id", "arping", "DHCP settings staged")
+}
+
+// saveDHCPSettings stages the DHCP client form, which always posts every
+// field: an empty text field or an unticked box is a cleared setting.
+func (h *ConfigureInterfacesHandler) saveDHCPSettings(w http.ResponseWriter, r *http.Request, node, text, flag, saved string) {
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
 	name := r.PathValue("name")
-	body := map[string]any{}
-	if v := r.FormValue("client-id"); v != "" {
-		body["client-id"] = v
+	target := ifaceTarget(name) + "/" + node
+	body := map[string]any{flag: r.FormValue(flag) == "true"}
+	p := restconf.NewYangPatch(candidatePath)
+	if v := strings.TrimSpace(r.FormValue(text)); v != "" {
+		body[text] = v
+	} else {
+		p.Remove(target + "/" + text)
 	}
-	if v := r.FormValue("arping"); v != "" {
-		body["arping"] = v == "true"
-	}
-	if v := r.FormValue("route-preference"); v != "" {
-		if n, err := strconv.ParseUint(v, 10, 32); err == nil {
-			body["route-preference"] = n
+	if v := strings.TrimSpace(r.FormValue("route-preference")); v != "" {
+		n, err := strconv.ParseUint(v, 10, 32)
+		if err != nil {
+			renderSaveError(w, fmt.Errorf("route preference must be a whole number"))
+			return
 		}
+		body["route-preference"] = n
+	} else {
+		p.Remove(target + "/route-preference")
 	}
-	path := ifacePath(name) + "/ietf-ip:ipv4/infix-dhcp-client:dhcp"
-	if err := h.RC.Patch(r.Context(), path, map[string]any{"infix-dhcp-client:dhcp": body}); err != nil {
-		log.Printf("configure interfaces dhcpv4 settings %q: %v", name, err)
+	module := node[strings.LastIndex(node, "/")+1:]
+	p.Merge(target, map[string]any{module: body})
+	if err := h.RC.YangPatch(r.Context(), p); err != nil {
+		log.Printf("configure interfaces %s %s: %v", name, node, err)
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "DHCP settings staged")
+	renderSaved(w, saved)
 }
 
 func (h *ConfigureInterfacesHandler) addDHCPOption(w http.ResponseWriter, r *http.Request, ipPath, bodyKey string) {
@@ -2699,30 +2712,7 @@ func (h *ConfigureInterfacesHandler) DeleteIPv4DHCPOption(w http.ResponseWriter,
 }
 
 func (h *ConfigureInterfacesHandler) SaveIPv6DHCPSettings(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad request", http.StatusBadRequest)
-		return
-	}
-	name := r.PathValue("name")
-	body := map[string]any{}
-	if v := r.FormValue("duid"); v != "" {
-		body["duid"] = v
-	}
-	if v := r.FormValue("information-only"); v != "" {
-		body["information-only"] = v == "true"
-	}
-	if v := r.FormValue("route-preference"); v != "" {
-		if n, err := strconv.ParseUint(v, 10, 32); err == nil {
-			body["route-preference"] = n
-		}
-	}
-	path := ifacePath(name) + "/ietf-ip:ipv6/infix-dhcpv6-client:dhcp"
-	if err := h.RC.Patch(r.Context(), path, map[string]any{"infix-dhcpv6-client:dhcp": body}); err != nil {
-		log.Printf("configure interfaces dhcpv6 settings %q: %v", name, err)
-		renderSaveError(w, err)
-		return
-	}
-	renderSaved(w, "DHCPv6 settings staged")
+	h.saveDHCPSettings(w, r, "ietf-ip:ipv6/infix-dhcpv6-client:dhcp", "duid", "information-only", "DHCPv6 settings staged")
 }
 
 func (h *ConfigureInterfacesHandler) AddIPv6DHCPOption(w http.ResponseWriter, r *http.Request) {

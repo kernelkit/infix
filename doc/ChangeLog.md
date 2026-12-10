@@ -12,6 +12,9 @@ All notable changes to the project are documented in this file.
 - WebUI: the listen port, private key and peers of a WireGuard interface
   can now be changed on the interface page
 - WebUI: the timezone list is now sorted and searchable
+- WebUI: settings on the Configure pages are staged as soon as they
+  change, without a Save button.  Apply in the changes panel still
+  activates them
 - RESTCONF: a change that fails validation is now answered with the
   reason, not only "Validation failed"
 - A loopback interface other than `lo` is now refused when configured
@@ -79,6 +82,8 @@ All notable changes to the project are documented in this file.
   version is shown as pending until the reboot
 - WebUI: saving in Edit all only writes the settings that were changed,
   and adding the first entry of a list no longer fails
+- WebUI: a DHCP client ID, DUID or route preference could not be
+  cleared, and ARP check and information-only could not be turned off
 - A bridge with, e.g., LLDP in `ieee-group-forward` did not forward it
   between switch ports on LAN969x
 

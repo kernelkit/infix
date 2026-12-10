@@ -318,6 +318,12 @@ func TestSaveCBSShapesClasses(t *testing.T) {
 	}{
 		{"own settings", `{"egress":{"traffic-class":[{"id":6,"algorithm":"infix-qos:credit-based-shaper"}]}}`, []string{
 			"GET /ds/ietf-datastores:candidate/ietf-interfaces:interfaces/interface=e1/infix-interfaces:qos",
+			"DELETE /ds/ietf-datastores:candidate/ietf-interfaces:interfaces/interface=e1/infix-interfaces:qos/egress/traffic-class=6",
+			`PATCH /ds/ietf-datastores:candidate/ietf-interfaces:interfaces/interface=e1/infix-interfaces:qos {"infix-interfaces:qos":{"egress":{"traffic-class":[{"algorithm":"infix-qos:credit-based-shaper","id":7}]}}}`,
+			`PUT /ds/ietf-datastores:candidate/ietf-interfaces:interfaces/interface=e1/ieee802-dot1dc-cbsa-if:cbsa {"ieee802-dot1dc-cbsa-if:cbsa":{"cbsa-parameter-table":[{"admin-idle-slope":"20000000","traffic-class":7}]}}`,
+		}},
+		{"bandwidth kept", `{"egress":{"traffic-class":[{"id":6,"algorithm":"infix-qos:credit-based-shaper","bandwidth":30}]}}`, []string{
+			"GET /ds/ietf-datastores:candidate/ietf-interfaces:interfaces/interface=e1/infix-interfaces:qos",
 			"DELETE /ds/ietf-datastores:candidate/ietf-interfaces:interfaces/interface=e1/infix-interfaces:qos/egress/traffic-class=6/algorithm",
 			`PATCH /ds/ietf-datastores:candidate/ietf-interfaces:interfaces/interface=e1/infix-interfaces:qos {"infix-interfaces:qos":{"egress":{"traffic-class":[{"algorithm":"infix-qos:credit-based-shaper","id":7}]}}}`,
 			`PUT /ds/ietf-datastores:candidate/ietf-interfaces:interfaces/interface=e1/ieee802-dot1dc-cbsa-if:cbsa {"ieee802-dot1dc-cbsa-if:cbsa":{"cbsa-parameter-table":[{"admin-idle-slope":"20000000","traffic-class":7}]}}`,
@@ -442,7 +448,7 @@ func TestResetCBS(t *testing.T) {
 		"GET " + base + "/ieee802-dot1dc-cbsa-if:cbsa",
 		"DELETE " + base + "/ieee802-dot1dc-cbsa-if:cbsa/cbsa-parameter-table=7",
 		"GET " + base + "/infix-interfaces:qos",
-		"DELETE " + base + "/infix-interfaces:qos/egress/traffic-class=7/algorithm",
+		"DELETE " + base + "/infix-interfaces:qos/egress/traffic-class=7",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("requests:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

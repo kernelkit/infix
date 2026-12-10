@@ -24,7 +24,7 @@
   {{/* ── Identity ─────────────────────────────────────────────────────── */}}
   <form class="info-card"
         hx-post="/configure/system/identity"
-        hx-swap="none">
+        hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
     <div class="card-header">Identity</div>
     <table class="info-table">
       <tr>
@@ -54,7 +54,6 @@
       </tr>
     </table>
     <div class="cfg-card-footer">
-      <button class="btn btn-primary" type="submit">Save</button>
       <span class="cfg-save-status"></span>
     </div>
   </form>
@@ -122,9 +121,8 @@
       </tr>
     </table>
 
-    <form id="cfg-clock-tz" hx-post="/configure/system/clock" hx-swap="none">
+    <form id="cfg-clock-tz" hx-post="/configure/system/clock" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
       <div class="cfg-card-footer">
-        <button type="submit" class="btn btn-primary">Save</button>
         <span class="cfg-save-status"></span>
       </div>
     </form>
@@ -133,7 +131,7 @@
   {{/* ── Preferences ─────────────────────────────────────────────────── */}}
   <form class="info-card info-grid-span-2"
         hx-post="/configure/system/preferences"
-        hx-swap="none">
+        hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
     <div class="card-header">Preferences</div>
     <table class="info-table">
       <tr>
@@ -167,7 +165,6 @@
       </tr>
     </table>
     <div class="cfg-card-footer">
-      <button class="btn btn-primary" type="submit">Save</button>
       <span class="cfg-save-status"></span>
     </div>
   </form>

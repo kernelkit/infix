@@ -115,7 +115,7 @@
                 {{/* ── Credit-Based Shaper ──────────────────────────── */}}
                 <h4 class="cfg-section-head" style="margin-top:1rem">Credit-Based Shaper{{template "field-info" (index $d "tsn-cbs")}}</h4>
                 {{if .QoSShapers}}
-                <form hx-post="/configure/interfaces/{{.Name}}/cbs" hx-swap="none">
+                <form hx-post="/configure/interfaces/{{.Name}}/cbs" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                   {{if .QoSProfile}}
                   <p class="text-muted" style="margin:0 0 0.4rem">Profile {{.QoSProfile}} decides which classes are shaped.</p>
                   {{else}}
@@ -143,7 +143,6 @@
                     {{end}}
                   </table>
                   <div class="cfg-card-footer" style="padding-left:0">
-                    <button class="btn btn-primary btn-sm" type="submit">Save shaper</button>
                     <span class="cfg-save-status"></span>
                   </div>
                 </form>
@@ -166,7 +165,7 @@
                   other devices only when their clocks are synchronized, see
                   <a href="/configure/ptp" hx-get="/configure/ptp" hx-target="#content" hx-push-url="true">PTP</a>.</p>
                 {{end}}
-                <form hx-post="/configure/interfaces/{{.Name}}/gates" hx-swap="none" data-gate-editor>
+                <form hx-post="/configure/interfaces/{{.Name}}/gates" hx-swap="none" data-gate-editor hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
                   <table class="info-table">
                     <tr>
                       <th>Enabled</th>
@@ -238,7 +237,6 @@
                     </table>
                   </details>
                   <div class="cfg-card-footer" style="padding-left:0">
-                    <button class="btn btn-primary btn-sm" type="submit">Save schedule</button>
                     <span class="cfg-save-status"></span>
                   </div>
                 </form>

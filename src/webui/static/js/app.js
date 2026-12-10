@@ -2411,7 +2411,10 @@ function openModal(message, onConfirm, opts) {
       var row   = delBtn.closest('tr');
       var tbody = row && row.closest('tbody');
       if (row) { row.remove(); }
-      if (tbody) { renumber(tbody); }
+      if (tbody) {
+        renumber(tbody);
+        tbody.dispatchEvent(new Event('change', { bubbles: true }));
+      }
     }
   });
 })();
@@ -2785,6 +2788,19 @@ function renderCfgLog() {
   //   4. .cfg-save-status inside the enclosing .info-card (shared feedback slot),
   //      when it shows
   //   5. a new one at the end of the form
+  // Put a notice in a status span; a newer notice replaces the older one
+  // along with its pending clear
+  function showStatus(span, text, kind, ms) {
+    clearTimeout(span._cfgClear);
+    span.textContent = text;
+    span.classList.remove('saved', 'error');
+    span.classList.add(kind);
+    span._cfgClear = setTimeout(function() {
+      span.textContent = '';
+      span.classList.remove(kind);
+    }, ms);
+  }
+
   function findSaveStatusSpan(e) {
     var box = e.target && e.target.closest('.ks-create-form');
     if (box) {
@@ -2810,6 +2826,42 @@ function renderCfgLog() {
     return span;
   }
 
+  // A control bound with form="…" from outside its autosave form, e.g. the
+  // time zone, saves that form too
+  document.addEventListener('change', function(e) {
+    var t = e.target, form = t && t.form;
+    if (form && form.hasAttribute('data-autosave') && !form.contains(t)) {
+      form.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
+
+  // A change inside an inline create pane, e.g. a new PSK, is not an edit
+  // of the form around it
+  document.addEventListener('htmx:confirm', function(e) {
+    var form = e.target && e.target.closest && e.target.closest('form[data-autosave]');
+    var ev = e.detail && e.detail.triggeringEvent;
+    if (!form || !ev || ev.type !== 'change') return;
+    var t = ev.target;
+    if (t && t.closest && t.closest('.ks-create-form, [data-no-autosave]')) e.preventDefault();
+  });
+
+  // An autosave form that fails the browser's validation is not sent; say
+  // why next to the form instead of dropping the edit silently.
+  document.addEventListener('htmx:validation:halted', function(e) {
+    var form = e.target && e.target.closest && e.target.closest('form[data-autosave]');
+    if (!form) return;
+    var bad = form.querySelector(':invalid:not(fieldset):not(form)');
+    var th = bad && bad.closest('tr') && bad.closest('tr').querySelector('th');
+    var lbl = bad && bad.labels && bad.labels[0];
+    var name = bad && (bad.getAttribute('aria-label') ||
+      (lbl && lbl.textContent.trim()) ||
+      (th ? th.textContent.replace(/[\sⓘ]+$/, '').trim() : bad.name));
+    var msg = 'Not staged' + (bad ? ': ' + (name ? name + ', ' : '') + bad.validationMessage : '');
+    cfgLog('error', msg);
+    var span = findSaveStatusSpan({ target: form });
+    if (span) showStatus(span, '✗ ' + msg, 'error', 30000);
+  });
+
   // cfgError: show error message in the .cfg-save-status span of the submitting form.
   // Falls back to the enclosing .info-card when the form itself has no status
   // span — useful when multiple forms in one card share a single feedback slot
@@ -2823,19 +2875,17 @@ function renderCfgLog() {
       openModal(msg, null, { alert: true });
       return;
     }
-    span.textContent = '✗ ' + msg;
-    span.classList.add('error');
-    // Keep error visible until dismissed (click) or 30 s timeout.
-    var tid = setTimeout(function() {
-      span.textContent = '';
-      span.classList.remove('error');
-    }, 30000);
-    span.addEventListener('click', function once() {
-      clearTimeout(tid);
-      span.textContent = '';
-      span.classList.remove('error');
-      span.removeEventListener('click', once);
-    });
+    // Visible until dismissed with a click or for 30 s
+    showStatus(span, '✗ ' + msg, 'error', 30000);
+    if (!span._cfgDismiss) {
+      span._cfgDismiss = true;
+      span.addEventListener('click', function() {
+        if (!span.classList.contains('error')) return;
+        clearTimeout(span._cfgClear);
+        span.textContent = '';
+        span.classList.remove('error');
+      });
+    }
   });
 
   // Show "Saved ✓" feedback when a card Save succeeds.
@@ -2895,13 +2945,7 @@ function renderCfgLog() {
     var msg = e.detail && e.detail.value ? e.detail.value : 'Staged';
     cfgLog('ok', msg);
     function showSaved(span) {
-      if (!span) return;
-      span.textContent = '✓ ' + msg;
-      span.classList.add('saved');
-      setTimeout(function() {
-        span.textContent = '';
-        span.classList.remove('saved');
-      }, 3000);
+      if (span) showStatus(span, '✓ ' + msg, 'saved', 3000);
     }
     showSaved(findSaveStatusSpan(e));
 
@@ -2944,7 +2988,7 @@ function renderCfgLog() {
       var formKey = form && form.getAttribute('hx-put');
       if (node) {
         htmx.ajax('GET', '/configure/tree/node?path=' + encodeURIComponent(node),
-          { target: '#yang-detail', swap: 'innerHTML' }).then(function() {
+          { target: '#yang-detail', swap: 'morph:innerHTML' }).then(function() {
             if (!formKey) return;
             var fresh = detail.querySelector('form[hx-put="' + formKey + '"] .cfg-save-status');
             showSaved(fresh);
@@ -3128,6 +3172,8 @@ function renderCfgLog() {
     Idiomorph.defaults.callbacks.beforeNodeMorphed = function(oldNode) {
       return !(oldNode.nodeType === 1 && oldNode.hasAttribute('data-refresh-keep'));
     };
+    // A re-render never overwrites the field the user is typing in
+    Idiomorph.defaults.ignoreActiveValue = true;
   }
 
   // Toggles the user opened or closed, e.g. a bridge or an mDNS host,
@@ -3907,6 +3953,7 @@ function renderCfgLog() {
       if (row) {
         row.querySelectorAll('input[type=checkbox]').forEach(function(c) { c.checked = false; });
         row.querySelector('input[type=number]').value = guard;
+        row.dispatchEvent(new Event('change', { bubbles: true }));
       }
     }
     setTimeout(function() { render(form); }, 0);
