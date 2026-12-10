@@ -173,6 +173,9 @@ All notable changes to the project are documented in this file.
   of the Add Interface dialog was disabled for them.  The type `other`,
   which the device cannot create, is no longer offered
 - WebUI: a symmetric key could be stored without a value
+- QoS: a port classified in software logged `Invalid traffic class`
+  errors in the kernel log at boot, seen on the `wan` port of the
+  BananaPi BPI-R2 Pro.  Classification was not affected
 - Tab completion of `show` in the shell did not offer `alarm`,
   `dhcp-relay`, `fdb`, `modem`, `ospf6`, `ripng` and `snmp`.  An unknown
   command now lists the ones that exist
