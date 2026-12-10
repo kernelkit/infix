@@ -36,7 +36,7 @@ page; the report is rendered from that list at the end, so one crash
 does not throw away the pages already walked:
 
 ```python
-import importlib.util
+import importlib.util, time
 spec = importlib.util.spec_from_file_location("webui", "<repo>/.claude/skills/webui-gui-test/webui.py")
 mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
 
@@ -46,8 +46,8 @@ with mod.Browser("192.168.122.152", password="admin") as web:
     web.wait("document.querySelector('.data-table')")
     web.click(".key-row-toggle", text="e1")
     web.fill("input[name=description]", "walk")
-    web.click("button[type=submit]", text="Save")
-    print(web.invalid(), web.restconf("ietf-interfaces:interfaces/interface=e1"))
+    time.sleep(2.5)
+    print(web.invalid(), web.restconf("ietf-interfaces:interfaces/interface=e1", datastore="candidate"))
     print(web.eval("document.activeElement.tagName"), web.errors)
 ```
 
@@ -80,9 +80,18 @@ with mod.Browser("192.168.122.152", password="admin") as web:
 - Check state in the DOM, not in the server: a row is open when its
   detail row has `is-open` and a height, a field works when `focus()`
   makes it `document.activeElement`.
-- After every save, read the notice the page shows and then confirm the
-  value over RESTCONF or on the box.  A green notice with no change is a
-  finding.
+- A configure form has no Save button: it stages itself a moment after
+  a field changes, into the pending configuration, and says so in the
+  form.  Nothing reaches the running configuration until the pending
+  changes are applied.  Forms that add something, and dialogs, still
+  have a submit button.  Give a change two or three seconds before
+  reading its result.
+- `wait()` returns when the expression is truthy, so write
+  `!!document.querySelector(...)`, an element does not come back as a
+  value.
+- After every change, read the notice the form shows and then confirm
+  the value: in the candidate datastore while it is pending, in running
+  once applied.  A green notice with no change is a finding.
 
 ## The walk
 
@@ -113,19 +122,27 @@ names a page or a CSS class to rely on.  Discover, then act:
    tab of every detail page:
    - every row opens and a field in each takes focus; every select has
      its options read;
-   - one harmless value per form changed, saved, the notice read, the
-     value confirmed in the running configuration, then changed back;
-   - when the UI shows pending changes, one change is made, the diff
-     read, the change abandoned, and the box confirmed unchanged; then
-     made again and applied;
+   - one harmless value per form changed, the notice read, the pending
+     changes read: they hold that change and nothing else.  A default
+     nobody chose, or a setting that went missing, is a finding;
+   - every form also staged once untouched, where it has a button for
+     it, or by setting a field to the value it has: no pending change
+     may come of it;
+   - one change is abandoned from the pending changes and the box
+     confirmed unchanged; then made again, applied, confirmed in the
+     running configuration, changed back and applied;
+   - never apply a change that cuts the walk off from the box: the
+     interface, address, firewall zone and service it comes in on, and
+     the account it uses;
    - every dialog opened, cancelled, opened again and submitted with its
      defaults; afterwards the page must still take clicks and focus;
    - every add button at any depth is used, the thing created, confirmed
      on the box, and deleted again: interfaces of every type offered, a
      user, a route, a rule, and the entries that live inside a detail
      tab; the user is created without admin rights and kept until step 7;
-   - one form submitted with an invalid value: the error names the
-     field, "Save failed" alone is a finding.
+   - one form given an invalid value: the error shows where the user
+     looks and names the field, "Save failed" alone is a finding; and
+     what was refused must not be left half done in the pending changes.
 5. Every button on any page that is not a form submit runs something:
    press it and read what comes back, unless its label says reboot,
    shutdown, reset, restart, upgrade, install or factory.  Those are
