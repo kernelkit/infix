@@ -130,6 +130,9 @@ func (c *Client) Do(ctx context.Context, method, path, rawQuery string, body []b
 // requested node nested under its full parent path, not bare as the RFC
 // 8040 examples may suggest.  Wrapper structs must model the nesting from
 // the top-level container down, or the decode silently matches nothing.
+// A wrapper that misses the top level is logged, see shapeMismatch.  One
+// that is right there and wrong further down is not: its reply looks the
+// same as that of a node which holds nothing the wrapper reads.
 func (c *Client) Get(ctx context.Context, path string, target any) error {
 	resp, err := c.doRequest(ctx, http.MethodGet, path, nil)
 	if err != nil {
@@ -146,13 +149,73 @@ func (c *Client) Get(ctx context.Context, path string, target any) error {
 	if err := json.Unmarshal(data, target); err != nil {
 		return err
 	}
-	// Tripwire for the nesting trap above: content arrived but nothing
-	// in the wrapper matched it.
-	if v := reflect.ValueOf(target); len(data) > 2 &&
-		v.Kind() == reflect.Pointer && v.Elem().IsZero() {
+	if shapeMismatch(data, target) {
 		log.Printf("restconf: GET %s decoded to zero %T, wrapper shape mismatch?", path, target)
 	}
 	return nil
+}
+
+// shapeMismatch is the tripwire for the nesting trap described at Get:
+// content arrived, the wrapper took none of it, and the wrapper does not
+// model any of the top-level members of the reply.  A reply whose top
+// level the wrapper does model is a node that exists but holds nothing
+// the caller reads, an empty list for one, and is not a mismatch.
+func shapeMismatch(data []byte, target any) bool {
+	v := reflect.ValueOf(target)
+	if v.Kind() != reflect.Pointer || !v.Elem().IsZero() {
+		return false
+	}
+	var reply map[string]json.RawMessage
+	if json.Unmarshal(data, &reply) != nil || len(reply) == 0 {
+		return false
+	}
+	t := v.Elem().Type()
+	if t.Kind() != reflect.Struct {
+		return true
+	}
+	for key := range reply {
+		if models(t, key) {
+			return false
+		}
+	}
+	return true
+}
+
+// models reports whether a struct of type t has a field for the JSON
+// member key, by the rules of encoding/json: the fields of an embedded
+// struct count as its own, unexported fields and those tagged "-" do
+// not, and names match without regard to case.
+func models(t reflect.Type, key string) bool {
+	for i := 0; i < t.NumField(); i++ {
+		f := t.Field(i)
+		tag := f.Tag.Get("json")
+		if tag == "-" {
+			continue
+		}
+		name, _, _ := strings.Cut(tag, ",")
+		if f.Anonymous && name == "" {
+			ft := f.Type
+			if ft.Kind() == reflect.Pointer {
+				ft = ft.Elem()
+			}
+			if ft.Kind() == reflect.Struct {
+				if models(ft, key) {
+					return true
+				}
+				continue
+			}
+		}
+		if !f.IsExported() {
+			continue
+		}
+		if name == "" {
+			name = f.Name
+		}
+		if strings.EqualFold(key, name) {
+			return true
+		}
+	}
+	return false
 }
 
 // Post sends a POST request to a RESTCONF RPC endpoint.
