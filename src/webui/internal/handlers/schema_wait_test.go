@@ -3,10 +3,12 @@
 package handlers
 
 import (
+	"context"
 	"html/template"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -41,7 +43,24 @@ func TestPageWaitsForSchema(t *testing.T) {
 		}
 	}
 
+	// The first download is on its way
 	body := render(schema.NewCache(nil, t.TempDir(), ""))
 	has(body, "alert-info", "Downloading YANG schema",
 		`hx-get="/configure/keystore?tab=keys&amp;x=1"`, "X-Auto-Refresh")
+
+	// It failed: a cache directory below a file cannot be made
+	file := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(file, nil, 0o640); err != nil {
+		t.Fatal(err)
+	}
+	c := schema.NewCache(nil, filepath.Join(file, "yang"), "")
+	if c.Refresh(context.Background()) == nil {
+		t.Fatal("Refresh worked without a cache directory")
+	}
+	body = render(c)
+	has(body, "alert-error", "cannot write its cache directory",
+		`hx-get="/configure/keystore?tab=keys&amp;x=1"`, "X-Auto-Refresh")
+	if strings.Contains(body, file) {
+		t.Errorf("path of the host in: %s", body)
+	}
 }
