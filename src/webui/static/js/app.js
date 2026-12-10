@@ -1757,8 +1757,8 @@ function setBlockEnabled(el, on) {
   // On type select change in the Add Interface modal, show/enable the
   // matching <fieldset> and hide/disable the rest. Disabling siblings is
   // what keeps their inputs out of the form submission so only one
-  // `name="name"` reaches the server. Falls back to the "unsupported"
-  // panel for types whose Create path isn't implemented yet.
+  // `name="name"` reaches the server. A type without a fieldset of its
+  // own gets the name-only one.
   document.addEventListener('change', function (e) {
     var sel = e.target.closest && e.target.closest('#add-iface-type-select');
     if (!sel) return;
@@ -1773,15 +1773,11 @@ function setBlockEnabled(el, on) {
       if (isMatch) matched = fs;
     });
     if (!matched) {
-      var unsupported = document.getElementById('iface-fields-unsupported');
-      if (unsupported) {
-        unsupported.hidden = false;
-        unsupported.disabled = false;
-      }
+      matched = document.getElementById('iface-fields-name-only');
+      matched.hidden = false;
+      matched.disabled = false;
     }
-    var createBtn = document.getElementById('add-iface-create-btn');
-    if (createBtn) createBtn.disabled = !matched;
-    if (matched && matched.id === 'iface-fields-wifi') refreshWifiSec();
+    if (matched.id === 'iface-fields-wifi') refreshWifiSec();
   });
 
   // Configure > Hardware "+ Add hardware" picker: sync the hidden class

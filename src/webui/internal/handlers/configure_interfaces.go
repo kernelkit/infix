@@ -297,6 +297,9 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 			"lacp-sysprio":    schema.DescriptionOf(mgr, ifPath+lPath+"/lacp/system-priority"),
 			"vlan-id":         descOr(mgr, ifPath+"/infix-interfaces:vlan/id", "VLAN tag (1–4094) carried on the parent interface."),
 			"vlan-lower":      descOr(mgr, ifPath+"/infix-interfaces:vlan/lower-layer-if", "Parent (lower-layer) interface on which the VLAN sub-interface sits."),
+			"pppoe-lower":     schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:pppoe/lower-layer-if"),
+			"ppp-username":    schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:ppp/username"),
+			"ppp-secret":      schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:ppp/secret"),
 			"ipv4-address":    schema.DescriptionOf(mgr, ifPath+ip4+"/address/ip"),
 			"ipv4-prefix":     schema.DescriptionOf(mgr, ifPath+ip4+"/address/prefix-length"),
 			"ipv4-dhcp":       schema.DescriptionOf(mgr, ifPath+ip4+"/infix-dhcp-client:dhcp"),
@@ -757,6 +760,14 @@ func (h *ConfigureInterfacesHandler) CreateInterface(w http.ResponseWriter, r *h
 			"id":             vid,
 			"lower-layer-if": lowerIf,
 		}
+	case "pppoe":
+		lowerIf, user, secret := r.FormValue("lower-layer-if"), strings.TrimSpace(r.FormValue("username")), r.FormValue("secret")
+		if lowerIf == "" || user == "" || secret == "" {
+			renderSaveError(w, fmt.Errorf("a PPPoE interface needs a lower interface, a username and a secret"))
+			return
+		}
+		iface["infix-interfaces:pppoe"] = map[string]any{"lower-layer-if": lowerIf}
+		iface["infix-interfaces:ppp"] = map[string]any{"username": user, "secret": secret}
 	case "veth":
 		peer := strings.TrimSpace(r.FormValue("peer"))
 		if peer == "" {
@@ -2923,8 +2934,8 @@ func buildIfaceTypeList(mgr *schema.Manager) []ifaceTypeOption {
 	names := mgr.IdentitiesOf("infix-interface-type")
 	opts := make([]ifaceTypeOption, 0, len(names))
 	for _, name := range names {
-		if name == "loopback" {
-			continue // the kernel has exactly one, it cannot be created
+		if name == "loopback" || name == "other" {
+			continue // the device makes these itself, they cannot be added
 		}
 		opts = append(opts, ifaceTypeOption{
 			Slug:  name,
@@ -2961,6 +2972,7 @@ func buildWizardNames(taken map[string]bool) map[string]string {
 		"gretap":    nextFreeName("gretap", taken),
 		"vxlan":     nextFreeName("vxlan", taken),
 		"wifi":      nextFreeName("wifi", taken),
+		"pppoe":     nextFreeName("ppp", taken),
 	}
 }
 

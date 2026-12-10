@@ -1830,12 +1830,49 @@
         </table>
       </fieldset>
 
-      {{/* Unsupported types fall here: "other" only now. */}}
-      <fieldset class="iface-fields iface-fields-unsupported" id="iface-fields-unsupported" hidden disabled>
+      {{/* PPPoE — the model requires all three. */}}
+      <fieldset class="iface-fields" id="iface-fields-pppoe" hidden disabled>
+        <table class="info-table">
+          <tr>
+            <th>Lower interface{{template "field-info" (index $d "pppoe-lower")}}</th>
+            <td>
+              <select class="cfg-input" name="lower-layer-if" required>
+                {{range .AllNames}}<option value="{{.}}">{{.}}</option>{{end}}
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <th>Username{{template "field-info" (index $d "ppp-username")}}</th>
+            <td><input class="cfg-input" type="text" name="username" required autocomplete="off"></td>
+          </tr>
+          <tr>
+            <th>Secret{{template "field-info" (index $d "ppp-secret")}}</th>
+            <td>
+              <select class="cfg-input" name="secret" required>
+                {{range .WizardSymKeys}}<option value="{{.Name}}">{{.Name}}</option>{{end}}
+              </select>
+              {{if not .WizardSymKeys}}<p class="cfg-hint">Add the password as a symmetric key under <a href="/configure/keystore">Keystore</a> first.</p>{{end}}
+            </td>
+          </tr>
+          <tr>
+            <th>Name{{template "field-info" (index $d "name")}}</th>
+            <td><input class="cfg-input" type="text" name="name"
+                       value="{{index .WizardNames "pppoe"}}" required></td>
+          </tr>
+        </table>
+      </fieldset>
+
+      {{/* A type without a form here yet: modem. */}}
+      <fieldset class="iface-fields" id="iface-fields-name-only" hidden disabled>
+        <table class="info-table">
+          <tr>
+            <th>Name{{template "field-info" (index $d "name")}}</th>
+            <td><input class="cfg-input" type="text" name="name" required></td>
+          </tr>
+        </table>
         <p class="empty-message">
-          This interface type isn't supported by the curated form yet.
-          Use the <a href="/configure/tree?path=/ietf-interfaces:interfaces">Advanced YANG tree</a>
-          to configure it.
+          The interface is added with its name only.  Set up the rest under
+          <a href="/configure/tree?path=/ietf-interfaces:interfaces">Edit all</a>.
         </p>
       </fieldset>
     </div>

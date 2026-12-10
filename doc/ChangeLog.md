@@ -166,6 +166,9 @@ All notable changes to the project are documented in this file.
 - WebUI: the names of users, QoS profiles and files on the Advanced page
   were not checked before they were sent
 - WebUI: the DNS client page offered a port setting the device lacks
+- WebUI: a PPPoE or modem interface could not be added, the OK button
+  of the Add Interface dialog was disabled for them.  The type `other`,
+  which the device cannot create, is no longer offered
 - WebUI: a symmetric key could be stored without a value
 - WiFi: a scan on a radio that cannot scan while it runs an access point
   failed with `Operation not supported (-95)`, now with the reason

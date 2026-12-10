@@ -3019,9 +3019,6 @@ details.cfg-fold[open] > summary::before { transform: rotate(90deg); }
   padding: 0;
   margin: 0.5rem 0 0;
 }
-.iface-fields-unsupported {
-  padding: 0.5rem 0;
-}
 .cfg-hint {
   font-size: 0.8rem;
   color: var(--fg-muted);
