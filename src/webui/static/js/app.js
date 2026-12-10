@@ -480,6 +480,8 @@
   function comboElements(placeholder) {
     var box = document.createElement('div');
     box.className = 'cfg-combo';
+    // typing is no edit of the form, the pick changes the select
+    box.setAttribute('data-no-autosave', '');
     var input = document.createElement('input');
     input.type = 'text';
     input.className = 'cfg-input cfg-combo-input';
