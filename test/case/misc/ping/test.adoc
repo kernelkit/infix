@@ -1,0 +1,35 @@
+=== Ping
+
+ifdef::topdoc[:imagesdir: {topdoc}../../test/case/misc/ping]
+
+==== Description
+
+Verify the ping operations of infix-diagnostics.  A ping session
+returns an id at once, reports each probe in a notification and ends
+with a session-ended notification, also when it is stopped or cannot
+run.  A guest is refused, the factory NACM rules deny guests all
+operations.
+
+==== Topology
+
+image::topology.svg[Ping topology, align=center, scaledwidth=75%]
+
+==== Sequence
+
+. Set up topology and attach to target DUT
+. Add user jane to NACM group guest
+. Subscribe to the ping-probe and session-ended notifications
+. Start a ping session of 3 probes to 127.0.0.1
+. Verify probe 1 is reported as a reply
+. Verify probe 2 is reported as a reply
+. Verify probe 3 is reported as a reply
+. Verify the session ends completed, with 3 probes sent, 3 received and 0 percent lost
+. Start a ping session of 3600 probes to 127.0.0.1
+. Verify probe 1 is reported as a reply
+. Stop the session
+. Verify the session ends stopped
+. Start a ping session to the name no-such-host.invalid
+. Verify the session ends failed, with a text that says why
+. Verify jane is refused to start a ping session to 127.0.0.1
+
+
