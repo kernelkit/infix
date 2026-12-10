@@ -10,6 +10,7 @@ as a static route, to prevent routing loops.
 
 """
 
+import ipaddress
 import infamy, infamy.dhcp
 import infamy.route as route
 from infamy.util import parallel, until
@@ -25,15 +26,14 @@ def checkrun(dut):
 
 
 def delegated_prefix(dut):
-    """Delegated prefix from the client's log, or None"""
-    rc = dut.runsh("tail -50 /log/syslog | grep -o 'received delegated prefix [^ ]*'")
-    words = rc.stdout.split()
-    return words[-1] if words else None
-
-
-def checklog(dut):
-    """Check syslog for prefix delegation message"""
-    return delegated_prefix(dut) is not None
+    """Prefix delegated to the client, or None"""
+    lease = infamy.dhcp.client_lease(dut, port, "ipv6") or {}
+    prefixes = lease.get("delegated-prefix", [])
+    if isinstance(prefixes, dict):
+        prefixes = [prefixes]
+    for entry in prefixes:
+        return entry["prefix"]
+    return None
 
 
 with infamy.Test() as test:
@@ -81,12 +81,13 @@ with infamy.Test() as test:
             with test.step("Verify DHCPv6 client is running"):
                 until(lambda: checkrun(tgtssh), attempts=20)
 
-            with test.step("Verify prefix delegation in logs"):
-                # Prefix delegation may take longer on ARM hardware
-                until(lambda: checklog(tgtssh), attempts=30)
+            with test.step("Verify lease is bound with a delegated /64 prefix"):
+                pd = until(lambda: delegated_prefix(client))
+                lease = infamy.dhcp.client_lease(client, port, "ipv6")
+                assert lease["state"] == "bound", lease
+                assert ipaddress.ip_network(pd).prefixlen == 64, pd
 
             with test.step("Verify unreachable route for the delegated prefix"):
-                pd = delegated_prefix(tgtssh)
                 until(lambda: route.ipv6_route_exist(client, pd, proto="ietf-routing:static"),
                       attempts=30)
 
