@@ -21,8 +21,8 @@ All notable changes to the project are documented in this file.
   frames each traffic class has sent.  `show interface NAME` lists them
 - New `get-mesh-paths` action on the `mesh-point` container of a Wi-Fi
   interface, lists the mesh nodes the device has a path to and the peer
-  each is reached through.  `show interface NAME` lists them, see
-  [Mesh Paths][mesh-paths]
+  each is reached through.  `show interface NAME` and the interface
+  page in the WebUI list them, see [Mesh Paths][mesh-paths]
 - DHCP changes:
   - New DHCP relay agent, with support for option 82, the relay agent
     information option.  It relays per bridge port, to a server in the
