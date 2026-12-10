@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -56,6 +57,11 @@ func main() {
 
 	rc := restconf.NewClient(*restconfURL, *insecureTLS)
 
+	explicit := false
+	flag.Visit(func(f *flag.Flag) { explicit = explicit || f.Name == "yang-cache-dir" })
+	if !explicit {
+		*yangCacheDir = usableCacheDir(*yangCacheDir)
+	}
 	schemaCache := schema.NewCache(rc, *yangCacheDir, osVersionID())
 	if err := schemaCache.LoadFile(*schemaFile); err == nil {
 		log.Printf("schema: loaded %s", *schemaFile)
@@ -115,6 +121,29 @@ func envBool(key string) bool {
 	default:
 		return false
 	}
+}
+
+// usableCacheDir returns dir when it can be made, as on a device.  A
+// developer's host has no /var/cache to write to, there the YANG files go
+// below the user's own cache directory.  That one starts out empty on
+// every run: the image version that keeps a cache apart on a device is
+// that of the host here, and says nothing about the device at the other
+// end or the image it runs.
+func usableCacheDir(dir string) string {
+	err := os.MkdirAll(dir, 0750)
+	if err == nil {
+		return dir
+	}
+	base, uerr := os.UserCacheDir()
+	if uerr != nil {
+		return dir // the schema pages say that it cannot be written
+	}
+	own := filepath.Join(base, "infix-webui", "yang")
+	if rerr := os.RemoveAll(own); rerr != nil {
+		log.Printf("schema: %v", rerr)
+	}
+	log.Printf("schema: %v, YANG files go to %s", err, own)
+	return own
 }
 
 // osVersionID is VERSION_ID from /etc/os-release, empty when unavailable.
