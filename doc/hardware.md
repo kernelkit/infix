@@ -170,10 +170,11 @@ is needed (see _alder.dtsi_ for full example).
 
 Two USB ports are also exposed in QEMU for test purpose.
 
-All USB ports in the system will be disabled during boot due to the file
-`board/common/rootfs/etc/modprobe.d/usbcore.conf`.  If you do not want
-Infix to control USB port(s), remove the file or manually enable the USB
-bus, here is an example:
+All user-accessible USB ports in the system are disabled during boot by
+the kernel command line option `usbcore.authorized_default=2`, set in
+the boot loader configuration of each architecture.  If you do not want
+the system to control USB port(s), remove the option or manually enable
+the USB bus, here is an example:
 
 ```bash
 # Enable the bus
