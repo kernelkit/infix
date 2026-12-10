@@ -47,6 +47,7 @@ All notable changes to the project are documented in this file.
   with more than one switch chip
 - Fix #1855: member ports of a LAG in LACP mode were missing from
   `show interface` and the operational data
+- Fix #1880: Python error in `show bridge stp` during a topology change
 - Fix Wi-Fi station roaming on Raspberry Pi
 - IGMP/MLD snooping: when one of several receivers behind a bridge port
   left a group, a single lost query or report cut the multicast for the

@@ -1951,7 +1951,7 @@ class Iface:
             print(f"{'topology change':<{20}}:")
             print(f"{'  count':<{20}}: {tc.get('count', 'UNKNOWN')}")
             print(f"{'  in progress':<{20}}: {'YES' if tc.get('in-progress') else 'no'}")
-            print(f"{'  last change':<{20}}: {Date.from_yang(tc.get('time')).pretty()}")
+            print(f"{'  last change':<{20}}: {Date.from_yang(tc.get('time')).pretty() if tc.get('time') else 'UNKNOWN'}")
             print(f"{'  port':<{20}}: {tc.get('port', 'UNKNOWN')}")
 
 
