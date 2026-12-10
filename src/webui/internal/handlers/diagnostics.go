@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html/template"
 	"io"
@@ -22,8 +23,9 @@ import (
 )
 
 // DiagnosticsHandler serves the Maintenance > Diagnostics page: ping,
-// traceroute, mtr (interactive hop table) and DNS lookup.  Long-running
-// tools stream over SSE, mirroring the software-progress and logs-tail
+// traceroute, mtr (interactive hop table) and DNS lookup.  Ping runs on
+// the device through infix-diagnostics, the other tools are still spawned
+// here.  Long-running tools stream over SSE, mirroring the software-progress and logs-tail
 // handlers; client disconnect (the Stop button closing the EventSource)
 // cancels the request context, which CommandContext turns into a kill +
 // reap of the spawned tool.
@@ -169,21 +171,6 @@ func diagCommand(tool, target, family, iface string, q url.Values) (bin string, 
 	}
 
 	switch tool {
-	case "ping":
-		bin = "ping"
-		args = []string{"-c", strconv.Itoa(clampInt(q.Get("count"), 3, 1, 100))}
-		if fam != "" {
-			args = append(args, fam)
-		}
-		if sz := q.Get("size"); sz != "" {
-			args = append(args, "-s", strconv.Itoa(clampInt(sz, 56, 0, 65500)))
-		}
-		if iface != "" {
-			args = append(args, "-I", iface)
-		}
-		args = append(args, "-W", "2", target)
-		return bin, args, true
-
 	case "traceroute":
 		bin = "traceroute"
 		args = []string{"-n", "-m", strconv.Itoa(clampInt(q.Get("maxhops"), 30, 1, 64))}
@@ -284,6 +271,11 @@ func (h *DiagnosticsHandler) Run(w http.ResponseWriter, r *http.Request) {
 	}
 	iface := h.validIface(r, q.Get("iface"))
 
+	if tool == "ping" {
+		h.streamPing(w, r, flusher, target, family, iface, q)
+		return
+	}
+
 	bin, args, ok := diagCommand(tool, target, family, iface, q)
 	if !ok {
 		sseLine(w, flusher, "Error: unknown tool")
@@ -298,6 +290,158 @@ func (h *DiagnosticsHandler) Run(w http.ResponseWriter, r *http.Request) {
 	h.streamLines(w, r, flusher, bin, args, func(line string) {
 		sseLine(w, flusher, line)
 	})
+}
+
+// streamPing runs a ping session on the device with the start-ping RPC
+// and turns its notifications into lines.  The RPCs run with the
+// logged-in user's credentials, so NACM decides who may ping.  A client
+// that goes away stops the session.
+func (h *DiagnosticsHandler) streamPing(w http.ResponseWriter, r *http.Request, flusher http.Flusher, target, family, iface string, q url.Values) {
+	ctx, cancel := context.WithCancel(r.Context())
+	defer cancel()
+
+	fail := func(what string, err error) {
+		log.Printf("diagnostics: %s: %v", what, err)
+		msg := "Error: " + what
+		var re *restconf.Error
+		if errors.As(err, &re) && re.Message != "" {
+			msg += ": " + re.Message
+		}
+		sseLine(w, flusher, msg)
+		sseDone(w, flusher)
+	}
+
+	events, err := h.RC.Subscribe(ctx, "/infix-diagnostics:ping-probe | /infix-diagnostics:session-ended")
+	if err != nil {
+		fail("cannot follow the ping", err)
+		return
+	}
+
+	in := map[string]any{
+		"destination": target,
+		"count":       clampInt(q.Get("count"), 3, 1, 100),
+		"size":        clampInt(q.Get("size"), 56, 0, 65500),
+		"timeout":     2,
+	}
+	switch family {
+	case "4":
+		in["address-family"] = "ipv4"
+	case "6":
+		in["address-family"] = "ipv6"
+	}
+	if iface != "" {
+		in["source-interface"] = iface
+	}
+	var reply struct {
+		Output struct {
+			ID uint32 `json:"id"`
+		} `json:"infix-diagnostics:output"`
+	}
+	err = h.RC.CallRPC(ctx, "/operations/infix-diagnostics:start-ping",
+		map[string]any{"infix-diagnostics:input": in}, &reply)
+	if err != nil {
+		fail("cannot start ping", err)
+		return
+	}
+	id := reply.Output.ID
+
+	stop := func() {
+		sctx, scancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer scancel()
+		err := h.RC.CallRPC(sctx, "/operations/infix-diagnostics:stop",
+			map[string]any{"infix-diagnostics:input": map[string]any{"id": id}}, nil)
+		if err != nil {
+			log.Printf("diagnostics: stop ping session %d: %v", id, err)
+		}
+	}
+
+	heartbeat := time.NewTicker(15 * time.Second)
+	defer heartbeat.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			stop()
+			return
+		case event, ok := <-events:
+			if !ok {
+				stop()
+				sseLine(w, flusher, "Error: lost contact with the ping")
+				sseDone(w, flusher)
+				return
+			}
+			if raw, ok := event["infix-diagnostics:ping-probe"]; ok {
+				var p pingProbe
+				if json.Unmarshal(raw, &p) == nil && p.ID == id {
+					sseLine(w, flusher, p.String())
+				}
+			}
+			if raw, ok := event["infix-diagnostics:session-ended"]; ok {
+				var e pingEnded
+				if json.Unmarshal(raw, &e) == nil && e.ID == id {
+					for _, line := range e.Lines() {
+						sseLine(w, flusher, line)
+					}
+					sseDone(w, flusher)
+					return
+				}
+			}
+		case <-heartbeat.C:
+			fmt.Fprint(w, ": keep-alive\n\n")
+			flusher.Flush()
+		}
+	}
+}
+
+// pingProbe is the ping-probe notification of infix-diagnostics.
+type pingProbe struct {
+	ID       uint32 `json:"id"`
+	Address  string `json:"address"`
+	Sequence uint32 `json:"sequence"`
+	Result   string `json:"result"`
+	RTT      string `json:"round-trip-time"`
+	TTL      *uint8 `json:"ttl"`
+}
+
+func (p pingProbe) String() string {
+	switch p.Result {
+	case "reply":
+		s := fmt.Sprintf("Reply from %s: seq=%d", p.Address, p.Sequence)
+		if p.TTL != nil {
+			s += fmt.Sprintf(" ttl=%d", *p.TTL)
+		}
+		return s + fmt.Sprintf(" time=%s ms", p.RTT)
+	case "unreachable":
+		return fmt.Sprintf("Destination unreachable: seq=%d", p.Sequence)
+	}
+	return fmt.Sprintf("No answer: seq=%d", p.Sequence)
+}
+
+// pingEnded is the session-ended notification of infix-diagnostics.
+type pingEnded struct {
+	ID      uint32 `json:"id"`
+	Reason  string `json:"reason"`
+	Text    string `json:"text"`
+	Summary struct {
+		Sent     uint32 `json:"sent"`
+		Received uint32 `json:"received"`
+		Loss     uint8  `json:"loss"`
+		Min      string `json:"min"`
+		Avg      string `json:"avg"`
+		Max      string `json:"max"`
+	} `json:"summary"`
+}
+
+func (e pingEnded) Lines() []string {
+	if e.Reason == "failed" {
+		return []string{"Error: " + e.Text}
+	}
+
+	sum := e.Summary
+	lines := []string{"", fmt.Sprintf("%d probes sent, %d received, %d%% loss", sum.Sent, sum.Received, sum.Loss)}
+	if sum.Received > 0 {
+		lines = append(lines, fmt.Sprintf("Round-trip min/avg/max = %s/%s/%s ms", sum.Min, sum.Avg, sum.Max))
+	}
+	return lines
 }
 
 // streamLines spawns bin/args and invokes onLine for each output line,
