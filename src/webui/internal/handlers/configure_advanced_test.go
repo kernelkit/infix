@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -69,8 +71,25 @@ func newAdvHandler(t *testing.T, rc restconf.Fetcher) *ConfigureAdvancedHandler 
 	return &ConfigureAdvancedHandler{
 		Template: minimalCfgAdvTmpl,
 		RC:       rc,
-		Schema:   schema.NewCache(rc, t.TempDir(), ""),
+		Schema:   stubSchemaCache(t, rc),
 	}
+}
+
+// stubSchemaCache is a cache with a schema of no use to anyone, for a
+// test of a page that reads nothing from it: without one the page waits
+// for the schema and shows nothing else.
+func stubSchemaCache(t *testing.T, rc restconf.Fetcher) *schema.Cache {
+	t.Helper()
+	dir := t.TempDir()
+	stub := "module stub { namespace \"urn:stub\"; prefix s; }"
+	if err := os.WriteFile(filepath.Join(dir, "stub.yang"), []byte(stub), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c := schema.NewCache(rc, dir, "")
+	if err := c.LoadFromCache(); err != nil || c.Manager() == nil {
+		t.Fatalf("stub schema: %v", err)
+	}
+	return c
 }
 
 func newAdvRequest(t *testing.T, method, target string, form url.Values) *http.Request {

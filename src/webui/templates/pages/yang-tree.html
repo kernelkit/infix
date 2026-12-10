@@ -5,13 +5,7 @@
 {{define "content"}}
 <div class="configure-page">
   {{if .Loading}}
-  <div class="alert alert-info"
-       hx-get="{{.TreeBase}}"
-       hx-trigger="every 3s"
-       hx-target="#content"
-       hx-swap="innerHTML">
-    Downloading YANG schema from device&hellip; this takes a moment on first login.
-  </div>
+  {{template "schema-loading" .}}
   {{else}}
   <div class="yang-layout">
 

@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"html/template"
+	"log"
 	"infix/webui/internal/schema"
 	"net/http"
 	"strings"
@@ -31,6 +32,37 @@ type PageData struct {
 	// yanger / sysrepo startup) to self-recover without the user
 	// having to remember to reload.
 	RetryAfter int
+	// Loading is set while a page waits for the YANG schema, see
+	// awaitSchema.  SchemaPoll is the URL it asks again.
+	Loading    bool
+	SchemaPoll string
+}
+
+// awaitSchema returns the schema, nil when there is none yet.  The page
+// is then for renderPage as it is, before anything is read from the
+// device: all it shows is the "schema-loading" notice, which asks for
+// the page again until the schema is there.
+func (p *PageData) awaitSchema(c *schema.Cache, r *http.Request) *schema.Manager {
+	mgr := c.Manager()
+	if mgr != nil {
+		return mgr
+	}
+	p.Loading = true
+	// With the query, a link to a node of the tree keeps its target
+	p.SchemaPoll = r.URL.RequestURI()
+	return nil
+}
+
+// renderPage executes the named page template, or only its content for
+// an htmx swap.
+func renderPage(w http.ResponseWriter, r *http.Request, tmpl *template.Template, name string, data any) {
+	if r.Header.Get("HX-Request") == "true" {
+		name = "content"
+	}
+	if err := tmpl.ExecuteTemplate(w, name, data); err != nil {
+		log.Printf("template error: %v", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+	}
 }
 
 func csrfToken(ctx context.Context) string {

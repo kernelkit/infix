@@ -68,7 +68,6 @@ type groupCandidate struct {
 
 type cfgUsersPageData struct {
 	PageData
-	Loading      bool
 	Users        []cfgUserDisplay
 	Groups       []cfgGroupDisplay
 	Error        string
@@ -95,6 +94,11 @@ func (h *ConfigureUsersHandler) Overview(w http.ResponseWriter, r *http.Request)
 	data := cfgUsersPageData{
 		PageData: newPageData(w, r, "configure-users", "Users & Groups"),
 	}
+	mgr := data.awaitSchema(h.Schema, r)
+	if mgr == nil {
+		renderPage(w, r, h.Template, "configure-users.html", data)
+		return
+	}
 
 	// Read via the full system path (same as configure-system) to avoid
 	// sub-path encoding issues. Fall back to running if candidate is empty.
@@ -113,8 +117,6 @@ func (h *ConfigureUsersHandler) Overview(w http.ResponseWriter, r *http.Request)
 	const userPath = "/ietf-system:system/authentication/user"
 	const shellPath = userPath + "/infix-system:shell"
 	data.CryptMethods = CryptMethods
-	mgr := h.Schema.Manager()
-	data.Loading = mgr == nil
 	var defaultShell string
 	if mgr != nil {
 		data.ShellOptions = schema.OptionsFor(mgr, shellPath)

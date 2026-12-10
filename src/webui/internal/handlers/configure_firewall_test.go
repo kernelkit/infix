@@ -49,7 +49,7 @@ func TestConfigureFirewallOverview_AddressSets(t *testing.T) {
 	h := &ConfigureFirewallHandler{
 		Template: minimalCfgFwTmpl,
 		RC:       mock,
-		Schema:   schema.NewCache(mock, t.TempDir(), ""),
+		Schema:   stubSchemaCache(t, mock),
 	}
 
 	req := httptest.NewRequest(http.MethodGet, "/configure/firewall", nil)

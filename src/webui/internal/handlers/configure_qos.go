@@ -202,7 +202,6 @@ func schemaRange(mgr *schema.Manager, path string) string {
 type cfgQoSPageData struct {
 	PageData
 	Error      string
-	Loading    bool
 	Profiles   []qosProfileRow
 	Options    map[string][]schema.IdentityOption // by form field name
 	TrustText  map[string]string                  // trust value to its description
@@ -373,8 +372,11 @@ func fillQoSEditor(data *cfgQoSPageData, mgr *schema.Manager) qosDefaults {
 // Overview lists the profiles with the ports on each and an editor per row.
 func (h *ConfigureQoSHandler) Overview(w http.ResponseWriter, r *http.Request) {
 	data := cfgQoSPageData{PageData: newPageData(w, r, "configure-qos", "QoS Profiles"), Templates: qosTemplates}
-	mgr := h.Schema.Manager()
-	data.Loading = mgr == nil
+	mgr := data.awaitSchema(h.Schema, r)
+	if mgr == nil {
+		renderPage(w, r, h.Template, "configure-qos.html", data)
+		return
+	}
 	var def qosDefaults
 	if mgr != nil {
 		def = fillQoSEditor(&data, mgr)

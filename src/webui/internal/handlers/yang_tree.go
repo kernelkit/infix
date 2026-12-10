@@ -99,7 +99,6 @@ type treeNodeData struct {
 type yangTreePageData struct {
 	PageData
 	Nodes       []*treeNodeData
-	Loading     bool
 	InitialPath string // non-empty: auto-load this node in the right pane on page load
 	ReadOnly    bool   // true for the operational status tree
 	TreeBase    string // URL prefix: "/configure/tree" or "/status/tree"
@@ -220,10 +219,7 @@ func (h *TreeHandler) Overview(w http.ResponseWriter, r *http.Request) {
 		TreeBase:    base,
 	}
 
-	mgr := h.Cache.Manager()
-	if mgr == nil {
-		data.Loading = true
-	} else {
+	if mgr := data.awaitSchema(h.Cache, r); mgr != nil {
 		nodes, err := h.childrenFunc(mgr)("/")
 		if err == nil {
 			treeNodes := make([]*treeNodeData, len(nodes))
