@@ -142,6 +142,10 @@ func (h *ConfigureKeystoreHandler) AddSymKey(w http.ResponseWriter, r *http.Requ
 		renderSaveError(w, fmt.Errorf("name is required"))
 		return
 	}
+	if value == "" {
+		renderSaveError(w, fmt.Errorf("value: a key cannot be empty"))
+		return
+	}
 
 	// Passphrase values are base64-encoded plaintext in the YANG model.
 	keyB64 := base64.StdEncoding.EncodeToString([]byte(value))
@@ -420,6 +424,10 @@ func (h *ConfigureKeystoreHandler) UpdateSymKey(w http.ResponseWriter, r *http.R
 	}
 	name := r.PathValue("name")
 	value := r.FormValue("value")
+	if value == "" {
+		renderSaveError(w, fmt.Errorf("value: a key cannot be empty"))
+		return
+	}
 	format := r.FormValue("format")
 	if format == "" {
 		format = "infix-crypto-types:passphrase-key-format"

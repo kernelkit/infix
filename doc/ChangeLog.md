@@ -166,6 +166,7 @@ All notable changes to the project are documented in this file.
 - WebUI: the names of users, QoS profiles and files on the Advanced page
   were not checked before they were sent
 - WebUI: the DNS client page offered a port setting the device lacks
+- WebUI: a symmetric key could be stored without a value
 - WiFi: a scan on a radio that cannot scan while it runs an access point
   failed with `Operation not supported (-95)`, now with the reason
 - A bridge with, e.g., LLDP in `ieee-group-forward` did not forward it
