@@ -54,6 +54,8 @@ All notable changes to the project are documented in this file.
   others on that port for up to a second
 - DHCP client: an interface could keep its fallback link-local address,
   169.254.x.y, after the DHCP client was removed from it
+- Banana Pi BPI-R3: no button rebooted the device.  The WPS button now
+  does, the RST button is not used, see the [board README][bpi-r3-buttons]
 - LACP: the operational data of a link aggregate and its member ports
   could show an old LACP state, e.g., a partner that was not yet
   collecting and distributing, long after the link was in full use
@@ -85,6 +87,7 @@ All notable changes to the project are documented in this file.
 [upgrade-upload]: https://www.kernelkit.org/infix/latest/upgrade/#uploading-a-bundle
 [dhcp-relay]: https://www.kernelkit.org/infix/latest/dhcp-relay/
 [dhcp-port]: https://www.kernelkit.org/infix/latest/dhcp/#address-per-port
+[bpi-r3-buttons]: https://github.com/kernelkit/infix/tree/main/board/aarch64/bananapi-bpi-r3#buttons
 
 [v26.11.0][] - 2026-11-30
 -------------------------

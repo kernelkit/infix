@@ -1,0 +1,12 @@
+/ {
+	/* RST is wired to the M.2 slot's CLKREQ#, the WPS button reboots */
+	gpio-keys {
+		compatible = "gpio-keys";
+
+		wps-key {
+			label = "reset";
+			linux,code = <KEY_RESTART>;
+			gpios = <&pio 10 GPIO_ACTIVE_LOW>;
+		};
+	};
+};

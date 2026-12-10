@@ -28,6 +28,18 @@ differences are:
 - USB 3.0 port
 - Mini PCIe slot
 
+### Buttons
+
+| Board       | Button | Function          |
+|-------------|--------|-------------------|
+| BPI-R3      | WPS    | Reboot the device |
+| BPI-R3      | RST    | Not used          |
+| BPI-R3 Mini | RST    | Reboot the device |
+
+On the BPI-R3 the RST button shares its signal with the M.2 slot, so it
+cannot be used while the slot is enabled.  Press the WPS button to
+reboot the device.
+
 ### Default Network Configuration
 
 Infix comes preconfigured with:
