@@ -394,7 +394,7 @@ There are essentially two ways of adding support for a new YANG model:
  - The Infix way, using libsrx (the `lydx_*()` functions)
 
 The former is well documented in sysrepo, and the latter is best taught
-by example, e.g., `src/confd/src/infix-dhcp.c`.  Essentially libsrx is a
+by example, e.g., `src/confd/src/dhcp-client.c`.  Essentially libsrx is a
 way of traversing the libyang tree instead of fetching changes by XPath.
 
 When working with `confd` you likely want to enable full debug mode,
