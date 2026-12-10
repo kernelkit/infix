@@ -1681,6 +1681,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#mesh-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mesh paths
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#mesh-portal-bridge-integration" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3480,6 +3491,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#mesh-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mesh paths
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#mesh-portal-bridge-integration" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4497,6 +4519,26 @@ admin@example:/config/interface/wifi-mesh/&gt; <b>leave</b>
   interface can be added to a bridge as a mesh portal</li>
 <li><code>security secret</code>: Keystore reference for the WPA3-SAE passphrase</li>
 </ul>
+<h3 id="mesh-paths">Mesh paths<a class="headerlink" href="#mesh-paths" title="Permanent link">¶</a></h3>
+<p>A mesh point finds a path to another node when it has traffic for it,
+and forgets the path when it has been idle.  <code>show interface</code> on the
+mesh interface lists the paths in use, after the connected peers:</p>
+<pre class="cli"><code>admin@example:/&gt; <b>show interface wifi-mesh</b>
+...
+MESH PATHS:
+<span class="header">DESTINATION        NEXT HOP           HOPS  METRIC  ACTIVE  EXPIRES</span>
+02:00:00:00:02:00  02:00:00:00:02:00     1     171  yes        4.9s
+02:00:00:00:03:00  02:00:00:00:02:00     2     342  yes        3.1s
+</code></pre>
+
+<p><code>NEXT HOP</code> is the peer that traffic for the node is sent to.  For a node
+that is a peer, it is the node itself.  A lower <code>METRIC</code> is a better
+path.  <code>EXPIRES</code> is the time left until the path is looked up again.</p>
+<p>The list has no entry for a node the device has not sent traffic to
+lately.  Ping the node and it shows up.</p>
+<p>Over NETCONF and <a href="../scripting-restconf/">RESTCONF</a> the paths are read
+with the <code>get-mesh-paths</code> action on the <code>mesh-point</code> container of the
+interface, they are not in the operational datastore.</p>
 <h3 id="mesh-portal-bridge-integration">Mesh portal (bridge integration)<a class="headerlink" href="#mesh-portal-bridge-integration" title="Permanent link">¶</a></h3>
 <p>To connect the wireless mesh to a wired LAN, add the mesh interface to
 a bridge:</p>
