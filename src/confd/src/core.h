@@ -265,6 +265,7 @@ int syslog_rpc_init(struct confd *confd);
 
 /* system.c */
 int system_rpc_init (struct confd *confd);
+bool is_admin_user  (sr_session_ctx_t *session, const char *user);
 int hostnamefmt      (struct confd *confd, const char *fmt, char *hostnm, size_t hostlen, char *domain, size_t domlen);
 int system_change(sr_session_ctx_t *session, struct lyd_node *config, struct lyd_node *diff, sr_event_t event, struct confd *confd);
 
@@ -317,6 +318,9 @@ int support_rpc_init(struct confd *confd);
 
 /* locate.c */
 int locate_rpc_init(struct confd *confd);
+
+/* diagnostics.c */
+int diagnostics_rpc_init(struct confd *confd);
 
 /* alarm.c */
 int alarm_rpc_init(struct confd *confd);
