@@ -31,9 +31,9 @@ Infix comes preconfigured with:
 <img align="right" src="bpi-r64-sw1.png" alt="SW1 Boot Switch" width=90 padding=10>
 
 The BPI-R64 has a 2-position DIP switch (SW1) for selecting the boot device.
-The MT7622 Boot ROM always tries SD first if a card is present, so you can
-leave SW1 in the OFF (eMMC) position and simply insert or remove an SD card
-to control boot device selection.
+The MT7622 Boot ROM only looks at the SD card when SW1 is ON.  With SW1
+OFF an inserted card is ignored and the board boots from eMMC.  With SW1
+ON the Boot ROM falls back to eMMC if it finds no bootable SD card.
 
 | SW1 | Boot device |
 |-----|-------------|
@@ -53,7 +53,7 @@ to control boot device selection.
    dd if=infix-*-bpi-r64-sdcard.img of=/dev/sdX bs=4M status=progress
    ```
 
-2. **Insert SD card and power on**
+2. **Set SW1 to ON, insert the SD card and power on**
 3. **Connect console:** 115200 8N1 — use the dedicated Debug UART header
    just below the 40-pin GPIO header; pins are labeled GND, RX, TX on the board
 4. **Default login:** `admin` / `admin`
@@ -78,7 +78,7 @@ drive.
 
 #### Step 1: Boot from SD card
 
-1. Insert SD card with Infix
+1. Set SW1 to ON and insert the SD card with Infix
 2. Power on and break into U-Boot (press Ctrl-C during boot)
 
 #### Step 2: Write the eMMC image from U-Boot
@@ -108,7 +108,7 @@ mmc partconf 0 1 1 0
 #### Step 4: Boot from eMMC
 
 1. Power off the board
-2. Remove SD card and USB drive
+2. Remove SD card and USB drive, and set SW1 to OFF
 3. Power on
 
 ## Giving the Board a Permanent MAC Address
