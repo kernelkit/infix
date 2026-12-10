@@ -538,7 +538,7 @@ func (h *TreeHandler) TreeNode(w http.ResponseWriter, r *http.Request) {
 	data := &nodeDetailData{Node: node, ReadOnly: h.ReadOnly}
 	if node.Kind == "leaf" || node.Kind == "leaf-list" {
 		item := &leafGroupItem{Node: node}
-		resolveLeafItem(item, h.fetchLeafValue(r, path))
+		h.resolveLeaf(item, h.fetchLeafValue(r, path))
 		data.CurrentValue = item.CurrentValue
 		data.UsingDefault = item.UsingDefault
 		data.IsBinary = item.IsBinary
@@ -605,7 +605,7 @@ func (h *TreeHandler) buildLeafGroup(r *http.Request, mgr *schema.Manager, path,
 			if values != nil {
 				val = values[c.Name]
 			}
-			resolveLeafItem(item, val)
+			h.resolveLeaf(item, val)
 			item.LeafrefValues = h.fetchLeafrefValues(r, mgr, c)
 			if c.Kind == "leaf-list" {
 				setLeafListChoices(item, val)
@@ -1800,6 +1800,15 @@ func resolveLeafItem(item *leafGroupItem, val string) {
 	} else {
 		item.CurrentValue = val
 	}
+}
+
+// resolveLeaf is resolveLeafItem, but the status tree leaves a boolean
+// the device does not report unset: only the configuration takes it as false.
+func (h *TreeHandler) resolveLeaf(item *leafGroupItem, val string) {
+	if h.ReadOnly && val == "" && item.Node.Default == "" {
+		return
+	}
+	resolveLeafItem(item, val)
 }
 
 // TogglePresence serves PUT and DELETE /configure/tree/presence?path=...

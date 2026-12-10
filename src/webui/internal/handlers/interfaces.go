@@ -672,7 +672,7 @@ func buildIfaceList(raw []ifaceJSON, fwdSet map[string]bool) []ifaceEntry {
 			me.IsMember = true
 			me.IsLastMember = i == len(members)-1
 			me.GroupID = iface.Name
-			if child.BridgePort != nil && child.BridgePort.STP != nil &&
+			if child.OperStatus == "up" && child.BridgePort != nil && child.BridgePort.STP != nil &&
 				child.BridgePort.STP.CIST != nil && child.BridgePort.STP.CIST.State != "" {
 				me.Status = child.BridgePort.STP.CIST.State
 				me.StatusUp = me.Status == "forwarding"

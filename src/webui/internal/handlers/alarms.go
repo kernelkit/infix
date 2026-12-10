@@ -10,8 +10,10 @@ import (
 	"log"
 	"net/http"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
+	"time"
 
 	"infix/webui/internal/restconf"
 )
@@ -43,6 +45,9 @@ type Alarm struct {
 	CloseVals string
 	ClearVals string
 }
+
+// open says that the alarm is neither cleared nor closed by an operator.
+func (a Alarm) open() bool { return !a.Cleared && a.State != "closed" }
 
 type alarmChange struct {
 	Time     string
@@ -87,7 +92,6 @@ type alarmsPageData struct {
 	PageData
 	Alarms  []Alarm
 	Shelved []Alarm
-	Active  int // not cleared
 	Open    int // not cleared and not closed, what Close all acts on
 	Notice  string
 	Error   string
@@ -103,10 +107,12 @@ type AlarmsHandler struct {
 
 // Overview renders the alarms page (GET /alarms).
 func (h *AlarmsHandler) Overview(w http.ResponseWriter, r *http.Request) {
-	h.render(w, r, "", "")
+	h.render(w, r, "", "", nil)
 }
 
-func (h *AlarmsHandler) render(w http.ResponseWriter, r *http.Request, notice, errMsg string) {
+// render shows the page.  After an action the device updates the list a
+// moment late, so it is read again while an alarm is still pending.
+func (h *AlarmsHandler) render(w http.ResponseWriter, r *http.Request, notice, errMsg string, pending func(Alarm) bool) {
 	data := alarmsPageData{
 		PageData: newPageData(w, r, "alarms", "Alarms"),
 		Notice:   notice,
@@ -115,17 +121,18 @@ func (h *AlarmsHandler) render(w http.ResponseWriter, r *http.Request, notice, e
 
 	ctx := context.WithoutCancel(r.Context())
 	list, shelved, err := fetchAlarms(ctx, h.RC)
+	for try := 0; err == nil && pending != nil && slices.ContainsFunc(list, pending) && try < 5; try++ {
+		time.Sleep(200 * time.Millisecond)
+		list, shelved, err = fetchAlarms(ctx, h.RC)
+	}
 	if err != nil {
 		log.Printf("restconf alarms: %v", err)
 		data.Error = "Failed to fetch alarms"
 	}
 	data.Alarms, data.Shelved = list, shelved
 	for _, a := range list {
-		if !a.Cleared {
-			data.Active++
-			if a.State != "closed" {
-				data.Open++
-			}
+		if a.open() {
+			data.Open++
 		}
 	}
 
@@ -144,10 +151,11 @@ func (h *AlarmsHandler) render(w http.ResponseWriter, r *http.Request, notice, e
 func (h *AlarmsHandler) SetState(w http.ResponseWriter, r *http.Request) {
 	state := r.FormValue("state")
 	if state != "ack" && state != "closed" {
-		h.render(w, r, "", "Unknown operator state")
+		h.render(w, r, "", "Unknown operator state", nil)
 		return
 	}
-	path := alarmPath(r.FormValue("resource"), r.FormValue("type"), r.FormValue("qualifier")) + "/set-operator-state"
+	res, typ, qual := r.FormValue("resource"), r.FormValue("type"), r.FormValue("qualifier")
+	path := alarmPath(res, typ, qual) + "/set-operator-state"
 	input := map[string]any{"state": state}
 	if text := strings.TrimSpace(r.FormValue("text")); text != "" {
 		input["text"] = text
@@ -155,14 +163,17 @@ func (h *AlarmsHandler) SetState(w http.ResponseWriter, r *http.Request) {
 	err := h.RC.PostJSON(r.Context(), path, map[string]any{"ietf-alarms:input": input})
 	if err != nil {
 		log.Printf("set-operator-state: %v", err)
-		h.render(w, r, "", "Failed to update the alarm: "+err.Error())
+		h.render(w, r, "", "Failed to update the alarm: "+err.Error(), nil)
 		return
 	}
 	verb := "acknowledged"
 	if state == "closed" {
 		verb = "closed"
 	}
-	h.render(w, r, "Alarm on "+resourceName(r.FormValue("resource"))+" "+verb, "")
+	h.render(w, r, "Alarm on "+resourceName(res)+" "+verb, "", func(a Alarm) bool {
+		n := len(a.History)
+		return a.Resource == res && a.TypeID == typ && a.Qualifier == qual && (n == 0 || a.History[n-1].State != state)
+	})
 }
 
 // CloseAll closes every alarm that is not cleared, in one action on
@@ -179,25 +190,28 @@ func (h *AlarmsHandler) CloseAll(w http.ResponseWriter, r *http.Request) {
 	err := h.RC.CallRPC(r.Context(), "/data/ietf-alarms:alarms/alarm-list/infix-alarms:set-operator-state", input, &reply)
 	if err != nil {
 		log.Printf("set-operator-state: %v", err)
-		h.render(w, r, "", "Failed to close the alarms: "+err.Error())
+		h.render(w, r, "", "Failed to close the alarms: "+err.Error(), nil)
 		return
 	}
-	h.render(w, r, fmt.Sprintf("Closed %d alarm(s)", reply.Output.Changed), "")
+	h.render(w, r, fmt.Sprintf("Closed %d alarm(s)", reply.Output.Changed), "", Alarm.open)
 }
 
 // Clear clears an external alarm (POST /alarms/clear).
 func (h *AlarmsHandler) Clear(w http.ResponseWriter, r *http.Request) {
-	input := map[string]any{"resource": r.FormValue("resource")}
-	if q := r.FormValue("qualifier"); q != "" {
-		input["alarm-type-qualifier"] = q
+	res, qual := r.FormValue("resource"), r.FormValue("qualifier")
+	input := map[string]any{"resource": res}
+	if qual != "" {
+		input["alarm-type-qualifier"] = qual
 	}
 	err := h.RC.PostJSON(r.Context(), "/operations/infix-alarms:clear-alarm", map[string]any{"infix-alarms:input": input})
 	if err != nil {
 		log.Printf("clear-alarm: %v", err)
-		h.render(w, r, "", "Failed to clear the alarm: "+err.Error())
+		h.render(w, r, "", "Failed to clear the alarm: "+err.Error(), nil)
 		return
 	}
-	h.render(w, r, "Alarm on "+r.FormValue("resource")+" cleared", "")
+	h.render(w, r, "Alarm on "+res+" cleared", "", func(a Alarm) bool {
+		return a.Resource == res && a.Qualifier == qual && a.External && !a.Cleared
+	})
 }
 
 // Purge removes the cleared alarms from the list (POST /alarms/purge).
@@ -207,10 +221,10 @@ func (h *AlarmsHandler) Purge(w http.ResponseWriter, r *http.Request) {
 		map[string]any{"ietf-alarms:input": input})
 	if err != nil {
 		log.Printf("purge-alarms: %v", err)
-		h.render(w, r, "", "Failed to purge: "+err.Error())
+		h.render(w, r, "", "Failed to purge: "+err.Error(), nil)
 		return
 	}
-	h.render(w, r, "Cleared alarms purged", "")
+	h.render(w, r, "Cleared alarms purged", "", func(a Alarm) bool { return a.Cleared })
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────

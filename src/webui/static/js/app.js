@@ -357,10 +357,15 @@
 
       function apply() {
         var q = input.value;
-        var re = null;
+        var re = null, bad = '';
         var trimmed = q.trim();
         if (trimmed.length >= 2 && trimmed.charAt(0) === '/' && trimmed.charAt(trimmed.length - 1) === '/') {
-          try { re = new RegExp(trimmed.slice(1, -1), 'i'); } catch (_) { re = null; }
+          try { re = new RegExp(trimmed.slice(1, -1), 'i'); } catch (e) { bad = e.message; }
+        }
+        input.setCustomValidity(bad);
+        if (bad) {
+          input.reportValidity();
+          return;
         }
         var sub = q.toLowerCase();
         content.querySelectorAll('.logs-line').forEach(function (line) {
@@ -1171,10 +1176,16 @@
     var path = window.location.pathname;
     var section = sectionOf(path);
 
-    document.querySelectorAll('.nav-link').forEach(function(link) {
-      var active = link.getAttribute('href') === path;
+    // A page below a link, an interface's own page, keeps its link lit.
+    var links = document.querySelectorAll('.nav-link'), best = '';
+    links.forEach(function(link) {
+      var href = link.getAttribute('href') || '';
+      if ((href === path || path.indexOf(href + '/') === 0) && href.length > best.length) best = href;
+    });
+    links.forEach(function(link) {
+      var active = best !== '' && link.getAttribute('href') === best;
       link.classList.toggle('active', active);
-      if (active) remember(section, path);
+      if (active) remember(section, best);
     });
     setSection(section);
   }
@@ -3535,6 +3546,11 @@ function renderCfgLog() {
     var target = card.querySelector('.diag-target').value.trim();
     if (!target) {
       diagSetStatus(card, 'enter a target', 'err');
+      return;
+    }
+    var bad = card.querySelector('.diag-opt:not([hidden]) input:invalid');
+    if (bad) {
+      bad.reportValidity();
       return;
     }
 

@@ -45,8 +45,9 @@
       <thead>
         <tr>
           <th>Server</th>
+          {{if $.NTP.HasState}}<th>State</th>{{end}}
           <th class="num">Stratum</th>
-          <th>Ref ID</th>
+          {{if $.NTP.HasRefID}}<th>Ref ID</th>{{end}}
           <th class="num">Reach</th>
           <th class="num">Poll (s)</th>
           <th class="num">Offset</th>
@@ -57,8 +58,9 @@
         {{range .NTP.Associations}}
         <tr>
           <td>{{.Address}}</td>
+          {{if $.NTP.HasState}}<td>{{.State}}</td>{{end}}
           <td class="num">{{.Stratum}}</td>
-          <td class="num">{{.RefID}}</td>
+          {{if $.NTP.HasRefID}}<td class="num">{{.RefID}}</td>{{end}}
           <td class="num">{{.Reach}}</td>
           <td class="num">{{.Poll}}</td>
           <td class="num">{{.Offset}}</td>

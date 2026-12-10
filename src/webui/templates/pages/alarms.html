@@ -51,7 +51,7 @@
 
 <section class="info-card">
   <div class="card-header">Alarms
-    {{if .Active}}<span class="badge badge-count">{{.Active}} active</span>{{end}}
+    {{if .Open}}<span class="badge badge-count">{{.Open}} active</span>{{end}}
     <span class="card-header-action">
       {{if .Open}}
       <button class="btn btn-sm btn-outline" hx-post="/alarms/close-all" hx-target="#content"

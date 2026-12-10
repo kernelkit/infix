@@ -138,6 +138,20 @@ All notable changes to the project are documented in this file.
   values that nobody had set, as pending changes
 - WebUI: MDI-X is only offered with auto-negotiation off.  With it on
   the choice was dropped, yet reported as staged
+- WebUI: the Users & Groups page showed NACM as disabled and gave every
+  group the same permissions
+- WebUI: the NTP page showed the poll interval as a power of two, now in
+  seconds.  It also lists a server the client cannot reach, with the
+  state of each server
+- WebUI: an LLDP neighbor's management address was shown in hex
+- WebUI: a bridge port without link was shown as `disabled` on the
+  Interfaces page, now `lower-layer-down` as in the CLI
+- WebUI: after acknowledging, closing or clearing an alarm, the Alarms
+  page showed the list as it was before.  The count in its header now
+  leaves out closed alarms
+- WebUI: View all showed a setting the device does not report as `false`
+- WebUI: a ping count out of range, and a bad pattern in the log filter,
+  were taken without a word
 - A bridge with, e.g., LLDP in `ieee-group-forward` did not forward it
   between switch ports on LAN969x
 

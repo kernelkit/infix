@@ -134,7 +134,16 @@ func (c *Client) Do(ctx context.Context, method, path, rawQuery string, body []b
 // that is right there and wrong further down is not: its reply looks the
 // same as that of a node which holds nothing the wrapper reads.
 func (c *Client) Get(ctx context.Context, path string, target any) error {
-	resp, err := c.doRequest(ctx, http.MethodGet, path, nil)
+	return c.get(ctx, path, nil, target)
+}
+
+// GetAll is Get with every default value filled in.
+func (c *Client) GetAll(ctx context.Context, path string, target any) error {
+	return c.get(ctx, path, url.Values{"with-defaults": {"report-all"}}, target)
+}
+
+func (c *Client) get(ctx context.Context, path string, query url.Values, target any) error {
+	resp, err := c.doRequest(ctx, http.MethodGet, path, query)
 	if err != nil {
 		return err
 	}

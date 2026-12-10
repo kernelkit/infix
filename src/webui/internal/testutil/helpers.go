@@ -50,6 +50,10 @@ func (m *MockFetcher) SetError(path string, err error) {
 	m.errors[path] = err
 }
 
+func (m *MockFetcher) GetAll(ctx context.Context, path string, target any) error {
+	return m.Get(ctx, path, target)
+}
+
 func (m *MockFetcher) Get(_ context.Context, path string, target any) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
