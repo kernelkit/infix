@@ -987,6 +987,50 @@ def parse_mesh_param(ifname):
     return result
 
 
+MPATH_ACTIVE = 0x1
+
+
+def parse_mpath(ifname):
+    """
+    Parse 'iw dev <name> mpath dump' output for mesh point mode
+    Returns: [{destination, next_hop, metric, ...}]
+
+    A header names the columns, the first two are 'DEST ADDR' and
+    'NEXT HOP', then one line per path:
+      02:00:00:00:02:00 02:00:00:00:02:00 wifi0  5  171  0  4930  0  0  0x15  1  1
+    """
+    output = run_iw('dev', ifname, 'mpath', 'dump')
+    if output is None:
+        return {'error': f'{ifname} is not a mesh point'}
+
+    lines = output.splitlines()
+    if not lines:
+        return []
+    columns = [c.lower() for c in lines[0].split()[4:]]
+
+    result = []
+    for line in lines[1:]:
+        fields = line.split()
+        if len(fields) < 3:
+            continue
+        row = dict(zip(columns, fields[2:]))
+
+        path = {'destination': fields[0].lower(), 'next_hop': fields[1].lower()}
+        for key, column in (('metric', 'metric'), ('expires', 'exptime'),
+                            ('hop_count', 'hop_count'), ('path_changes', 'path_change')):
+            try:
+                path[key] = int(row[column])
+            except (KeyError, ValueError):
+                pass
+        try:
+            path['active'] = bool(int(row['flags'], 16) & MPATH_ACTIVE)
+        except (KeyError, ValueError):
+            pass
+        result.append(path)
+
+    return result
+
+
 def main():
     if len(sys.argv) < 2:
         print(json.dumps({
@@ -1001,6 +1045,7 @@ def main():
                 'station': 'Get connected stations in AP mode (requires interface)',
                 'link': 'Get link info in station mode (requires interface)',
                 'mesh': 'Get mesh parameters in mesh point mode (requires interface)',
+                'mpath': 'List the mesh paths of a mesh point (requires interface)',
                 'wds': 'List the WDS ports of an access point (requires interface)',
                 'caps': 'Get HT/VHT capability bitmasks (requires PHY/radio)'
             },
@@ -1012,6 +1057,7 @@ def main():
                 'iw.py station wifi0',
                 'iw.py link wlan0',
                 'iw.py mesh wifi0',
+                'iw.py mpath wifi0',
                 'iw.py survey wlan0',
                 'iw.py survey-scan radio0 passive',
                 'iw.py scan radio0',
@@ -1052,6 +1098,11 @@ def main():
                 data = {'error': 'mesh command requires interface argument'}
             else:
                 data = parse_mesh_param(sys.argv[2])
+        elif command == 'mpath':
+            if len(sys.argv) < 3:
+                data = {'error': 'mpath command requires interface argument'}
+            else:
+                data = parse_mpath(sys.argv[2])
         elif command == 'wds':
             if len(sys.argv) < 3:
                 data = {'error': 'wds command requires interface argument'}

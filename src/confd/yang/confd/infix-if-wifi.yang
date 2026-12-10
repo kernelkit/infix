@@ -49,6 +49,14 @@ submodule infix-if-wifi {
      - Security: WPA2/WPA3 with keystore integration
      - Operational state: Connection status, RSSI, client lists";
 
+  revision 2026-12-10 {
+    description
+      "Add the get-mesh-paths action to mesh-point, lists the mesh
+       nodes the device has a path to and the peer each is reached
+       through.";
+    reference "internal";
+  }
+
   revision 2026-11-02 {
     description
       "A radio may hold several station or mesh point interfaces as long
@@ -968,6 +976,76 @@ submodule infix-if-wifi {
                     "Frames to the peer given up on.
 
                      No attempt at sending the frame was acknowledged.";
+                }
+              }
+            }
+
+            action get-mesh-paths {
+              description
+                "List the mesh nodes this mesh point has a path to.
+
+                 The mesh point finds a path when it has traffic for a
+                 node and forgets it after a while without traffic.  The
+                 list has the nodes it sent traffic to lately, which may
+                 be fewer than the nodes in the mesh.  Paths are not
+                 operational data, this action is the only way to read
+                 them.";
+
+              output {
+                list path {
+                  key destination;
+                  description "Path to one mesh node.";
+
+                  leaf destination {
+                    type yang:mac-address;
+                    description "MAC address of the mesh node.";
+                  }
+
+                  leaf next-hop {
+                    type yang:mac-address;
+                    description
+                      "Peer the node is reached through.
+
+                       Same as the destination when the node is a peer
+                       of this mesh point.";
+                  }
+
+                  leaf hop-count {
+                    type uint8;
+                    description "Number of mesh links to the node.";
+                  }
+
+                  leaf metric {
+                    type uint32;
+                    description
+                      "Cost of the path, lower is better.
+
+                       The sum of the cost of every link on the path.  A
+                       link costs more the lower its rate and the more
+                       frames it loses.";
+                  }
+
+                  leaf active {
+                    type boolean;
+                    description "The path is in use for forwarding.";
+                  }
+
+                  leaf expires {
+                    type uint32;
+                    units "milliseconds";
+                    description
+                      "Time until the path has to be found again.
+
+                       Zero when that time has passed.  The path is
+                       then looked up again when there is traffic for
+                       the node.";
+                  }
+
+                  leaf path-changes {
+                    type uint32;
+                    description
+                      "Number of times the path has changed next hop.";
+                  }
                 }
               }
             }

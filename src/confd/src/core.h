@@ -328,6 +328,7 @@ int services_change(sr_session_ctx_t *session, struct lyd_node *config, struct l
 /* hardware.c */
 int hardware_candidate_init(struct confd *confd);
 int hardware_rpc_init(struct confd *confd);
+bool wifi_feature_enabled(struct confd *confd, const char *module);
 int hardware_change(sr_session_ctx_t *session, struct lyd_node *config, struct lyd_node *diff, sr_event_t event, struct confd *confd);
 int hardware_wifi_change(sr_session_ctx_t *session, struct lyd_node *config, struct lyd_node *diff, sr_event_t event, struct confd *confd);
 

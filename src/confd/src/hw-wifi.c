@@ -1154,7 +1154,7 @@ static int wifi_scan(sr_session_ctx_t *session, uint32_t sub_id, const char *op_
 }
 
 /* The actions only exist when the wifi feature is enabled, see wifi.inc */
-static bool wifi_feature_enabled(struct confd *confd)
+bool wifi_feature_enabled(struct confd *confd, const char *module)
 {
 	const struct lys_module *mod;
 	const struct ly_ctx *ctx;
@@ -1164,7 +1164,7 @@ static bool wifi_feature_enabled(struct confd *confd)
 	if (!ctx)
 		return false;
 
-	mod = ly_ctx_get_module_implemented(ctx, "infix-hardware");
+	mod = ly_ctx_get_module_implemented(ctx, module);
 	if (mod)
 		enabled = lys_feature_value(mod, "wifi") == LY_SUCCESS;
 	sr_release_context(confd->conn);
@@ -1176,7 +1176,7 @@ int hardware_rpc_init(struct confd *confd)
 {
 	int rc = 0;
 
-	if (!wifi_feature_enabled(confd))
+	if (!wifi_feature_enabled(confd, "infix-hardware"))
 		return SR_ERR_OK;
 
 	REGISTER_RPC_TREE(confd->session, XPATH_BASE_ "/component/infix-hardware:wifi-radio/channel-survey",

@@ -1498,6 +1498,29 @@ class Iface:
 
         peers_table.print()
 
+    def pr_wifi_paths(self):
+        """Mesh paths, as the get-mesh-paths action lists them"""
+        paths = self.wifi.get("mesh-point", {}).get("paths", {}).get("path", [])
+        if not paths:
+            return
+
+        print("\nMESH PATHS:")
+        table = SimpleTable([
+            Column('DESTINATION'),
+            Column('NEXT HOP'),
+            Column('HOPS', 'right'),
+            Column('METRIC', 'right'),
+            Column('ACTIVE'),
+            Column('EXPIRES', 'right')
+        ])
+        for path in sorted(paths, key=lambda p: p.get("destination", "")):
+            expires = path.get("expires")
+            table.row(path.get("destination", "unknown"), path.get("next-hop", "-"),
+                      path.get("hop-count", "-"), path.get("metric", "-"),
+                      "yes" if path.get("active") else "no",
+                      f"{int(expires) / 1000:.1f}s" if expires is not None else "-")
+        table.print()
+
 
     def cells_wifi(self):
         ssid = None
@@ -1803,6 +1826,7 @@ class Iface:
                 print(f"{'mesh-id':<{19}}: {mesh_id}")
                 print(f"{'connected peers':<{19}}: {len(peers)}")
                 self.pr_wifi_peers()
+                self.pr_wifi_paths()
             elif "wds-link" in self.wifi:
                 wds = self.wifi['wds-link']
                 signal = wds.get('signal-strength')

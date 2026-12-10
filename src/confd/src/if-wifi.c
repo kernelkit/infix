@@ -10,6 +10,8 @@
 #include <ctype.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <jansson.h>
+#include <net/if.h>
 
 #include <srx/lyx.h>
 #include <srx/srx_val.h>
@@ -922,4 +924,102 @@ void wifi_dep(struct dep *d)
 {
 	wifi_dep_siblings(d);
 	wifi_dep_radios(d);
+}
+
+static void mesh_path_add(struct lyd_node *output, json_t *row)
+{
+	static const struct {
+		const char *json;
+		const char *yang;
+	} nums[] = {
+		{ "hop_count",    "hop-count"    },
+		{ "metric",       "metric"       },
+		{ "expires",      "expires"      },
+		{ "path_changes", "path-changes" },
+	};
+	const char *dst, *hop;
+	struct lyd_node *path;
+	char buf[32];
+	json_t *val;
+	size_t i;
+
+	dst = json_string_value(json_object_get(row, "destination"));
+	if (!dst)
+		return;
+
+	if (lyd_new_list(output, NULL, "path", LYD_NEW_VAL_OUTPUT, &path, dst)) {
+		ERROR("get-mesh-paths: failed adding %s", dst);
+		return;
+	}
+
+	hop = json_string_value(json_object_get(row, "next_hop"));
+	if (hop)
+		lyd_new_term(path, NULL, "next-hop", hop, LYD_NEW_VAL_OUTPUT, NULL);
+
+	for (i = 0; i < NELEMS(nums); i++) {
+		val = json_object_get(row, nums[i].json);
+		if (!json_is_integer(val))
+			continue;
+
+		snprintf(buf, sizeof(buf), "%lld", json_integer_value(val));
+		lyd_new_term(path, NULL, nums[i].yang, buf, LYD_NEW_VAL_OUTPUT, NULL);
+	}
+
+	val = json_object_get(row, "active");
+	if (json_is_boolean(val))
+		lyd_new_term(path, NULL, "active", json_is_true(val) ? "true" : "false",
+			     LYD_NEW_VAL_OUTPUT, NULL);
+}
+
+/* The get-mesh-paths action, the helper reads the table, see iw.py mpath */
+static int wifi_mesh_paths(sr_session_ctx_t *session, uint32_t sub_id, const char *op_path,
+			   const struct lyd_node *input, sr_event_t event, uint32_t request_id,
+			   struct lyd_node *output, void *priv)
+{
+	struct lyd_node *iface;
+	const char *ifname;
+	json_t *root, *row;
+	json_error_t jerr;
+	size_t i;
+	FILE *pp;
+
+	if (event != SR_EV_RPC)
+		return SR_ERR_OK;
+
+	iface = lyd_parent(lyd_parent(lyd_parent(input)));
+	ifname = iface ? lydx_get_cattr(iface, "name") : NULL;
+	if (!ifname || !if_nametoindex(ifname))
+		return rpc_failed(session, "No such mesh point");
+
+	pp = popenf("r", "/usr/libexec/infix/iw.py mpath %s", ifname);
+	if (!pp)
+		return rpc_failed(session, "Failed reading mesh paths");
+	root = json_loadf(pp, 0, &jerr);
+	pclose(pp);
+	if (!json_is_array(root)) {
+		json_decref(root);
+		return rpc_failed(session, "The interface has not joined a mesh");
+	}
+
+	json_array_foreach(root, i, row)
+		mesh_path_add(output, row);
+	json_decref(root);
+
+	return SR_ERR_OK;
+}
+
+int wifi_rpc_init(struct confd *confd)
+{
+	int rc;
+
+	if (!wifi_feature_enabled(confd, "infix-interfaces"))
+		return SR_ERR_OK;
+
+	REGISTER_RPC_TREE(confd->session, IF_XPATH "/infix-interfaces:wifi/mesh-point/get-mesh-paths",
+			  wifi_mesh_paths, NULL, &confd->sub);
+
+	return SR_ERR_OK;
+fail:
+	ERROR("Init wifi rpc failed: %s", sr_strerror(rc));
+	return rc;
 }
