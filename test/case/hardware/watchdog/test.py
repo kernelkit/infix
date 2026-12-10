@@ -17,6 +17,13 @@ import json
 import subprocess
 import time
 
+
+def boot_id(ssh):
+    res = ssh.run(["cat", "/proc/sys/kernel/random/boot_id"], timeout=10,
+                  stdout=subprocess.PIPE, text=True, check=True)
+    return res.stdout.strip()
+
+
 with infamy.Test() as test:
     with test.step("Set up topology and attach to target DUT"):
         env = infamy.Env()
@@ -43,6 +50,7 @@ with infamy.Test() as test:
             test.fail("test_lockup module is not available")
 
     with test.step("Trigger a hard lockup on all CPU cores"):
+        booted = boot_id(tgtssh)
         tgtssh.runsh(f"""
         lockup()
         {{
@@ -66,6 +74,10 @@ with infamy.Test() as test:
         time.sleep(dog["timeout"])
 
     with test.step("Verify that the system reboots"):
-        infamy.util.wait_boot(target, env)
+        def rebooted():
+            current = boot_id(tgtssh)
+            return current and current != booted
+
+        until(rebooted, attempts=300)
 
     test.succeed()
