@@ -49,7 +49,7 @@ func TestFormLeafWithoutSchema(t *testing.T) {
 	if v, def := shownLeaf(nil, "/x", "true"); v != "true" || def {
 		t.Errorf("shownLeaf: %q %v", v, def)
 	}
-	if !formLeafUnchanged(nil, "/x", "a", "a") || formLeafUnchanged(nil, "/x", "", "true") {
-		t.Error("formLeafUnchanged without a schema must compare stored and raw")
+	if formLeafDefault(nil, "/x", "true") {
+		t.Error("formLeafDefault: no schema, no default")
 	}
 }

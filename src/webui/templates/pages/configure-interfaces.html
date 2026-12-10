@@ -271,7 +271,7 @@
                   <table class="info-table">
                     <tr>
                       <th>Auto-negotiation{{template "field-info" (index $d "eth-autoneg")}}</th>
-                      <td><label><input type="checkbox" name="autoneg" {{if .EthAutoneg}}checked{{end}}> Enabled</label>{{if .EthAutonegDefault}} <span class="text-muted yt-default-hint">(default)</span>{{end}}</td>
+                      <td><label><input type="checkbox" name="autoneg" id="eth-autoneg-{{.Name}}" {{if .EthAutoneg}}checked{{end}}> Enabled</label>{{if .EthAutonegDefault}} <span class="text-muted yt-default-hint">(default)</span>{{end}}</td>
                       <td class="cfg-reset-col">
                         <button type="button" class="btn btn-secondary btn-sm" title="Reset to YANG default"
                                 hx-delete="/configure/interfaces/{{.Name}}/ethernet/autoneg"
@@ -320,7 +320,7 @@
                       </td>
                     </tr>
 
-                    <tr>
+                    <tr data-shown-by="eth-autoneg-{{.Name}}" data-shown-invert {{if .EthAutoneg}}hidden{{end}}>
                       <th>MDI-X{{template "field-info" (index $d "eth-mdix")}}</th>
                       <td>
                         <label><input type="radio" name="mdix" value="" {{if eq .MDIXState ""}}checked{{end}}> Auto-MDIX</label>
@@ -524,7 +524,7 @@
                     <tr data-wifi-modes="access-point" {{if ne .WifiMode "access-point"}}hidden{{end}}>
                       <th>Security mode{{template "field-info" (index $d "wifi-sec-mode")}}</th>
                       <td>
-                        {{$sm := "wpa2-wpa3-personal"}}{{if and $ap $ap.Security $ap.Security.Mode}}{{$sm = $ap.Security.Mode}}{{end}}
+                        {{$sm := $.WiFiSecDefaultAP}}{{if and $ap $ap.Security $ap.Security.Mode}}{{$sm = $ap.Security.Mode}}{{end}}
                         <select class="cfg-input cfg-input-sm" name="sec-mode"
                                 {{if ne .WifiMode "access-point"}}disabled{{end}}>
                           {{range $.WiFiSecOptionsAP}}
@@ -536,7 +536,7 @@
                     <tr data-wifi-modes="station" {{if ne .WifiMode "station"}}hidden{{end}}>
                       <th>Security mode{{template "field-info" (index $d "wifi-sec-mode")}}</th>
                       <td>
-                        {{$sm := "auto"}}{{if and $sta $sta.Security $sta.Security.Mode}}{{$sm = $sta.Security.Mode}}{{end}}
+                        {{$sm := $.WiFiSecDefaultSta}}{{if and $sta $sta.Security $sta.Security.Mode}}{{$sm = $sta.Security.Mode}}{{end}}
                         <select class="cfg-input cfg-input-sm" name="sec-mode"
                                 {{if ne .WifiMode "station"}}disabled{{end}}>
                           {{range $.WiFiSecOptionsSta}}

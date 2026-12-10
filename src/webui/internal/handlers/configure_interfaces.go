@@ -220,6 +220,8 @@ type cfgIfacePageData struct {
 	// the schema lookup misses (e.g. older YANG).
 	MCRouterOptions    []schema.IdentityOption
 	WiFiSecOptionsAP   []schema.IdentityOption
+	WiFiSecDefaultAP   string // YANG default of the security mode
+	WiFiSecDefaultSta  string
 	WiFiSecOptionsSta  []schema.IdentityOption
 	WiFiQuerierOptions []schema.IdentityOption
 	// BandOptions reused by the mirrored radio editor on WiFi
@@ -269,7 +271,7 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 		// the singular form returns nil from entryAt() and silently
 		// empties every DescriptionOf and OptionsFor below, which is
 		// why no field-info (i) icons rendered before this change.
-		ifPath := "/ietf-interfaces:interfaces/interface"
+		ifPath := ifSchemaPath
 		bPath := "/infix-interfaces:bridge"
 		lPath := "/infix-interfaces:lag"
 		ip4 := "/ietf-ip:ipv4"
@@ -425,6 +427,8 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 			}
 		}
 		data.WiFiSecOptionsAP = schema.OptionsFor(mgr, ifPath+"/infix-interfaces:wifi/access-point/security/mode")
+		data.WiFiSecDefaultAP, _ = shownLeaf(mgr, ifPath+"/infix-interfaces:wifi/access-point/security/mode", "")
+		data.WiFiSecDefaultSta, _ = shownLeaf(mgr, ifPath+"/infix-interfaces:wifi/station/security/mode", "")
 		if len(data.WiFiSecOptionsAP) == 0 {
 			data.WiFiSecOptionsAP = []schema.IdentityOption{
 				{Value: "wpa2-wpa3-personal", Label: "wpa2-wpa3-personal"},
@@ -1376,14 +1380,8 @@ func (h *ConfigureInterfacesHandler) SaveEthernet(w http.ResponseWriter, r *http
 		}
 	}
 
-	enable, _, err := h.storedAutoneg(r.Context(), name)
-	if err != nil {
-		log.Printf("configure interfaces %s ethernet get: %v", name, err)
-		renderSaveError(w, err)
-		return
-	}
-	mgr := h.manager()
-	if !formLeafUnchanged(mgr, autonegEnablePath, boolString(enable), strconv.FormatBool(autoneg)) {
+	var enable *bool
+	if !formLeafDefault(h.manager(), autonegEnablePath, strconv.FormatBool(autoneg)) {
 		enable = &autoneg
 	}
 	p := restconf.NewYangPatch(candidatePath)
@@ -1460,7 +1458,8 @@ func (h *ConfigureInterfacesHandler) resetAutoneg(w http.ResponseWriter, r *http
 	renderSavedRedirect(w, "Reset to default", "/configure/interfaces")
 }
 
-const autonegEnablePath = "/ietf-interfaces:interfaces/interface/ieee802-ethernet-interface:ethernet/auto-negotiation/enable"
+const ifSchemaPath = ifaceRoot + "/interface"
+const autonegEnablePath = ifSchemaPath + "/ieee802-ethernet-interface:ethernet/auto-negotiation/enable"
 
 // storedAutoneg returns auto-negotiation/enable, nil when it is not
 // set, and the advertised-pmd-types of an interface in the candidate.
@@ -1501,13 +1500,6 @@ func autonegEdit(p *restconf.YangPatch, base string, enable *bool, adv []string)
 		map[string]any{"ieee802-ethernet-interface:auto-negotiation": an})
 }
 
-func boolString(b *bool) string {
-	if b == nil {
-		return ""
-	}
-	return strconv.FormatBool(*b)
-}
-
 func (h *ConfigureInterfacesHandler) SaveBridgePort(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "bad request", http.StatusBadRequest)
@@ -1520,6 +1512,7 @@ func (h *ConfigureInterfacesHandler) SaveBridgePort(w http.ResponseWriter, r *ht
 		return
 	}
 	bp := buildBridgePortBody(r, bridge)
+	pruneDefaults(h.manager(), ifSchemaPath+"/infix-interfaces:bridge-port", bp)
 	body := map[string]any{"infix-interfaces:bridge-port": bp}
 	if err := h.RC.Put(r.Context(), ifacePath(name)+"/infix-interfaces:bridge-port", body); err != nil {
 		log.Printf("configure interfaces %s bridge-port: %v", name, err)
@@ -1851,18 +1844,26 @@ func (h *ConfigureInterfacesHandler) SaveBridgeMulticast(w http.ResponseWriter, 
 		renderSaveError(w, err)
 		return
 	}
-	mc := map[string]any{
-		"snooping": r.FormValue("snooping") == "on",
-	}
+	// The container is the switch: snooping is off without it and on,
+	// the default of the leaf, with it
+	mcTarget := ifaceTarget(name) + "/infix-interfaces:bridge/multicast"
+	snooping := r.FormValue("snooping") == "on"
+	mc := map[string]any{"snooping": snooping}
 	if q := r.FormValue("querier"); q != "" {
 		mc["querier"] = q
 	}
 	if v, err := strconv.Atoi(r.FormValue("query-interval")); err == nil && v > 0 {
 		mc["query-interval"] = v
 	}
+	pruneDefaults(h.manager(), ifSchemaPath+"/infix-interfaces:bridge/multicast", mc)
 	p := restconf.NewYangPatch(candidatePath)
-	p.Merge(ifaceTarget(name)+"/infix-interfaces:bridge",
-		map[string]any{"infix-interfaces:bridge": map[string]any{"multicast": mc}})
+	if !snooping && len(mc) == 1 {
+		p.Remove(mcTarget)
+	} else {
+		p.Merge(ifaceTarget(name)+"/infix-interfaces:bridge",
+			map[string]any{"infix-interfaces:bridge": map[string]any{"multicast": mc}})
+		removeUnset(p, mcTarget, mc, "snooping", "querier", "query-interval")
+	}
 	if err := h.RC.YangPatch(r.Context(), p); err != nil {
 		log.Printf("configure interfaces %s bridge multicast: %v", name, err)
 		renderSaveError(w, err)
@@ -1901,7 +1902,10 @@ func (h *ConfigureInterfacesHandler) SaveWifi(w http.ResponseWriter, r *http.Req
 			if secret := r.FormValue("secret"); secret != "" {
 				sec["secret"] = secret
 			}
-			leaf["security"] = sec
+			pruneDefaults(h.manager(), ifSchemaPath+"/infix-interfaces:wifi/"+mode+"/security", sec)
+			if len(sec) > 0 {
+				leaf["security"] = sec
+			}
 		}
 		if mode == "access-point" {
 			if r.FormValue("hidden") == "on" {
@@ -2657,7 +2661,7 @@ func (h *ConfigureInterfacesHandler) renderIPBlock(w http.ResponseWriter, r *htt
 		return
 	}
 	if mgr := h.Schema.Manager(); mgr != nil {
-		ifPath := "/ietf-interfaces:interfaces/interface"
+		ifPath := ifSchemaPath
 		ip4, ip6 := "/ietf-ip:ipv4", "/ietf-ip:ipv6"
 		row.DHCPv4Options = schema.OptionsFor(mgr, ifPath+ip4+"/infix-dhcp-client:dhcp/option/id")
 		row.DHCPv6Options = schema.OptionsFor(mgr, ifPath+ip6+"/infix-dhcpv6-client:dhcp/option/id")

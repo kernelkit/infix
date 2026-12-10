@@ -2,7 +2,12 @@
 
 package handlers
 
-import "infix/webui/internal/schema"
+import (
+	"fmt"
+
+	"infix/webui/internal/restconf"
+	"infix/webui/internal/schema"
+)
 
 // shownLeaf is what a form shows for the leaf at the schema path: the
 // stored value, or its YANG default when nothing is stored (stored "").
@@ -16,15 +21,40 @@ func shownLeaf(mgr *schema.Manager, path, stored string) (value string, isDefaul
 	return item.CurrentValue, item.UsingDefault
 }
 
-// formLeafUnchanged reports whether raw, submitted for the leaf at the
-// schema path, is what shownLeaf gave the form.  Such a value is not
-// written: it would store a default nobody chose.
-func formLeafUnchanged(mgr *schema.Manager, path, stored, raw string) bool {
+// formLeafDefault reports whether raw, submitted for the leaf at the
+// schema path, is what shownLeaf gives a form for the unset leaf.  Such
+// a value is not written, the leaf is left out or removed.
+func formLeafDefault(mgr *schema.Manager, path, raw string) bool {
 	node := leafAt(mgr, path)
-	if node == nil {
-		return stored == raw
+	return node != nil && node.Kind == "leaf" && leafUnchanged(node, "", raw)
+}
+
+// pruneDefaults drops from body, the JSON of the container at the schema
+// path, every leaf that formLeafDefault tells is at its default, and
+// every container that is left empty.
+func pruneDefaults(mgr *schema.Manager, path string, body map[string]any) {
+	for name, v := range body {
+		child := path + "/" + name
+		if sub, ok := v.(map[string]any); ok {
+			pruneDefaults(mgr, child, sub)
+			if len(sub) == 0 {
+				delete(body, name)
+			}
+		} else if formLeafDefault(mgr, child, fmt.Sprint(v)) {
+			delete(body, name)
+		}
 	}
-	return leafUnchanged(node, stored, raw)
+}
+
+// removeUnset adds to p the removal of each of the leaves, which a form
+// shows of the container at target, that body, just merged there, left
+// out.  What else the container holds is left alone.
+func removeUnset(p *restconf.YangPatch, target string, body map[string]any, leaves ...string) {
+	for _, leaf := range leaves {
+		if _, ok := body[leaf]; !ok {
+			p.Remove(target + "/" + leaf)
+		}
+	}
 }
 
 func leafAt(mgr *schema.Manager, path string) *schema.Node {

@@ -156,14 +156,19 @@ A few things to keep in mind:
   lacks a description or a default, fix the model
 - Saving a form never stores a default that nobody chose.  For a
   setting that is not set, a form shows the YANG default
-  (`shownLeaf`) with a muted `(default)` beside it (class
-  `yt-default-hint`).  On save, skip a leaf whose submitted value is what
-  the form showed (`formLeafUnchanged`), as Edit all does.  The leaf
-  then stays unset and the pending changes list only what the user
-  changed.  A reset button removes the leaf and never writes the
-  default.  Keep the plain checkbox, select or text field: the reset
-  button is the way back to the default, a control needs no third
-  state for it
+  (`shownLeaf`), and may say so with a muted `(default)` beside it
+  (class `yt-default-hint`).  On save, a value equal to that default is
+  not written: leave the leaf out of a body that replaces its
+  container (`pruneDefaults`), and remove it when the body is merged
+  (`formLeafDefault`).  The leaf then stays unset and the pending
+  changes list only what the user changed.  A form writes the settings
+  it shows and no others, so it merges into a container that holds
+  more.  Mind a presence container whose presence means something,
+  e.g., multicast snooping on a bridge: there the unset form shows the
+  feature off, whatever default the leaf has.  A reset button removes
+  the leaf and never writes the default.  Keep the plain checkbox,
+  select or text field: the reset button is the way back to the
+  default, a control needs no third state for it
 - No keywords in a text field.  When the model takes a word in place
   of a value, e.g., `auto` for an address, show a checkbox for the
   word, with the label and help of the schema, and the text field only

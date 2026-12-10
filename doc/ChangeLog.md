@@ -129,6 +129,15 @@ All notable changes to the project are documented in this file.
 - WebUI: saving the Ethernet settings of an interface, or resetting its
   advertised speeds, stored auto-negotiation as enabled and listed it
   as a pending change, although nobody had changed it
+- WebUI: saving the radio settings on the Hardware page removed the
+  channel width of the radio
+- WebUI: the security mode of an access point showed as
+  `wpa2-wpa3-personal` when it was not set, and was saved as that.  The
+  default is `auto`
+- WebUI: the bridge port and bridge multicast settings stored default
+  values that nobody had set, as pending changes
+- WebUI: MDI-X is only offered with auto-negotiation off.  With it on
+  the choice was dropped, yet reported as staged
 - A bridge with, e.g., LLDP in `ieee-group-forward` did not forward it
   between switch ports on LAN969x
 
