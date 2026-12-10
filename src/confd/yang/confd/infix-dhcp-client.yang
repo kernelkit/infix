@@ -3,11 +3,17 @@ module infix-dhcp-client {
   namespace "urn:infix:params:xml:ns:yang:dhcp-client";
   prefix dhcp-client;
 
+  import ietf-inet-types {
+    prefix inet;
+  }
   import ietf-interfaces {
     prefix if;
   }
   import ietf-ip {
     prefix ip;
+  }
+  import ietf-yang-types {
+    prefix yang;
   }
   import infix-dhcp-common {
     prefix dhcp;
@@ -15,6 +21,11 @@ module infix-dhcp-client {
 
   contact      "kernelkit@googlegroups.com";
   description  "This module implements a DHCPv4 client";
+
+  revision 2026-12-10 {
+    description "Add lease, the state of the client and its current lease.";
+    reference   "internal";
+  }
 
   revision 2026-10-18 {
     description "Allow any character in option values except quotes,
@@ -186,6 +197,93 @@ module infix-dhcp-client {
            installed with, option 3, 33 and 121.  The default preferfence (5)
            is higher (less worth) than static routes, but lower than those
            learned via dynamic routing protocols, like OSPF.";
+      }
+
+      container lease {
+        config false;
+        description "State of the client and its current lease.
+
+                     Of the options from the server, only those the client
+                     asked for and the system uses are listed.";
+
+        leaf state {
+          type enumeration {
+            enum no-lease {
+              description "The client has no lease.
+
+                           It is looking for a server, or waiting for the
+                           interface to come up.";
+            }
+            enum bound {
+              description "The client has a lease.";
+            }
+          }
+          description "State of the client.";
+        }
+
+        leaf server {
+          type inet:ipv4-address;
+          description "Server the lease is from.
+
+                       The server identifier, option 54, RFC 2132.";
+        }
+
+        leaf lease-time {
+          type uint32;
+          units "seconds";
+          description "Length of the lease.
+
+                       The lease time, option 51, RFC 2132, as of the last
+                       time the lease was acquired or renewed.";
+        }
+
+        leaf acquired {
+          type yang:date-and-time;
+          description "When the lease was acquired.";
+        }
+
+        leaf renewed {
+          type yang:date-and-time;
+          description "When the lease was last renewed.
+
+                       Absent until the first renewal.";
+        }
+
+        leaf expires {
+          type yang:date-and-time;
+          description "When the lease expires, unless it is renewed.";
+        }
+
+        leaf-list router {
+          type inet:ipv4-address;
+          description "Default gateways from the server, option 3, RFC 2132.
+
+                       Empty when the server also sent classless static
+                       routes, which replace them.";
+        }
+
+        leaf-list dns-server {
+          type inet:ipv4-address;
+          description "Name servers from the server, option 6, RFC 2132.";
+        }
+
+        leaf-list search {
+          type inet:domain-name;
+          description "Domain search list from the server.
+
+                       The domain search list, option 119, RFC 3397, or
+                       else the domain name, option 15, RFC 2132.";
+        }
+
+        leaf-list ntp-server {
+          type inet:ipv4-address;
+          description "NTP servers from the server, option 42, RFC 2132.";
+        }
+
+        leaf hostname {
+          type string;
+          description "Hostname from the server, option 12, RFC 2132.";
+        }
       }
     }
   }
