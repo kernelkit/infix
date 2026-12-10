@@ -757,7 +757,7 @@ Continued configuration is done as with any unit after factory reset.
 [2]: https://github.com/kernelkit/infix/blob/main/src/confd/yang/confd/infix-system-software.yang
 [3]: boot.md#broken-startup-config
 [4]: management.md#console-port
-[5]: scripting.md#-backup-configuration-using-sysrepocfg-and-scp
+[5]: scripting-sysrepocfg.md#backup-configuration
 [6]: schedule.md
 [7]: alarms.md
 

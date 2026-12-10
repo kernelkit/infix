@@ -80,15 +80,19 @@ How to Build
 ------------
 
 ```
-$ make r2s_defconfig
+$ make O=x-boot nanopi_r2s_boot_defconfig
+$ make O=x-boot
+$ make aarch64_defconfig
 $ make
+$ ./utils/mkimage.sh -b x-boot -r output friendlyarm-nanopi-r2s
 ```
 
-Once the build has finished you will have `output/images/sdcard.img`
-which you can flash to an SD card.
+Once the build has finished you will have
+`x-boot/images/infix-nanopi-r2s-sdcard.img` which you can flash to an SD
+card.
 
 ```
-$ sudo dd if=output/images/sdcard.img of=/dev/mmcblk0 bs=1M status=progress oflag=direct
+$ sudo dd if=x-boot/images/infix-nanopi-r2s-sdcard.img of=/dev/mmcblk0 bs=1M status=progress oflag=direct
 ```
 
 > **WARNING:** ensure `/dev/mmcblk0` really is the correct device for
