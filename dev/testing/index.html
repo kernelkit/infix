@@ -3244,11 +3244,11 @@ devices, and <em>step</em> your code.</p>
 <h3 id="running-subsets-of-tests">Running Subsets of Tests<a class="headerlink" href="#running-subsets-of-tests" title="Permanent link">¶</a></h3>
 <p>Each test case is a separate executable, which can be run without
 arguments:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>11:42:53 infamy0:test # ./case/dhcp/dhcp_basic.py
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>11:42:53 infamy0:test # ./case/dhcp/client_basic/test.py
 </code></pre></div>
 <p>To run a suite of tests, e.g., only the DHCP client tests, pass the
 suite as an argument to <a href="https://github.com/rical/9pm">9PM</a>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>11:42:53 infamy0:test # ./9pm/9pm.py case/dhcp/dhcp.yaml
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>11:42:53 infamy0:test # ./9pm/9pm.py case/dhcp/dhcp_client.yaml
 </code></pre></div>
 <p>To run the suite of all tests:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>11:42:53 infamy0:test # ./9pm/9pm.py case/all.yaml
@@ -3387,12 +3387,12 @@ interactively inspect either the test's or the device's state.</p>
 <p>Simply insert a call to <code>breakpoint()</code> at the point of interest in
 your test and run it as normal. Once Python executes the call, it will
 drop you into the Python debugger:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>11:42:58 infamy0:test # ./case/dhcp/dhcp_basic.py
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>11:42:58 infamy0:test # ./case/dhcp/client_basic/test.py
 <a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a># Starting (2024-02-10 11:42:59)
 <a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a># Probing dut1 on port d1a for IPv6LL mgmt address ...
 <a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a># Connecting to mgmt IP fe80::ff:fe00:0%d1a:830 ...
 <a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>ok 1 - Initialize
-<a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>&gt; /home/jocke/src/infix/test/case/dhcp/dhcp_basic.py(44)&lt;module&gt;()
+<a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>&gt; /home/jocke/src/infix/test/case/dhcp/client_basic/test.py(44)&lt;module&gt;()
 <a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a>(Pdb)
 </code></pre></div>
 <p>At this point you have full access to the test's state, but it is also
@@ -3401,7 +3401,7 @@ console or over SSH).</p>
 <p>It is also possible to run a test under Pdb from the get-go, if you
 want to setup breakpoints without modifying the source, or simply step
 through the code:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>11:42:58 infamy0:test # python -m pdb case/dhcp/dhcp_basic.py
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>11:42:58 infamy0:test # python -m pdb case/dhcp/client_basic/test.py
 </code></pre></div>
 <h3 id="deterministic-topology-mappings">Deterministic Topology Mappings<a class="headerlink" href="#deterministic-topology-mappings" title="Permanent link">¶</a></h3>
 <p>By default, mappings from logical to physical topologies are not
@@ -3435,18 +3435,18 @@ suite:</p>
 </code></pre></div>
 <p>This is useful because this value can then be used to rerun a test (or
 the whole suite) with identical topology mappings:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>$ make PYTHONHASHSEED=3773822171 TESTS=case/system/hostname.py test
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>$ make PYTHONHASHSEED=3773822171 TESTS=case/system/hostname/test.py test
 </code></pre></div>
 <h3 id="deterministic-transport-protocol">Deterministic Transport Protocol<a class="headerlink" href="#deterministic-transport-protocol" title="Permanent link">¶</a></h3>
 <p>By default, the communication transport protocol (NETCONF/RESTCONF) is
 chosen randomly.  If you supply a <code>PYTHONHASHSEED</code> as described above,
 you get the same protocol used for that hash.  But if you want to choose
 the protocol, add extra arguments to Infamy:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>$ make INFAMY_EXTRA_ARGS="--transport=restconf" TESTS=case/system/hostname.py test
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>$ make INFAMY_EXTRA_ARGS="--transport=restconf" TESTS=case/system/hostname/test.py test
 </code></pre></div>
 <p>or, when running interactively:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>$ make test-sh
-<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a>09:08:17 infamy0:test # ./9pm/9pm.py -o"--transport=restconf" case/system/hostname.py
+<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a>09:08:17 infamy0:test # ./9pm/9pm.py -o"--transport=restconf" case/system/hostname/test.py
 </code></pre></div>
 <h3 id="test-specification">Test specification<a class="headerlink" href="#test-specification" title="Permanent link">¶</a></h3>
 <p>The test specification is automaticly generated from the test cases,
@@ -3570,22 +3570,22 @@ logically relevant category.</p>
 <p>When creating a new test group, add it to <code>infix/test/case/all.yaml</code>, to
 enable it to run as a <a href="#running-subsets-of-tests">subset of the test
 suite</a>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>- name:  infix-services
-<a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a>  suite: services/services.yaml
+<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>- name: "Services"
+<a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a>  suite: services/all.yaml
 </code></pre></div>
 <p>A new test (e.g., lldp_enable_disable) should be added to the
 corresponding test group .yaml file, such as
-<code>infix/test/cases/services.yaml</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a>- name: lldp_enable_disable
+<code>infix/test/case/services/lldp/all.yaml</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a>- name: LLDP Enable/Disable
 <a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a>  case: lldp_enable_disable/test.py
 </code></pre></div>
 <p>It is necessary to include the test in
 <code>infix/test/case/services/Readme.adoc</code> to ensure proper test
 specification generation:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a>include::lldp_enable_disable/Readme.adoc[]
+<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a>include::lldp/lldp_enable_disable/Readme.adoc[]
 </code></pre></div>
-<p>Each test case should have its own directory under,
-<code>infix/test/case/services</code>, containing:</p>
+<p>Each test case should have its own directory under its group, e.g.,
+<code>infix/test/case/services/lldp</code>, containing:</p>
 <ul>
 <li><code>test.py</code> - the test script</li>
 <li><code>topology.dot</code> - the logical topology definition.</li>

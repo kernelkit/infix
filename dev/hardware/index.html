@@ -3079,10 +3079,11 @@ is needed (see <em>alder.dtsi</em> for full example).</p>
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w"> </span><span class="p">}</span><span class="err">;</span>
 </code></pre></div>
 <p>Two USB ports are also exposed in QEMU for test purpose.</p>
-<p>All USB ports in the system will be disabled during boot due to the file
-<code>board/common/rootfs/etc/modprobe.d/usbcore.conf</code>.  If you do not want
-Infix to control USB port(s), remove the file or manually enable the USB
-bus, here is an example:</p>
+<p>All user-accessible USB ports in the system are disabled during boot by
+the kernel command line option <code>usbcore.authorized_default=2</code>, set in
+the boot loader configuration of each architecture.  If you do not want
+the system to control USB port(s), remove the option or manually enable
+the USB bus, here is an example:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Enable the bus</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">echo</span><span class="w"> </span><span class="m">1</span><span class="w"> </span>&gt;<span class="w"> </span>/sys/bus/usb/devices/usb1/authorized
 </code></pre></div>
