@@ -13,16 +13,7 @@ as a static route, to prevent routing loops.
 import ipaddress
 import infamy, infamy.dhcp
 import infamy.route as route
-from infamy.util import parallel, until
-
-
-def checkrun(dut):
-    """Check DUT is running DHCPv6 client"""
-    res = dut.runsh(f"pgrep -f 'odhcp6c.*{port}'")
-    # print(f"Checking for odhcp6c: {res.stdout}")
-    if res.stdout.strip() != "":
-        return True
-    return False
+from infamy.util import until
 
 
 def delegated_prefix(dut):
@@ -43,8 +34,7 @@ with infamy.Test() as test:
 
     with test.step("Set up topology and attach to target DUT"):
         env = infamy.Env()
-        client, tgtssh = parallel(lambda: env.attach("client", "mgmt"),
-                                  lambda: env.attach("client", "mgmt", "ssh"))
+        client = env.attach("client", "mgmt")
         host = env["host"]["data"]
         port = client["data"]
 
@@ -77,9 +67,6 @@ with infamy.Test() as test:
                     }
                 }
                 client.put_config_dicts({"ietf-interfaces": config})
-
-            with test.step("Verify DHCPv6 client is running"):
-                until(lambda: checkrun(tgtssh), attempts=20)
 
             with test.step("Verify lease is bound with a delegated /64 prefix"):
                 pd = until(lambda: delegated_prefix(client))

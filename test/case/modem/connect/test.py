@@ -53,10 +53,10 @@ def has_address(target):
     return any(a.get("ip") == ADDRESS for a in ipv4.get("address", []))
 
 
-def nameservers(tgtssh):
-    out = tgtssh.runsh("sudo resolvconf -l").stdout
-    return [line.split()[1] for line in out.splitlines()
-            if line.startswith("nameserver")]
+def nameservers(target):
+    data = target.get_data("/ietf-system:system-state/infix-system:dns-resolver")
+    resolver = data.get("system-state", {}).get("dns-resolver", {})
+    return [srv.get("address") for srv in resolver.get("server", [])]
 
 
 def modem(state):
@@ -118,8 +118,8 @@ with infamy.Test() as test:
               attempts=30)
 
     with test.step("Verify the nameservers from wwan0 and the other interface"):
-        until(lambda: MODEM_DNS in nameservers(tgtssh), attempts=30)
-        if OTHER_DNS not in nameservers(tgtssh):
+        until(lambda: MODEM_DNS in nameservers(target), attempts=30)
+        if OTHER_DNS not in nameservers(target):
             test.fail(f"nameserver {OTHER_DNS} from {OTHER_IF} is gone")
 
     with test.step("Lock modem0 and verify the data connection goes down"):

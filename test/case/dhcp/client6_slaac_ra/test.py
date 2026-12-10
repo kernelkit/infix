@@ -20,14 +20,6 @@ import infamy.iface as iface
 from infamy.util import parallel, until
 
 
-def checkrun(dut):
-    """Check DUT is running DHCPv6 client"""
-    rc = dut.runsh(f"pgrep -f 'odhcp6c.*{port}'")
-    if rc.stdout.strip() != "":
-        return True
-    return False
-
-
 def check_dns_resolution():
     """Check if DNS resolution works by pinging FQDN"""
     rc = tgtssh.runsh(f"ping -6 -c1 -w5 {VERIFY}")
@@ -82,8 +74,6 @@ with infamy.Test() as test:
                 }
                 client.put_config_dicts({"ietf-interfaces": config})
 
-            with test.step("Verify DHCPv6 client is running"):
-                until(lambda: checkrun(tgtssh), attempts=20)
 
             with test.step("Verify client got SLAAC address from RA"):
                 # Should get address from RA (SLAAC), not DHCPv6

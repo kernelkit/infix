@@ -217,8 +217,13 @@ with infamy.Test() as test:
             }
         })
 
-    with test.step("Run the update check on target"):
-        tgtssh.runsh("sudo check-update")
+    with test.step("Verify the check-update operation fails on target"):
+        try:
+            target.rpc_output("infix-system", "check-update")
+        except Exception:
+            pass
+        else:
+            test.fail("check-update succeeded with an unreachable update source")
 
     with test.step("Verify alarm 'software' of type update-check-failed is listed, minor"):
         def check_failed():
