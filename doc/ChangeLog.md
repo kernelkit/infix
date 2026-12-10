@@ -78,6 +78,9 @@ All notable changes to the project are documented in this file.
   bridge that did not have them, and switching a LAG to LACP failed
 - WebUI: names with a colon, plus or equals sign, e.g., an IPv6 NTP
   server, gave a URI syntax error when changed or removed
+- WebUI: a page under Configure that could not get the YANG models of
+  the device waited for them forever.  It now says what went wrong and
+  tries again by itself
 - WebUI: moving, removing or deleting the last user with full access is
   now refused, and a deleted user is also removed from its group
 - WebUI: the reboot page waits for a slow device, and a newly installed

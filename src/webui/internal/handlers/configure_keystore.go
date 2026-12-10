@@ -25,7 +25,6 @@ const keystorePath = candidatePath + "/ietf-keystore:keystore"
 
 type cfgKeystorePageData struct {
 	PageData
-	Loading        bool
 	SymmetricKeys  []cfgSymKeyEntry
 	AsymmetricKeys []cfgAsymKeyEntry
 	SymKeyFormats  []schema.IdentityOption
@@ -71,6 +70,11 @@ func (h *ConfigureKeystoreHandler) Overview(w http.ResponseWriter, r *http.Reque
 	data := cfgKeystorePageData{
 		PageData: newPageData(w, r, "configure-keystore", "Keystore"),
 	}
+	mgr := data.awaitSchema(h.Schema, r)
+	if mgr == nil {
+		renderPage(w, r, h.Template, "configure-keystore.html", data)
+		return
+	}
 
 	var ks keystoreWrapper
 	if err := h.RC.Get(r.Context(), keystorePath, &ks); err != nil {
@@ -107,8 +111,6 @@ func (h *ConfigureKeystoreHandler) Overview(w http.ResponseWriter, r *http.Reque
 		data.AsymmetricKeys = append(data.AsymmetricKeys, entry)
 	}
 
-	mgr := h.Schema.Manager()
-	data.Loading = mgr == nil
 	if mgr != nil {
 		data.SymKeyFormats = schema.OptionsFor(mgr, "/ietf-keystore:keystore/symmetric-keys/symmetric-key/key-format")
 	}

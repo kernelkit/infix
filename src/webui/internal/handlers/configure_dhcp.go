@@ -17,11 +17,10 @@ const dhcpPage = "/configure/dhcp"
 
 type cfgDHCPPageData struct {
 	PageData
-	Loading bool
-	Empty   bool // nothing is set up, the page is the wizard
-	Wizard  cfgDHCPWizard
-	Server  cfgDHCPSrvData
-	Relay   cfgRelayData
+	Empty  bool // nothing is set up, the page is the wizard
+	Wizard cfgDHCPWizard
+	Server cfgDHCPSrvData
+	Relay  cfgRelayData
 }
 
 // ConfigureDHCPHandler serves the Configure > DHCP Services page.
@@ -34,12 +33,10 @@ type ConfigureDHCPHandler struct {
 // Overview renders the Configure > DHCP Services page reading from the candidate.
 // GET /configure/dhcp
 func (h *ConfigureDHCPHandler) Overview(w http.ResponseWriter, r *http.Request) {
-	mgr := h.Schema.Manager()
 	data := cfgDHCPPageData{
 		PageData: newPageData(w, r, "configure-dhcp", "DHCP Services"),
-		Loading:  mgr == nil,
 	}
-	if !data.Loading {
+	if mgr := data.awaitSchema(h.Schema, r); mgr != nil {
 		h.load(r.Context(), mgr, &data)
 	}
 

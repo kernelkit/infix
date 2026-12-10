@@ -145,6 +145,11 @@ func listModules(ctx context.Context, rc restconf.Fetcher) ([]ModuleInfo, error)
 			mods = append(mods, ModuleInfo{Name: m.Name, Revision: m.Revision, Features: m.Feature})
 		}
 	}
+	// A device that is still starting may answer with an empty library,
+	// which would load as a schema without a single node.
+	if len(mods) == 0 {
+		return nil, fmt.Errorf("schema: list modules: the device lists none")
+	}
 	return mods, nil
 }
 

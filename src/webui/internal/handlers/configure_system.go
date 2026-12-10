@@ -74,7 +74,6 @@ type cfgDNSAddrJSON struct {
 
 type cfgSystemPageData struct {
 	PageData
-	Loading         bool   // true while YANG schema is still downloading
 	Error           string
 	Hostname        string
 	Contact         string
@@ -157,6 +156,11 @@ func (h *ConfigureSystemHandler) Overview(w http.ResponseWriter, r *http.Request
 	data := cfgSystemPageData{
 		PageData: newPageData(w, r, "configure-system", "General"),
 	}
+	mgr := data.awaitSchema(h.Schema, r)
+	if mgr == nil {
+		renderPage(w, r, h.Template, "configure-system.html", data)
+		return
+	}
 
 	// Fetch candidate config and operational clock in parallel — they hit
 	// different RESTCONF resources and the round-trips are independent.
@@ -203,8 +207,6 @@ func (h *ConfigureSystemHandler) Overview(w http.ResponseWriter, r *http.Request
 		data.CurrentDatetime = dt
 	}
 
-	mgr := h.Schema.Manager()
-	data.Loading = mgr == nil
 	if mgr != nil {
 		const sys = "/ietf-system:system"
 		data.TextEditorOptions = schema.OptionsFor(mgr, sys+"/infix-system:text-editor")

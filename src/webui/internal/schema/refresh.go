@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"infix/webui/internal/restconf"
 )
@@ -17,9 +18,12 @@ import (
 type Cache struct {
 	mu      sync.RWMutex
 	manager *Manager
-	syncing bool // guarded by mu
-	fixed   bool // guarded by mu, the schema came from LoadFile
-	gated   bool // guarded by mu, a fixed schema has the device's features
+	syncing bool      // guarded by mu
+	stage   Stage     // guarded by mu, where the last refresh failed
+	failed  time.Time // guarded by mu, when it did
+	fails   int       // guarded by mu, how many in a row did, see refresh
+	fixed   bool      // guarded by mu, the schema came from LoadFile
+	gated   bool      // guarded by mu, a fixed schema has the device's features
 	dir     string
 	version string // image version the cached files belong to
 	rc      restconf.Fetcher
@@ -129,9 +133,22 @@ func (c *Cache) LoadFromCacheBackground() {
 	}()
 }
 
+// Stage is the step of a refresh that failed.
+type Stage int
+
+const (
+	StageNone  Stage = iota // the last refresh worked, or none has finished
+	StageStore              // the cache directory could not be made
+	StageFetch              // the device did not hand out its modules
+	StageLoad               // the modules did not compile
+)
+
 // Refresh downloads any missing YANG files from the device (credentials must
 // be present in ctx) and then reloads the schema Manager.
 // Only one refresh runs at a time; concurrent calls return immediately.
+// Where a failure happened is kept for Failed until a refresh works, so
+// that a page which waits for the schema shows it steadily across the
+// retries.
 func (c *Cache) Refresh(ctx context.Context) error {
 	c.mu.Lock()
 	if c.syncing || c.gated {
@@ -139,38 +156,71 @@ func (c *Cache) Refresh(ctx context.Context) error {
 		return nil
 	}
 	c.syncing = true
-	fixed := c.fixed
 	c.mu.Unlock()
+	return c.refresh(ctx, false)
+}
 
+// refresh is Refresh for a caller that has set syncing.  A retry that
+// fails lengthens the wait for the next one.  Any other refresh comes
+// with a login and starts the count over, so that the failures of one
+// user do not keep the next one waiting.
+func (c *Cache) refresh(ctx context.Context, retry bool) (err error) {
+	stage := StageNone
 	defer func() {
 		c.mu.Lock()
 		c.syncing = false
+		c.stage = stage
+		switch {
+		case err == nil:
+			c.fails = 0
+		case retry:
+			c.fails++
+		default:
+			c.fails = 1
+		}
+		if err != nil {
+			c.failed = time.Now()
+		}
 		c.mu.Unlock()
 	}()
+	stage, err = c.sync(ctx)
+	return err
+}
+
+// sync does the work of a refresh and says where it failed.
+func (c *Cache) sync(ctx context.Context) (Stage, error) {
+	c.mu.RLock()
+	fixed := c.fixed
+	c.mu.RUnlock()
 
 	// A compiled schema has the modules, only the features are missing
 	if fixed {
 		mods, err := listModules(ctx, c.rc)
 		if err != nil {
-			return fmt.Errorf("schema refresh: features: %w", err)
+			return StageFetch, fmt.Errorf("schema refresh: features: %w", err)
 		}
 		c.mu.Lock()
 		c.manager = c.manager.WithFeatures(FeatureSet(mods))
 		c.gated = true
 		c.mu.Unlock()
-		return nil
+		return StageNone, nil
 	}
 
+	// FetchModules makes the directory as well, this is to tell a
+	// failure of the host from one of the device.
+	if err := os.MkdirAll(c.dir, 0750); err != nil {
+		return StageStore, fmt.Errorf("schema refresh: cache dir: %w", err)
+	}
 	if _, err := FetchModules(ctx, c.rc, c.dir); err != nil {
-		return fmt.Errorf("schema refresh: fetch: %w", err)
+		return StageFetch, fmt.Errorf("schema refresh: fetch: %w", err)
 	}
 
 	mgr, err := Load(c.dir)
 	if err != nil {
 		if derr := c.drop(); derr != nil {
-			return fmt.Errorf("schema refresh: load: %w (and dropping the cache: %v)", err, derr)
+			return StageLoad, fmt.Errorf("schema refresh: load: %w (and dropping the cache: %v)", err, derr)
 		}
-		return fmt.Errorf("schema refresh: load: %w, cache dropped", err)
+		return StageLoad, fmt.Errorf("schema refresh: load: %w, cache dropped", err)
 	}
 
 	c.mu.Lock()
@@ -178,7 +228,7 @@ func (c *Cache) Refresh(ctx context.Context) error {
 	c.mu.Unlock()
 
 	log.Printf("schema: refreshed successfully from %s", c.dir)
-	return nil
+	return StageNone, nil
 }
 
 // RefreshBackground calls Refresh in a goroutine. Errors are logged.
@@ -199,4 +249,58 @@ func (c *Cache) Manager() *Manager {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	return c.manager
+}
+
+// A refresh that failed is left alone for retryInterval, twice as long
+// for each further retry that fails, up to retryMax.
+const (
+	retryInterval = 15 * time.Second
+	retryMax      = 4 * time.Minute
+)
+
+// Retry starts a refresh in the background when the last one failed, not
+// too recently, and none is on its way.  The schema pages call it on each
+// request, so a failure that passes, such as a device that was still
+// starting, heals without a new login.  The first refresh is still the
+// one the login starts.
+func (c *Cache) Retry(ctx context.Context) {
+	// Taken here, under the lock, so that two requests which come at
+	// the same time start one refresh between them.
+	c.mu.Lock()
+	due := c.retryDue(time.Now())
+	if due {
+		c.syncing = true
+	}
+	c.mu.Unlock()
+	if !due {
+		return
+	}
+	detached := context.WithoutCancel(ctx)
+	go func() {
+		if err := c.refresh(detached, true); err != nil {
+			log.Printf("schema: retry failed: %v", err)
+		}
+	}()
+}
+
+// retryDue is for a caller that holds mu.  Modules that do not compile
+// are not asked for again: the cache is empty after that, every retry
+// would download them all to fail the same way.  The next login tries.
+func (c *Cache) retryDue(now time.Time) bool {
+	if c.stage == StageNone || c.stage == StageLoad || c.syncing {
+		return false
+	}
+	wait := retryMax
+	if c.fails <= 5 { // 15 s << 4 is retryMax
+		wait = retryInterval << (c.fails - 1)
+	}
+	return now.Sub(c.failed) >= wait
+}
+
+// Failed returns where the last refresh failed, StageNone when it worked
+// or none has finished.  The reason is in the log.
+func (c *Cache) Failed() Stage {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.stage
 }

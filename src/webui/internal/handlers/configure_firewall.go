@@ -95,7 +95,6 @@ func toSet(ss []string) map[string]bool {
 
 type cfgFirewallPageData struct {
 	PageData
-	Loading             bool
 	Active              bool // firewall presence container exists
 	Enabled             bool
 	Default             string
@@ -133,8 +132,11 @@ func (h *ConfigureFirewallHandler) Overview(w http.ResponseWriter, r *http.Reque
 		PageData: newPageData(w, r, "configure-firewall", "Firewall"),
 	}
 
-	mgr := h.Schema.Manager()
-	data.Loading = mgr == nil
+	mgr := data.awaitSchema(h.Schema, r)
+	if mgr == nil {
+		renderPage(w, r, h.Template, "configure-firewall.html", data)
+		return
+	}
 	if mgr != nil {
 		fwPath := "/infix-firewall:firewall"
 		zPath := fwPath + "/zone"

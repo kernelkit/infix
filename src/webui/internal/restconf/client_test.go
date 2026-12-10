@@ -4,6 +4,7 @@ package restconf
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -103,5 +104,54 @@ func TestGetDatastoreExplicit(t *testing.T) {
 	}
 	if want := "GET /restconf/ds/ietf-datastores:candidate?with-defaults=explicit"; got != want {
 		t.Errorf("request %q, want %q", got, want)
+	}
+}
+
+func TestShapeMismatch(t *testing.T) {
+	type wrapper struct {
+		System struct {
+			Profiles []struct {
+				Name string `json:"name"`
+			} `json:"infix-qos:qos-profile"`
+		} `json:"ietf-system:system"`
+	}
+	for _, tc := range []struct {
+		name, reply string
+		want        bool
+	}{
+		{"node without the list", `{"ietf-system:system":{"hostname":"h"}}`, false},
+		{"empty container", `{"ietf-system:system":{}}`, false},
+		{"empty reply", `{}`, false},
+		{"decoded", `{"ietf-system:system":{"infix-qos:qos-profile":[{"name":"a"}]}}`, false},
+		{"bare node", `{"infix-qos:qos-profile":[{"name":"a"}]}`, true},
+	} {
+		var w wrapper
+		if err := json.Unmarshal([]byte(tc.reply), &w); err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if got := shapeMismatch([]byte(tc.reply), &w); got != tc.want {
+			t.Errorf("%s: shapeMismatch = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestShapeMismatchFieldRules(t *testing.T) {
+	type part struct {
+		System struct{} `json:"ietf-system:system"`
+	}
+	type embedded struct{ part }
+	type hidden struct {
+		system struct{}
+		Other  struct{} `json:"-"`
+	}
+	reply := []byte(`{"ietf-system:system":{}}`)
+	if shapeMismatch(reply, &embedded{}) {
+		t.Error("field of an embedded struct not seen")
+	}
+	if !shapeMismatch([]byte(`{"system":{}}`), &hidden{}) {
+		t.Error("unexported field taken for a match")
+	}
+	if !shapeMismatch([]byte(`{"-":{}}`), &hidden{}) {
+		t.Error(`field tagged "-" taken for a match`)
 	}
 }

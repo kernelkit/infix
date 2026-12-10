@@ -60,7 +60,6 @@ type cfgAdvEntryView struct {
 
 type cfgAdvancedPageData struct {
 	PageData
-	Loading bool // true while YANG schema is still downloading
 	Error   string
 	Scripts []cfgAdvEntryView // list order == execution order
 	Files   []cfgAdvEntryView
@@ -153,6 +152,11 @@ func (h *ConfigureAdvancedHandler) Overview(w http.ResponseWriter, r *http.Reque
 	data := cfgAdvancedPageData{
 		PageData: newPageData(w, r, "configure-advanced", "Advanced"),
 	}
+	mgr := data.awaitSchema(h.Schema, r)
+	if mgr == nil {
+		renderPage(w, r, h.Template, "configure-advanced.html", data)
+		return
+	}
 
 	adv, err := h.loadAdvanced(r.Context())
 	if err != nil {
@@ -163,8 +167,6 @@ func (h *ConfigureAdvancedHandler) Overview(w http.ResponseWriter, r *http.Reque
 		data.Files = advEntryViews(adv.Default.Files)
 	}
 
-	mgr := h.Schema.Manager()
-	data.Loading = mgr == nil
 	if mgr != nil {
 		rcdPath := advancedSchemaPath + "/rc.ds"
 		defPath := advancedSchemaPath + "/defaults"

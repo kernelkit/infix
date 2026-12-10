@@ -44,7 +44,6 @@ type tsnPortRow struct {
 type cfgTSNPageData struct {
 	PageData
 	Error     string
-	Loading   bool
 	Ports     []tsnPortRow
 	Classes   []int  // the classes a reservation can be for, top down
 	SRTable   string // what the stream reservation class table does, from the model
@@ -95,8 +94,11 @@ func qosPorts(oper []ifaceJSON) map[string]bool {
 // GET /configure/qos/ports
 func (h *ConfigureInterfacesHandler) OverviewQoSPorts(w http.ResponseWriter, r *http.Request) {
 	data := cfgQoSPortsPageData{cfgQoSPageData: cfgQoSPageData{PageData: newPageData(w, r, "configure-qos", "QoS")}}
-	mgr := h.Schema.Manager()
-	data.Loading = mgr == nil
+	mgr := data.awaitSchema(h.Schema, r)
+	if mgr == nil {
+		renderPage(w, r, h.QoSPortsTemplate, "configure-qos-ports.html", data)
+		return
+	}
 	var def qosDefaults
 	if mgr != nil {
 		def = fillQoSEditor(&data.cfgQoSPageData, mgr)
@@ -303,8 +305,11 @@ func (h *ConfigureInterfacesHandler) ptpClockHint(ctx context.Context, caps *Cap
 // GET /configure/tsn
 func (h *ConfigureInterfacesHandler) OverviewTSN(w http.ResponseWriter, r *http.Request) {
 	data := cfgTSNPageData{PageData: newPageData(w, r, "configure-tsn", "TSN")}
-	mgr := h.Schema.Manager()
-	data.Loading = mgr == nil
+	mgr := data.awaitSchema(h.Schema, r)
+	if mgr == nil {
+		renderPage(w, r, h.TSNTemplate, "configure-tsn.html", data)
+		return
+	}
 	if mgr != nil {
 		data.QoSBounds = qosBoundsOf(mgr)
 		ifPath := "/ietf-interfaces:interfaces/interface"

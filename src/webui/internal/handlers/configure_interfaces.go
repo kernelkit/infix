@@ -172,7 +172,6 @@ type ifaceRadioMirror struct {
 
 type cfgIfacePageData struct {
 	PageData
-	Loading     bool
 	Interfaces  []cfgIfaceRow
 	AllNames    []string // every interface name (running config)
 	BridgeNames []string // type=bridge only
@@ -251,8 +250,11 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 		PageData: newPageData(w, r, "configure-interfaces", "Interfaces"),
 	}
 
-	mgr := h.Schema.Manager()
-	data.Loading = mgr == nil
+	mgr := data.awaitSchema(h.Schema, r)
+	if mgr == nil {
+		renderPage(w, r, h.Template, "configure-interfaces.html", data)
+		return
+	}
 	if mgr != nil {
 		// The list-entry path is /ietf-interfaces:interfaces/interface —
 		// the singular form returns nil from entryAt() and silently

@@ -58,9 +58,8 @@ type cfgRouteEntry struct {
 
 type cfgRoutesPageData struct {
 	PageData
-	Loading bool
-	Routes  []cfgRouteEntry // IPv4, then IPv6
-	Ifaces  []string        // outgoing interfaces to choose from
+	Routes []cfgRouteEntry // IPv4, then IPv6
+	Ifaces []string        // outgoing interfaces to choose from
 	// Routing protocols, in images with FRR
 	Protocols    []rtRow
 	Addable      []rtProto // not yet set up, offered by the add dialog
@@ -85,8 +84,11 @@ func (h *ConfigureRoutesHandler) Overview(w http.ResponseWriter, r *http.Request
 		PageData: newPageData(w, r, "configure-routes", "Routing"),
 	}
 
-	mgr := h.Schema.Manager()
-	data.Loading = mgr == nil
+	mgr := data.awaitSchema(h.Schema, r)
+	if mgr == nil {
+		renderPage(w, r, h.Template, "configure-routes.html", data)
+		return
+	}
 	protocols := mgr != nil && data.Capabilities.Has(features.Routing)
 
 	// The protocols and the interfaces

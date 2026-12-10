@@ -5,13 +5,7 @@
 {{define "content"}}
 <div class="configure-page">
 {{if .Loading}}
-<div class="alert alert-info"
-     hx-get="/configure/dhcp"
-     hx-trigger="every 3s"
-     hx-target="#content"
-     hx-swap="innerHTML">
-  Downloading YANG schema from device&hellip; this takes a moment on first login.
-</div>
+{{template "schema-loading" .}}
 {{else}}
 {{if .Empty}}
 {{template "dhcp-intro" (dict "ID" "dhcp" "Title" "DHCP Services" "Text" "Hands out addresses to the devices on a network, or passes their requests on to a server on another network.  The DHCP client of the device itself is set up on each interface, under Interfaces.")}}

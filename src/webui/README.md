@@ -123,7 +123,11 @@ program itself built for the build machine:
 
 Without the file, as when developing against a device, the YANG modules
 are fetched over RESTCONF after login, cached in `--yang-cache-dir` and
-compiled at start.
+compiled at start.  Where the default directory cannot be created, as
+for anyone but root, they go to `infix-webui/yang` in the user's cache
+directory, `~/.cache` unless `XDG_CACHE_HOME` says otherwise.  That
+directory is emptied at every start, so a module that changed on the
+device is always fetched again.
 
 Either way the features the device enables are read over RESTCONF after
 login, and nodes behind the others are hidden.

@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"html/template"
+	"log"
 	"infix/webui/internal/schema"
 	"net/http"
 	"strings"
@@ -31,6 +32,50 @@ type PageData struct {
 	// yanger / sysrepo startup) to self-recover without the user
 	// having to remember to reload.
 	RetryAfter int
+	// Loading is set while a page waits for the YANG schema, see
+	// awaitSchema.  SchemaPoll is the URL it asks again, SchemaError
+	// what went wrong, empty while the first download is on its way.
+	Loading     bool
+	SchemaPoll  string
+	SchemaError string
+}
+
+// schemaFailures is what a page says for each step a schema refresh can
+// fail at.  The reason, with its paths and addresses, stays in the log.
+var schemaFailures = map[schema.Stage]string{
+	schema.StageStore: "the web server cannot write its cache directory.  Trying again shortly.",
+	schema.StageFetch: "the device did not hand out its YANG modules.  Trying again shortly.",
+	schema.StageLoad:  "the YANG modules of the device do not compile.  Log in again to retry.",
+}
+
+// awaitSchema returns the schema, nil when there is none yet.  The page
+// is then for renderPage as it is, before anything is read from the
+// device: all it shows is the "schema-loading" notice, which asks for
+// the page again until the schema is there.  Each call retries a refresh
+// that failed, also one that left an older schema in place.
+func (p *PageData) awaitSchema(c *schema.Cache, r *http.Request) *schema.Manager {
+	c.Retry(r.Context())
+	mgr := c.Manager()
+	if mgr != nil {
+		return mgr
+	}
+	p.Loading = true
+	// With the query, a link to a node of the tree keeps its target
+	p.SchemaPoll = r.URL.RequestURI()
+	p.SchemaError = schemaFailures[c.Failed()]
+	return nil
+}
+
+// renderPage executes the named page template, or only its content for
+// an htmx swap.
+func renderPage(w http.ResponseWriter, r *http.Request, tmpl *template.Template, name string, data any) {
+	if r.Header.Get("HX-Request") == "true" {
+		name = "content"
+	}
+	if err := tmpl.ExecuteTemplate(w, name, data); err != nil {
+		log.Printf("template error: %v", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+	}
 }
 
 func csrfToken(ctx context.Context) string {

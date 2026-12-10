@@ -217,3 +217,22 @@
 </body>
 </html>
 {{end}}
+
+{{/* What a page says while it has no YANG schema, see awaitSchema.  It
+     asks for itself again either way, which is also what retries a
+     download that failed.  That is a request the user did not make:
+     marked as such, it does not keep an idle session alive. */}}
+{{define "schema-loading"}}
+<div class="alert {{if .SchemaError}}alert-error{{else}}alert-info{{end}}"
+     hx-get="{{.SchemaPoll}}"
+     hx-trigger="every 3s"
+     hx-target="#content"
+     hx-swap="innerHTML"
+     hx-headers='{"X-Auto-Refresh": "1"}'>
+  {{if .SchemaError -}}
+  Could not load the YANG schema: {{.SchemaError}}  The log of the web server has the reason.
+  {{- else -}}
+  Downloading YANG schema from device&hellip; this takes a moment on first login.
+  {{- end}}
+</div>
+{{end}}

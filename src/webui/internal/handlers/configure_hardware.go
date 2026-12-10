@@ -72,7 +72,6 @@ type hwAvailable struct {
 
 type cfgHardwarePageData struct {
 	PageData
-	Loading        bool
 	Configured     []hwCompCfgRow
 	AvailableUSB   []hwAvailable
 	AvailableWiFi  []hwAvailable
@@ -108,8 +107,11 @@ func (h *ConfigureHardwareHandler) Overview(w http.ResponseWriter, r *http.Reque
 		PageData: newPageData(w, r, "configure-hardware", "Hardware"),
 	}
 
-	mgr := h.Schema.Manager()
-	data.Loading = mgr == nil
+	mgr := data.awaitSchema(h.Schema, r)
+	if mgr == nil {
+		renderPage(w, r, h.Template, "configure-hardware.html", data)
+		return
+	}
 	if mgr != nil {
 		compPath := "/ietf-hardware:hardware/component"
 		radioPath := compPath + "/infix-hardware:wifi-radio"

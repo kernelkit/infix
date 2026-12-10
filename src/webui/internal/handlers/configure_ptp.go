@@ -81,7 +81,6 @@ type cfgPTPRow struct {
 type cfgPTPPageData struct {
 	PageData
 	Error      string
-	Loading    bool
 	Instances  []cfgPTPRow
 	NextIndex  int
 	NewChoices []ptpPortChoice // interfaces offered to a new instance
@@ -174,8 +173,11 @@ func ptpRowOf(in ptpInstanceJSON, ports []string) cfgPTPRow {
 // Overview lists the PTP instances with an editor per row.
 func (h *ConfigurePTPHandler) Overview(w http.ResponseWriter, r *http.Request) {
 	data := cfgPTPPageData{PageData: newPageData(w, r, "configure-ptp", "PTP")}
-	mgr := h.Schema.Manager()
-	data.Loading = mgr == nil
+	mgr := data.awaitSchema(h.Schema, r)
+	if mgr == nil {
+		renderPage(w, r, h.Template, "configure-ptp.html", data)
+		return
+	}
 	if mgr != nil {
 		leafs := map[string]string{
 			"profile":            ptpProfileLeaf,
