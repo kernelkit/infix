@@ -124,6 +124,8 @@ All notable changes to the project are documented in this file.
 - WebUI: picking a service for a firewall zone dropped the ones already
   picked, unless Ctrl or Shift was held.  Fields that take several
   values now have a checkbox per value, and long lists a search field
+- WebUI: resetting the advertised speeds of an interface left the old
+  choice on the page until it was reloaded
 - A bridge with, e.g., LLDP in `ieee-group-forward` did not forward it
   between switch ports on LAN969x
 

@@ -1453,7 +1453,7 @@ func (h *ConfigureInterfacesHandler) ResetEthernetAdvertised(w http.ResponseWrit
 		renderSaveError(w, err)
 		return
 	}
-	renderSaved(w, "Reset to default")
+	renderSavedRedirect(w, "Reset to default", "/configure/interfaces")
 }
 
 func (h *ConfigureInterfacesHandler) SaveBridgePort(w http.ResponseWriter, r *http.Request) {
