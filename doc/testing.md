@@ -104,14 +104,14 @@ Each test case is a separate executable, which can be run without
 arguments:
 
 ```
-11:42:53 infamy0:test # ./case/dhcp/dhcp_basic.py
+11:42:53 infamy0:test # ./case/dhcp/client_basic/test.py
 ```
 
 To run a suite of tests, e.g., only the DHCP client tests, pass the
 suite as an argument to [9PM][]:
 
 ```
-11:42:53 infamy0:test # ./9pm/9pm.py case/dhcp/dhcp.yaml
+11:42:53 infamy0:test # ./9pm/9pm.py case/dhcp/dhcp_client.yaml
 ```
 
 To run the suite of all tests:
@@ -306,12 +306,12 @@ your test and run it as normal. Once Python executes the call, it will
 drop you into the Python debugger:
 
 ```
-11:42:58 infamy0:test # ./case/dhcp/dhcp_basic.py
+11:42:58 infamy0:test # ./case/dhcp/client_basic/test.py
 # Starting (2024-02-10 11:42:59)
 # Probing dut1 on port d1a for IPv6LL mgmt address ...
 # Connecting to mgmt IP fe80::ff:fe00:0%d1a:830 ...
 ok 1 - Initialize
-> /home/jocke/src/infix/test/case/dhcp/dhcp_basic.py(44)<module>()
+> /home/jocke/src/infix/test/case/dhcp/client_basic/test.py(44)<module>()
 (Pdb)
 ```
 
@@ -324,7 +324,7 @@ want to setup breakpoints without modifying the source, or simply step
 through the code:
 
 ```
-11:42:58 infamy0:test # python -m pdb case/dhcp/dhcp_basic.py
+11:42:58 infamy0:test # python -m pdb case/dhcp/client_basic/test.py
 ```
 
 ### Deterministic Topology Mappings
@@ -368,7 +368,7 @@ This is useful because this value can then be used to rerun a test (or
 the whole suite) with identical topology mappings:
 
 ```
-$ make PYTHONHASHSEED=3773822171 TESTS=case/system/hostname.py test
+$ make PYTHONHASHSEED=3773822171 TESTS=case/system/hostname/test.py test
 ```
 
 ### Deterministic Transport Protocol
@@ -379,14 +379,14 @@ you get the same protocol used for that hash.  But if you want to choose
 the protocol, add extra arguments to Infamy:
 
 ```
-$ make INFAMY_EXTRA_ARGS="--transport=restconf" TESTS=case/system/hostname.py test
+$ make INFAMY_EXTRA_ARGS="--transport=restconf" TESTS=case/system/hostname/test.py test
 ```
 
 or, when running interactively:
 
 ```
 $ make test-sh
-09:08:17 infamy0:test # ./9pm/9pm.py -o"--transport=restconf" case/system/hostname.py
+09:08:17 infamy0:test # ./9pm/9pm.py -o"--transport=restconf" case/system/hostname/test.py
 ```
 
 ### Test specification
@@ -501,16 +501,16 @@ enable it to run as a [subset of the test
 suite](#running-subsets-of-tests):
 
 ```
-- name:  infix-services
-  suite: services/services.yaml
+- name: "Services"
+  suite: services/all.yaml
 ```
 
 A new test (e.g., lldp_enable_disable) should be added to the
 corresponding test group .yaml file, such as
-`infix/test/cases/services.yaml`:
+`infix/test/case/services/lldp/all.yaml`:
 
 ```
-- name: lldp_enable_disable
+- name: LLDP Enable/Disable
   case: lldp_enable_disable/test.py
 ```
 
@@ -519,11 +519,11 @@ It is necessary to include the test in
 specification generation:
 
 ```
-include::lldp_enable_disable/Readme.adoc[]
+include::lldp/lldp_enable_disable/Readme.adoc[]
 ```
 
-Each test case should have its own directory under,
-`infix/test/case/services`, containing:
+Each test case should have its own directory under its group, e.g.,
+`infix/test/case/services/lldp`, containing:
 
 - `test.py` - the test script
 - `topology.dot` - the logical topology definition.
