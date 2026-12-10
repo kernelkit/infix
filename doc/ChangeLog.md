@@ -30,6 +30,17 @@ All notable changes to the project are documented in this file.
 - RESTCONF: a change that fails validation is now answered with the
   reason, not only "Validation failed"
 - A loopback interface other than `lo` is now refused when configured
+- New `infix-diagnostics` YANG model with operations that test the
+  network from the device: `start-reachability` (ping),
+  `start-path-discovery` (traceroute), `start-lookup` (DNS) and
+  `start-port-scan`.  A started test reports every result in a
+  notification.  The CLI `ping` command and the WebUI Diagnostics page
+  now use them, so NACM decides who may run a test
+- New CLI command `traceroute`, with `rounds` it shows loss and
+  round-trip time per hop
+- CLI: the `ping` option `flood` is gone
+- WebUI: MTR is now the Rounds setting of Traceroute, and Nmap is
+  called Port scan
 - Upgrade from a bundle uploaded to the device over HTTPS, with a token
   from the new `infix-system:request-upload` RPC, see [Upgrading][upgrade-upload]
 - An upgrade is now refused if the new software cannot load the startup
