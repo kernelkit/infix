@@ -203,6 +203,14 @@ define CONFD_INSTALL_YANG_MODULES_TSN
 endef
 endif
 
+# Installed modules and their enabled features, for check-config
+define CONFD_INSTALL_MODULES_LIST
+	$(COMMON_SYSREPO_ENV) $(HOST_DIR)/bin/sysrepoctl -l \
+		| awk -F'|' 'NF >= 7 && $$3 ~ /I/ { gsub(/ /, "", $$1); gsub(/ /, "", $$2); \
+			gsub(/^ +| +$$/, "", $$7); print $$1 "@" $$2, $$7 }' \
+		> $(TARGET_DIR)/usr/share/confd/modules.list
+endef
+
 # PER_PACKAGE_DIR
 # Since the last package in the dependency chain that runs sysrepoctl is confd, we need to
 # manually copy the *real* content here from host-sysrepo.
@@ -244,6 +252,7 @@ CONFD_POST_INSTALL_TARGET_HOOKS += CONFD_INSTALL_YANG_MODULES_WEBUI
 CONFD_POST_INSTALL_TARGET_HOOKS += CONFD_INSTALL_YANG_MODULES_SNMP
 CONFD_POST_INSTALL_TARGET_HOOKS += CONFD_INSTALL_YANG_MODULES_MODEM
 CONFD_POST_INSTALL_TARGET_HOOKS += CONFD_INSTALL_YANG_MODULES_TSN
+CONFD_POST_INSTALL_TARGET_HOOKS += CONFD_INSTALL_MODULES_LIST
 CONFD_POST_INSTALL_TARGET_HOOKS += CONFD_INSTALL_IN_ROMFS
 CONFD_TARGET_FINALIZE_HOOKS += CONFD_CLEANUP
 
