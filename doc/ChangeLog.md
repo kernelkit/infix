@@ -126,6 +126,9 @@ All notable changes to the project are documented in this file.
   values now have a checkbox per value, and long lists a search field
 - WebUI: resetting the advertised speeds of an interface left the old
   choice on the page until it was reloaded
+- WebUI: saving the Ethernet settings of an interface, or resetting its
+  advertised speeds, stored auto-negotiation as enabled and listed it
+  as a pending change, although nobody had changed it
 - A bridge with, e.g., LLDP in `ieee-group-forward` did not forward it
   between switch ports on LAN969x
 

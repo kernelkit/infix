@@ -154,6 +154,16 @@ A few things to keep in mind:
   (`TypeInfo.Range`).  Never copy a value, a default, a name or a
   description from a YANG file into Go or a template.  If the schema
   lacks a description or a default, fix the model
+- Saving a form never stores a default that nobody chose.  For a
+  setting that is not set, a form shows the YANG default
+  (`shownLeaf`) with a muted `(default)` beside it (class
+  `yt-default-hint`).  On save, skip a leaf whose submitted value is what
+  the form showed (`formLeafUnchanged`), as Edit all does.  The leaf
+  then stays unset and the pending changes list only what the user
+  changed.  A reset button removes the leaf and never writes the
+  default.  Keep the plain checkbox, select or text field: the reset
+  button is the way back to the default, a control needs no third
+  state for it
 - No keywords in a text field.  When the model takes a word in place
   of a value, e.g., `auto` for an address, show a checkbox for the
   word, with the label and help of the schema, and the text field only

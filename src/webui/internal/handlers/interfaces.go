@@ -442,7 +442,7 @@ type ethernetJSON struct {
 	// collapsing nil and false here would lose the tri-state.
 	MDIX            *bool `json:"infix-ethernet-interface:mdi-x"`
 	AutoNegotiation *struct {
-		Enable         bool     `json:"enable"`
+		Enable         *bool    `json:"enable"`
 		AdvertisedPMDs []string `json:"infix-ethernet-interface:advertised-pmd-types"`
 	} `json:"auto-negotiation"`
 }
@@ -922,9 +922,9 @@ func buildDetailData(r *http.Request, iface *ifaceJSON) ifaceDetailData {
 		d.PMDType = ShortenPMD(iface.Ethernet.PMDType)
 		d.SupportedPMDs = shortenPMDs(iface.Ethernet.SupportedPMDs)
 		if iface.Ethernet.AutoNegotiation != nil {
-			if iface.Ethernet.AutoNegotiation.Enable {
+			if en := iface.Ethernet.AutoNegotiation.Enable; en != nil && *en {
 				d.AutoNeg = "on"
-			} else {
+			} else if en != nil {
 				d.AutoNeg = "off"
 			}
 			d.AdvertisedPMDs = shortenPMDs(iface.Ethernet.AutoNegotiation.AdvertisedPMDs)

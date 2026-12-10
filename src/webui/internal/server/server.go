@@ -438,6 +438,7 @@ func New(
 	mux.HandleFunc("DELETE /configure/interfaces/{name}/ipv6/dhcp/options/{id}",     cfgIf.DeleteIPv6DHCPOption)
 	mux.HandleFunc("POST /configure/interfaces/{name}/ethernet",                cfgIf.SaveEthernet)
 	mux.HandleFunc("DELETE /configure/interfaces/{name}/ethernet/advertised",   cfgIf.ResetEthernetAdvertised)
+	mux.HandleFunc("DELETE /configure/interfaces/{name}/ethernet/autoneg",      cfgIf.ResetEthernetAutoneg)
 	mux.HandleFunc("POST /configure/interfaces/{name}/bridge-port",      cfgIf.SaveBridgePort)
 	mux.HandleFunc("DELETE /configure/interfaces/{name}/bridge-port",    cfgIf.DeleteBridgePort)
 	mux.HandleFunc("POST /configure/interfaces/{name}/wifi",             cfgIf.SaveWifi)

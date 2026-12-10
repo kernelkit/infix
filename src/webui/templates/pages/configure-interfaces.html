@@ -271,10 +271,10 @@
                   <table class="info-table">
                     <tr>
                       <th>Auto-negotiation{{template "field-info" (index $d "eth-autoneg")}}</th>
-                      <td><label><input type="checkbox" name="autoneg" {{if .EthAutoneg}}checked{{end}}> Enabled</label></td>
+                      <td><label><input type="checkbox" name="autoneg" {{if .EthAutoneg}}checked{{end}}> Enabled</label>{{if .EthAutonegDefault}} <span class="text-muted yt-default-hint">(default)</span>{{end}}</td>
                       <td class="cfg-reset-col">
                         <button type="button" class="btn btn-secondary btn-sm" title="Reset to YANG default"
-                                hx-delete="/configure/leaf?path={{$ep}}/auto-negotiation/enable&redirect=/configure/interfaces"
+                                hx-delete="/configure/interfaces/{{.Name}}/ethernet/autoneg"
                                 hx-swap="none"
                                 hx-confirm="Reset auto-negotiation to its YANG default?">{{template "icon-reset"}}</button>
                       </td>

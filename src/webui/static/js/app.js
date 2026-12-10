@@ -2833,6 +2833,13 @@ function renderCfgLog() {
 // ─── Configure confirmations ───────────────────────────────────────────────
 // Show the custom modal in place of the browser's confirm for hx-confirm.
 (function () {
+  // the "(default)" next to a control goes when the user changes it
+  document.addEventListener('change', function(e) {
+    var cell = e.target.closest && e.target.closest('td');
+    var hint = cell && cell.querySelector('.yt-default-hint');
+    if (hint) hint.hidden = true;
+  });
+
   document.addEventListener('htmx:confirm', function(e) {
     if (!e.detail.elt || !e.detail.question) return;
     e.preventDefault();

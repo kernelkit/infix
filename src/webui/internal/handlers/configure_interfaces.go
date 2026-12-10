@@ -122,7 +122,8 @@ type cfgIfaceRow struct {
 	// MDIXState renders the *bool ethernet/mdi-x as a template-friendly
 	// string: "" = absent (Auto-MDIX), "true" / "false" = explicit force.
 	MDIXState     string
-	EthAutoneg    bool     // current candidate value; defaults to YANG default (true)
+	EthAutoneg    bool     // candidate value, or the YANG default when unset
+	EthAutonegDefault bool // unset, EthAutoneg is the YANG default
 	EthDuplex     string   // "" / "full" / "half"
 	EthAdvertised []string // identityref leaf-list, empty = advertise all
 	EthSupported  []string // identityref leaf-list from operational data
@@ -243,6 +244,14 @@ type ConfigureInterfacesHandler struct {
 	Schema   *schema.Cache
 }
 
+// manager returns the schema, nil until it is loaded.
+func (h *ConfigureInterfacesHandler) manager() *schema.Manager {
+	if h.Schema == nil {
+		return nil
+	}
+	return h.Schema.Manager()
+}
+
 // Overview renders the Configure > Interfaces page.
 // GET /configure/interfaces
 func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Request) {
@@ -338,7 +347,7 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 			"wifi-secret":        descOr(mgr, ifPath+"/infix-interfaces:wifi/access-point/security/secret", "Pre-shared key reference — a symmetric key in the keystore. 8–63 characters per the WPA spec."),
 			"wifi-hidden":        descOr(mgr, ifPath+"/infix-interfaces:wifi/access-point/hidden", "Hide the SSID from broadcast beacons. Minimal security benefit and may cause compatibility issues with some clients."),
 			"wifi-isolation":     descOr(mgr, ifPath+"/infix-interfaces:wifi/access-point/client-isolation", ""),
-			"eth-autoneg":        descOr(mgr, ifPath+"/ieee802-ethernet-interface:ethernet/auto-negotiation/enable", "Enable IEEE 802.3 auto-negotiation.  When off, the link must come up via parallel detection or the forced PMD picked below."),
+			"eth-autoneg":        descOr(mgr, autonegEnablePath, "Enable IEEE 802.3 auto-negotiation.  When off, the link must come up via parallel detection or the forced PMD picked below."),
 			"eth-advertised":     descOr(mgr, ifPath+"/ieee802-ethernet-interface:ethernet/auto-negotiation/infix-ethernet-interface:advertised-pmd-types", "Restrict auto-negotiation to advertise only these PMD types.  Leave empty to advertise every mode the PHY supports."),
 			"eth-duplex":         descOr(mgr, ifPath+"/ieee802-ethernet-interface:ethernet/duplex", "Force half- or full-duplex.  Leave on Auto to let auto-negotiation pick.  Modern PMDs are full-duplex only."),
 			"eth-mdix":           descOr(mgr, ifPath+"/ieee802-ethernet-interface:ethernet/infix-ethernet-interface:mdi-x", "Force the copper MDI/MDI-X crossover pinout.  Leave on Auto-MDIX (default) for any link that negotiates.  Force MDI/MDI-X only when negotiation is disabled and the two ends must use opposite values."),
@@ -1241,10 +1250,7 @@ func (h *ConfigureInterfacesHandler) DeleteInterface(w http.ResponseWriter, r *h
 // it, such as a VLAN stacked on it, refuses the delete and is named, so the
 // user removes it first.  Nothing is written on a refusal.
 func (h *ConfigureInterfacesHandler) resolveDependents(ctx context.Context, master string) error {
-	var mgr *schema.Manager
-	if h.Schema != nil {
-		mgr = h.Schema.Manager()
-	}
+	mgr := h.manager()
 	if mgr == nil {
 		return fmt.Errorf("the YANG schema is not loaded yet, try again in a moment")
 	}
@@ -1370,17 +1376,18 @@ func (h *ConfigureInterfacesHandler) SaveEthernet(w http.ResponseWriter, r *http
 		}
 	}
 
-	// auto-negotiation: replace the whole container so an empty advertised
-	// list actually clears stale entries; a leaf-list can't be removed by
-	// an unqualified path.  Safe here because the container only carries
-	// enable + advertised-pmd-types (negotiation-status is
-	// deviate-not-supported in Infix).
-	an := map[string]any{"enable": autoneg}
-	if len(adv) > 0 {
-		an["infix-ethernet-interface:advertised-pmd-types"] = adv
+	enable, _, err := h.storedAutoneg(r.Context(), name)
+	if err != nil {
+		log.Printf("configure interfaces %s ethernet get: %v", name, err)
+		renderSaveError(w, err)
+		return
 	}
-	p := restconf.NewYangPatch(candidatePath).Replace(base+"/auto-negotiation",
-		map[string]any{"ieee802-ethernet-interface:auto-negotiation": an})
+	mgr := h.manager()
+	if !formLeafUnchanged(mgr, autonegEnablePath, boolString(enable), strconv.FormatBool(autoneg)) {
+		enable = &autoneg
+	}
+	p := restconf.NewYangPatch(candidatePath)
+	autonegEdit(p, base, enable, adv)
 
 	// duplex: set if user picked full/half, remove on Auto
 	if d := r.FormValue("duplex"); d != "" {
@@ -1413,47 +1420,92 @@ func (h *ConfigureInterfacesHandler) SaveEthernet(w http.ResponseWriter, r *http
 	renderSaved(w, "Ethernet staged")
 }
 
-// ResetEthernetAdvertised clears the advertised-pmd-types leaf-list while
-// preserving auto-negotiation/enable.  Routed off the per-row reset
-// button because the generic /configure/leaf path can't DELETE a leaf-list
-// without per-entry key predicates.
+// ResetEthernetAdvertised clears the advertised-pmd-types leaf-list and
+// keeps auto-negotiation/enable.  The generic /configure/leaf cannot
+// remove a leaf-list without a key predicate per entry.
 // DELETE /configure/interfaces/{name}/ethernet/advertised
 func (h *ConfigureInterfacesHandler) ResetEthernetAdvertised(w http.ResponseWriter, r *http.Request) {
-	name := r.PathValue("name")
-	base := ifacePath(name) + "/ieee802-ethernet-interface:ethernet"
+	h.resetAutoneg(w, r, false)
+}
 
-	// Keyed GETs nest the requested node under its full parent path.
-	var resp struct {
-		Interfaces struct {
-			Interface []struct {
-				Ethernet struct {
-					AN struct {
-						Enable *bool `json:"enable"`
-					} `json:"auto-negotiation"`
-				} `json:"ieee802-ethernet-interface:ethernet"`
-			} `json:"interface"`
-		} `json:"ietf-interfaces:interfaces"`
-	}
-	enable := true // YANG default
-	if err := h.RC.Get(r.Context(), base+"/auto-negotiation", &resp); err == nil {
-		if ifs := resp.Interfaces.Interface; len(ifs) > 0 && ifs[0].Ethernet.AN.Enable != nil {
-			enable = *ifs[0].Ethernet.AN.Enable
-		}
-	} else if !restconf.IsNotFound(err) {
-		log.Printf("configure interfaces %s reset advertised get: %v", name, err)
+// ResetEthernetAutoneg removes auto-negotiation/enable and keeps the
+// advertised-pmd-types.  The generic /configure/leaf would leave the
+// presence container behind, as a change of its own.
+// DELETE /configure/interfaces/{name}/ethernet/autoneg
+func (h *ConfigureInterfacesHandler) ResetEthernetAutoneg(w http.ResponseWriter, r *http.Request) {
+	h.resetAutoneg(w, r, true)
+}
+
+func (h *ConfigureInterfacesHandler) resetAutoneg(w http.ResponseWriter, r *http.Request, resetEnable bool) {
+	name := r.PathValue("name")
+
+	enable, adv, err := h.storedAutoneg(r.Context(), name)
+	if err != nil {
+		log.Printf("configure interfaces %s reset auto-negotiation get: %v", name, err)
 		renderSaveError(w, err)
 		return
 	}
-
-	body := map[string]any{
-		"ieee802-ethernet-interface:auto-negotiation": map[string]any{"enable": enable},
+	if resetEnable {
+		enable = nil
+	} else {
+		adv = nil
 	}
-	if err := h.RC.Put(r.Context(), base+"/auto-negotiation", body); err != nil {
-		log.Printf("configure interfaces %s reset advertised put: %v", name, err)
+	p := restconf.NewYangPatch(candidatePath)
+	autonegEdit(p, ifaceTarget(name)+"/ieee802-ethernet-interface:ethernet", enable, adv)
+	if err := h.RC.YangPatch(r.Context(), p); err != nil {
+		log.Printf("configure interfaces %s reset auto-negotiation: %v", name, err)
 		renderSaveError(w, err)
 		return
 	}
 	renderSavedRedirect(w, "Reset to default", "/configure/interfaces")
+}
+
+const autonegEnablePath = "/ietf-interfaces:interfaces/interface/ieee802-ethernet-interface:ethernet/auto-negotiation/enable"
+
+// storedAutoneg returns auto-negotiation/enable, nil when it is not
+// set, and the advertised-pmd-types of an interface in the candidate.
+func (h *ConfigureInterfacesHandler) storedAutoneg(ctx context.Context, name string) (*bool, []string, error) {
+	var resp interfacesWrapper // keyed GETs nest the node under its full parent path
+	path := ifacePath(name) + "/ieee802-ethernet-interface:ethernet/auto-negotiation"
+	if err := h.RC.Get(ctx, path, &resp); err != nil {
+		if restconf.IsNotFound(err) {
+			return nil, nil, nil
+		}
+		return nil, nil, err
+	}
+	ifs := resp.Interfaces.Interface
+	if len(ifs) == 0 || ifs[0].Ethernet == nil || ifs[0].Ethernet.AutoNegotiation == nil {
+		return nil, nil, nil
+	}
+	an := ifs[0].Ethernet.AutoNegotiation
+	return an.Enable, an.AdvertisedPMDs, nil
+}
+
+// autonegEdit adds the edit of the auto-negotiation container of the
+// ethernet container at base to p.  The container is replaced whole, a
+// leaf-list cannot be removed by an unqualified path, and removed when
+// there is nothing to set.
+func autonegEdit(p *restconf.YangPatch, base string, enable *bool, adv []string) {
+	an := map[string]any{}
+	if enable != nil {
+		an["enable"] = *enable
+	}
+	if len(adv) > 0 {
+		an["infix-ethernet-interface:advertised-pmd-types"] = adv
+	}
+	if len(an) == 0 {
+		p.Remove(base + "/auto-negotiation")
+		return
+	}
+	p.Replace(base+"/auto-negotiation",
+		map[string]any{"ieee802-ethernet-interface:auto-negotiation": an})
+}
+
+func boolString(b *bool) string {
+	if b == nil {
+		return ""
+	}
+	return strconv.FormatBool(*b)
 }
 
 func (h *ConfigureInterfacesHandler) SaveBridgePort(w http.ResponseWriter, r *http.Request) {
@@ -2183,10 +2235,8 @@ func (h *ConfigureInterfacesHandler) fetchAllInterfaces(ctx context.Context) ([]
 type membership struct{ kind, master string }
 
 func (h *ConfigureInterfacesHandler) buildRows(ifaces []ifaceJSON, oper []ifaceJSON, profiles []qosProfileJSON) []cfgIfaceRow {
-	var mgr *schema.Manager
-	if h.Schema != nil {
-		mgr = h.Schema.Manager()
-	}
+	mgr := h.manager()
+	autonegDefault, _ := shownLeaf(mgr, autonegEnablePath, "")
 	profByName := make(map[string]qosProfileJSON, len(profiles))
 	for _, p := range profiles {
 		profByName[p.Name] = p
@@ -2256,11 +2306,11 @@ func (h *ConfigureInterfacesHandler) buildRows(ifaces []ifaceJSON, oper []ifaceJ
 				row.WifiMode = "mesh-point"
 			}
 		}
-		row.EthAutoneg = true // YANG default when no candidate value is set
+		var autoneg *bool
 		if iface.Ethernet != nil {
 			row.EthDuplex = iface.Ethernet.Duplex
 			if iface.Ethernet.AutoNegotiation != nil {
-				row.EthAutoneg = iface.Ethernet.AutoNegotiation.Enable
+				autoneg = iface.Ethernet.AutoNegotiation.Enable
 				row.EthAdvertised = iface.Ethernet.AutoNegotiation.AdvertisedPMDs
 			}
 			if iface.Ethernet.MDIX != nil {
@@ -2270,6 +2320,10 @@ func (h *ConfigureInterfacesHandler) buildRows(ifaces []ifaceJSON, oper []ifaceJ
 					row.MDIXState = "false"
 				}
 			}
+		}
+		row.EthAutoneg, row.EthAutonegDefault = autonegDefault == "true", autoneg == nil
+		if autoneg != nil {
+			row.EthAutoneg = *autoneg
 		}
 		if op := operByName[iface.Name]; op != nil && op.Ethernet != nil {
 			row.EthSupported = op.Ethernet.SupportedPMDs
