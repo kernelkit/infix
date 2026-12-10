@@ -1124,8 +1124,8 @@ def qos(args: List[str]) -> None:
     cli_pretty(data, "show-qos")
 
 
-def execute_command(command: str, args: List[str]):
-    command_mapping = {
+def commands():
+    return {
         'alarm': alarms,
         'bfd': bfd,
         'boot-order': boot_order,
@@ -1156,10 +1156,21 @@ def execute_command(command: str, args: List[str]):
         'tftp': tftp
     }
 
+
+def execute_command(command: str, args: List[str]):
+    command_mapping = commands()
+
     if command in command_mapping:
         command_mapping[command](args)
     else:
         print(f"Unknown command: {command}")
+        print("Commands: " + " ".join(command_mapping))
+
+
+class ListCommands(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        print(" ".join(commands()))
+        parser.exit()
 
 
 def main():
@@ -1169,6 +1180,7 @@ def main():
     parser.add_argument('command', help="Command to execute")
     parser.add_argument('args', nargs=argparse.REMAINDER, help="Additional arguments for the command")
     parser.add_argument('-r', '--raw', action='store_true', help="Print raw JSON output from Sysrepo")
+    parser.add_argument('--commands', action=ListCommands, nargs=0, help="List the commands, for tab completion")
 
     args = parser.parse_args()
     RAW_OUTPUT = args.raw

@@ -173,6 +173,9 @@ All notable changes to the project are documented in this file.
   of the Add Interface dialog was disabled for them.  The type `other`,
   which the device cannot create, is no longer offered
 - WebUI: a symmetric key could be stored without a value
+- Tab completion of `show` in the shell did not offer `alarm`,
+  `dhcp-relay`, `fdb`, `modem`, `ospf6`, `ripng` and `snmp`.  An unknown
+  command now lists the ones that exist
 - WiFi: a scan on a radio that cannot scan while it runs an access point
   failed with `Operation not supported (-95)`, now with the reason
 - A bridge with, e.g., LLDP in `ieee-group-forward` did not forward it

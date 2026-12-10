@@ -1,15 +1,12 @@
 _show_completions() {
-    local cur prev commands interface_subs routes_subs
+    local cur prev
     COMPREPLY=()
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
 
-    commands="bfd boot-order container dhcp hardware interface keystore
-              lldp mdns nacm ntp ospf ptp qos rip routes services software stp
-              system tftp"
-
     if [[ $COMP_CWORD -eq 1 ]]; then
-        COMPREPLY=( $(compgen -W "$commands" -- "$cur") )
+        : "${_show_commands:=$(show --commands 2>/dev/null)}"
+        COMPREPLY=( $(compgen -W "$_show_commands" -- "$cur") )
         return 0
     fi
 
