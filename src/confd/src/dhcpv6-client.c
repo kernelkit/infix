@@ -147,6 +147,7 @@ static void del_v6(const char *ifname)
 	 * route from router advertisements again.
 	 */
 	erasef("/etc/net.d/%s-dhcpv6.conf", ifname);
+	erasef("/run/dhcp-client/%s-ipv6.json", ifname);
 	writesf("1", "w", "/proc/sys/net/ipv6/conf/%s/accept_ra_defrtr", ifname);
 }
 

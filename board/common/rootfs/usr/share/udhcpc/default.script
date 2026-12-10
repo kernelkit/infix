@@ -9,6 +9,8 @@ RESOLV_CONF="/run/resolvconf/interfaces/${interface}.conf"
 NTPFILE="/run/chrony/dhcp-sources.d/${interface}.sources"
 NAME="/etc/net.d/${interface}-dhcp.conf"
 NEXT="${NAME}+"
+SERVICE="/etc/finit.d/available/dhcp-client-${interface}.conf"
+LEASE="/run/dhcp-client/${interface}-ipv4.json"
 
 [ -n "$broadcast" ] && BROADCAST="broadcast $broadcast"
 [ -n "$subnet" ] || subnet=32
@@ -55,7 +57,7 @@ wait_for_ipv6_default_route()
 was_option_requested()
 {
     local opt_num="$1"
-    local config="/etc/finit.d/available/dhcp-client-${interface}.conf"
+    local config="$SERVICE"
 
     if [ ! -f "$config" ]; then
 	dbg "config file not found: $config"
@@ -99,6 +101,7 @@ set_dhcp_routes()
 	fi
     elif [ -n "$router" ] ; then
 	if was_option_requested 3; then
+	    lease_router=$router
 	    for i in $router ; do
 		cat >> "$NEXT" <<-EOF
 		route {
@@ -140,9 +143,48 @@ clr_dhcp_addresses()
     done
 }
 
+# Lease state for operational data, times are in seconds since boot.
+# The lease_* variables hold the options that were used.
+set_lease()
+{
+    now=$(cut -d. -f1 /proc/uptime)
+    acquired=$now
+    renewed=""
+    if [ "$ACTION" = "renew" ]; then
+	acquired=$(jq -r '.acquired // empty' "$LEASE" 2>/dev/null)
+	[ -n "$acquired" ] || acquired=$now
+	renewed=$now
+    fi
+
+    mkdir -p "${LEASE%/*}"
+    jq -n --arg state "$1" --arg server "$serverid" --arg lease "$lease" \
+       --arg acquired "$acquired" --arg renewed "$renewed"		 \
+       --arg router "$lease_router" --arg dns "$lease_dns"		 \
+       --arg search "$lease_search" --arg ntp "$lease_ntp"		 \
+       --arg hostname "$lease_hostname"					 \
+       '{ state: $state, server: $server, "lease-time": $lease,
+	  acquired: $acquired, renewed: $renewed, router: $router,
+	  dns: $dns, search: $search, ntp: $ntp, hostname: $hostname }' > "${LEASE}+"
+    mv "${LEASE}+" "$LEASE"
+}
+
+clr_lease()
+{
+    # Client removed from the configuration, this is its last action
+    if [ ! -f "$SERVICE" ]; then
+	rm -f "$LEASE"
+	return
+    fi
+
+    mkdir -p "${LEASE%/*}"
+    echo '{ "state": "no-lease" }' > "${LEASE}+"
+    mv "${LEASE}+" "$LEASE"
+}
+
 log "action $ACTION"
 case "$ACTION" in
     deconfig)
+	clr_lease
 	clr_dhcp_addresses
 	clr_dhcp_routes
 
@@ -183,6 +225,7 @@ case "$ACTION" in
 	if [ -n "$hostname" ]; then
 	    if was_option_requested 12; then
 		log "received DHCP hostname: $hostname"
+		lease_hostname=$hostname
 		mkdir -p /etc/hostname.d
 		echo "$hostname" > "/etc/hostname.d/90-dhcp-${interface}"
 		/usr/libexec/infix/hostname dhcp
@@ -213,10 +256,12 @@ case "$ACTION" in
 	if [ -n "$search_list" ]; then
 	    dbg "adding search $search_list"
 	    echo "search $search_list # $interface" >> $RESOLV_CONF
+	    lease_search=$search_list
 	fi
 
 	if [ -n "$dns" ]; then
 	    if was_option_requested 6; then
+		lease_dns=$dns
 		for i in $dns ; do
 		    dbg "adding dns $i"
 		    echo "nameserver $i # $interface" >> $RESOLV_CONF
@@ -235,10 +280,13 @@ case "$ACTION" in
 		    echo "server $srv iburst" >> "$NTPFILE"
 		done
 		chronyc reload sources >/dev/null
+		lease_ntp=$ntpsrv
 	    else
 		log "ignoring unrequested ntpsrv (option 42): $ntpsrv"
 	    fi
 	fi
+
+	set_lease bound
 esac
 
 HOOK_DIR="$0.d"
