@@ -793,6 +793,8 @@ def trigger_scan(iface, passive):
             if result.returncode == 0:
                 break
             err = result.stderr.strip() or err
+            if '(-95)' in err and iftype == 'AP':
+                return {'error': 'this radio cannot scan while it runs an access point'}
             if '(-16)' not in err:
                 return {'error': f'scan on {ifname} failed: {err}'}
             # Another scan is running, wait for it to end and try again

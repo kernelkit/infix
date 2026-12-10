@@ -135,7 +135,7 @@ func parseError(resp *http.Response) error {
 //
 //	Internal server error due to sysrepo exception: <where> failed:
 //	SR_ERR_OPERATION_FAILED <msg> (SR_ERR_OPERATION_FAILED) [NETCONF: ...]
-var srFraming = regexp.MustCompile(`(?s)SR_ERR_[A-Z_]+ (.*?) \(SR_ERR_[A-Z_]+\)`)
+var srFraming = regexp.MustCompile(`(?s)SR_ERR_[A-Z_]+\s+(.*?) \(SR_ERR_[A-Z_]+\)`)
 
 // libyang's words for a value its type refuses, with the value quoted
 var (
