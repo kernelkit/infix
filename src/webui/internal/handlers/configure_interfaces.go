@@ -122,6 +122,7 @@ type cfgIfaceRow struct {
 	// MDIXState renders the *bool ethernet/mdi-x as a template-friendly
 	// string: "" = absent (Auto-MDIX), "true" / "false" = explicit force.
 	MDIXState     string
+	Modem         *modemForm // set on an interface of type modem
 	EthAutoneg    bool     // candidate value, or the YANG default when unset
 	EthAutonegDefault bool // unset, EthAutoneg is the YANG default
 	EthDuplex     string   // "" / "full" / "half"
@@ -220,6 +221,8 @@ type cfgIfacePageData struct {
 	// the schema lookup misses (e.g. older YANG).
 	MCRouterOptions    []schema.IdentityOption
 	WiFiSecOptionsAP   []schema.IdentityOption
+	ModemNames, SIMNames []string // hardware components of those classes
+	ModemIPTypes, ModemAuthTypes []schema.IdentityOption
 	WiFiSecDefaultAP   string // YANG default of the security mode
 	WiFiSecDefaultSta  string
 	WiFiSecOptionsSta  []schema.IdentityOption
@@ -297,6 +300,16 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 			"lacp-sysprio":    schema.DescriptionOf(mgr, ifPath+lPath+"/lacp/system-priority"),
 			"vlan-id":         descOr(mgr, ifPath+"/infix-interfaces:vlan/id", "VLAN tag (1–4094) carried on the parent interface."),
 			"vlan-lower":      descOr(mgr, ifPath+"/infix-interfaces:vlan/lower-layer-if", "Parent (lower-layer) interface on which the VLAN sub-interface sits."),
+			"wwan-modem":      schema.DescriptionOf(mgr, wwanSchemaPath+"/modem"),
+			"wwan-sim":        schema.DescriptionOf(mgr, wwanSchemaPath+"/sim"),
+			"wwan-apn":        schema.DescriptionOf(mgr, wwanSchemaPath+"/bearer/apn"),
+			"wwan-ip-type":    schema.DescriptionOf(mgr, wwanSchemaPath+"/bearer/ip-type"),
+			"wwan-roaming":    schema.DescriptionOf(mgr, wwanSchemaPath+"/bearer/roaming"),
+			"wwan-route-pref": schema.DescriptionOf(mgr, wwanSchemaPath+"/bearer/route-preference"),
+			"wwan-auth":       schema.DescriptionOf(mgr, wwanSchemaPath+"/bearer/authentication"),
+			"wwan-auth-type":  schema.DescriptionOf(mgr, wwanSchemaPath+"/bearer/authentication/type"),
+			"wwan-auth-user":  schema.DescriptionOf(mgr, wwanSchemaPath+"/bearer/authentication/username"),
+			"wwan-auth-pass":  schema.DescriptionOf(mgr, wwanSchemaPath+"/bearer/authentication/password"),
 			"pppoe-lower":     schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:pppoe/lower-layer-if"),
 			"ppp-username":    schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:ppp/username"),
 			"ppp-secret":      schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:ppp/secret"),
@@ -430,6 +443,8 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 			}
 		}
 		data.WiFiSecOptionsAP = schema.OptionsFor(mgr, ifPath+"/infix-interfaces:wifi/access-point/security/mode")
+		data.ModemIPTypes = schema.OptionsFor(mgr, wwanSchemaPath+"/bearer/ip-type")
+		data.ModemAuthTypes = schema.OptionsFor(mgr, wwanSchemaPath+"/bearer/authentication/type")
 		data.WiFiSecDefaultAP, _ = shownLeaf(mgr, ifPath+"/infix-interfaces:wifi/access-point/security/mode", "")
 		data.WiFiSecDefaultSta, _ = shownLeaf(mgr, ifPath+"/infix-interfaces:wifi/station/security/mode", "")
 		if len(data.WiFiSecOptionsAP) == 0 {
@@ -543,6 +558,14 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 	// Configured WiFi radios live in candidate (so the picker reflects
 	// uncommitted edits the user is in the middle of). Available radios
 	// = detected (operational class=wifi) - those already in candidate.
+	for _, c := range hwCand.Hardware.Component {
+		switch c.Class {
+		case "infix-hardware:modem":
+			data.ModemNames = append(data.ModemNames, c.Name)
+		case "infix-hardware:sim":
+			data.SIMNames = append(data.SIMNames, c.Name)
+		}
+	}
 	data.WizardWifiRadios = buildWifiRadioOptions(hwCand.Hardware.Component, hwCand.wifiCountryCode())
 	configuredRadioNames := make(map[string]bool, len(data.WizardWifiRadios))
 	for _, r := range data.WizardWifiRadios {
@@ -759,6 +782,18 @@ func (h *ConfigureInterfacesHandler) CreateInterface(w http.ResponseWriter, r *h
 		iface["infix-interfaces:vlan"] = map[string]any{
 			"id":             vid,
 			"lower-layer-if": lowerIf,
+		}
+	case "modem":
+		wwan, bearer, err := wwanFromForm(r)
+		if err != nil {
+			renderSaveError(w, err)
+			return
+		}
+		if len(bearer) > 0 {
+			wwan["bearer"] = bearer
+		}
+		if len(wwan) > 0 {
+			iface["infix-interfaces:wwan"] = wwan
 		}
 	case "pppoe":
 		lowerIf, user, secret := r.FormValue("lower-layer-if"), strings.TrimSpace(r.FormValue("username")), r.FormValue("secret")
@@ -1724,6 +1759,80 @@ func (h *ConfigureInterfacesHandler) AddVLAN(w http.ResponseWriter, r *http.Requ
 	renderSavedRedirect(w, "VLAN added", "/configure/interfaces")
 }
 
+// SaveWwan stages the modem, SIM and bearer of a modem interface.
+// POST /configure/interfaces/{name}/wwan
+func (h *ConfigureInterfacesHandler) SaveWwan(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return
+	}
+	name := r.PathValue("name")
+	target := ifaceTarget(name) + "/infix-interfaces:wwan"
+	wwan, bearer, err := wwanFromForm(r)
+	if err != nil {
+		renderSaveError(w, err)
+		return
+	}
+	bearer["roaming"] = r.FormValue("roaming") == "on"
+	pruneDefaults(h.manager(), wwanSchemaPath+"/bearer", bearer)
+	wwan["bearer"] = bearer
+
+	p := restconf.NewYangPatch(candidatePath)
+	if _, ok := bearer["authentication"]; !ok {
+		p.Remove(target + "/bearer/authentication")
+	}
+	p.Merge(ifaceTarget(name), map[string]any{"ietf-interfaces:interface": []map[string]any{{
+		"name": name, "infix-interfaces:wwan": wwan,
+	}}})
+	removeUnset(p, target, wwan, "modem", "sim")
+	removeUnset(p, target+"/bearer", bearer, "apn", "ip-type", "roaming", "route-preference")
+	if auth, ok := bearer["authentication"].(map[string]any); ok {
+		removeUnset(p, target+"/bearer/authentication", auth, "type")
+	}
+	if err := h.RC.YangPatch(r.Context(), p); err != nil {
+		log.Printf("configure interfaces %s wwan: %v", name, err)
+		renderSaveError(w, err)
+		return
+	}
+	renderSaved(w, "Modem staged")
+}
+
+// wwanFromForm reads the wwan container and its bearer from the modem
+// fields, of the interface form or of the Add Interface dialog.
+func wwanFromForm(r *http.Request) (wwan, bearer map[string]any, err error) {
+	wwan, bearer = map[string]any{}, map[string]any{}
+	for _, leaf := range []string{"modem", "sim"} {
+		if v := r.FormValue(leaf); v != "" {
+			wwan[leaf] = v
+		}
+	}
+	if v := strings.TrimSpace(r.FormValue("apn")); v != "" {
+		bearer["apn"] = v
+	}
+	if v := r.FormValue("ip-type"); v != "" {
+		bearer["ip-type"] = v
+	}
+	if v := strings.TrimSpace(r.FormValue("route-preference")); v != "" {
+		n, err := strconv.ParseUint(v, 10, 64)
+		if err != nil {
+			return nil, nil, fmt.Errorf("route-preference: %q is not a number", v)
+		}
+		bearer["route-preference"] = n
+	}
+	if r.FormValue("auth") == "on" {
+		user, secret := strings.TrimSpace(r.FormValue("auth-username")), r.FormValue("auth-password")
+		if user == "" || secret == "" {
+			return nil, nil, fmt.Errorf("authentication needs a username and a password")
+		}
+		auth := map[string]any{"username": user, "password": secret}
+		if v := r.FormValue("auth-type"); v != "" {
+			auth["type"] = v
+		}
+		bearer["authentication"] = auth
+	}
+	return wwan, bearer, nil
+}
+
 // SaveVLAN updates the untagged/tagged port sets for an existing VLAN.
 // POST /configure/interfaces/{name}/bridge/vlans/{vid}
 func (h *ConfigureInterfacesHandler) SaveVLAN(w http.ResponseWriter, r *http.Request) {
@@ -2258,6 +2367,51 @@ func (h *ConfigureInterfacesHandler) fetchAllInterfaces(ctx context.Context) ([]
 	return wrap.Interfaces.Interface, nil
 }
 
+// modemForm is what the modem form of an interface shows: the candidate
+// values, and the YANG default where a leaf is unset.
+type modemForm struct {
+	Modem, SIM, APN       string
+	IPType                string
+	Roaming               bool
+	RoutePreference       string
+	Auth                  bool
+	AuthType              string
+	AuthUser, AuthSecret  string
+}
+
+const wwanSchemaPath = ifSchemaPath + "/infix-interfaces:wwan"
+
+func newModemForm(mgr *schema.Manager, w *wwanJSON) *modemForm {
+	var f modemForm
+	var ipType, roaming, pref, authType string
+	if w != nil {
+		f.Modem, f.SIM = w.Modem, w.SIM
+		if b := w.Bearer; b != nil {
+			f.APN = b.APN
+			ipType = b.IPType
+			if b.Roaming != nil {
+				roaming = strconv.FormatBool(*b.Roaming)
+			}
+			if b.RoutePreference != nil {
+				pref = strconv.Itoa(*b.RoutePreference)
+			}
+			if a := b.Authentication; a != nil {
+				f.Auth = true
+				authType = a.Type
+				f.AuthUser = a.Username
+				f.AuthSecret = a.Password
+			}
+		}
+	}
+	bearer := wwanSchemaPath + "/bearer"
+	f.IPType, _ = shownLeaf(mgr, bearer+"/ip-type", ipType)
+	roaming, _ = shownLeaf(mgr, bearer+"/roaming", roaming)
+	f.Roaming = roaming == "true"
+	f.RoutePreference, _ = shownLeaf(mgr, bearer+"/route-preference", pref)
+	f.AuthType, _ = shownLeaf(mgr, bearer+"/authentication/type", authType)
+	return &f
+}
+
 type membership struct{ kind, master string }
 
 func (h *ConfigureInterfacesHandler) buildRows(ifaces []ifaceJSON, oper []ifaceJSON, profiles []qosProfileJSON) []cfgIfaceRow {
@@ -2346,6 +2500,9 @@ func (h *ConfigureInterfacesHandler) buildRows(ifaces []ifaceJSON, oper []ifaceJ
 					row.MDIXState = "false"
 				}
 			}
+		}
+		if slug == "modem" {
+			row.Modem = newModemForm(mgr, iface.Wwan)
 		}
 		row.EthAutoneg, row.EthAutonegDefault = autonegDefault == "true", autoneg == nil
 		if autoneg != nil {
@@ -2973,6 +3130,7 @@ func buildWizardNames(taken map[string]bool) map[string]string {
 		"vxlan":     nextFreeName("vxlan", taken),
 		"wifi":      nextFreeName("wifi", taken),
 		"pppoe":     nextFreeName("ppp", taken),
+		"modem":     nextFreeName("wwan", taken),
 	}
 }
 

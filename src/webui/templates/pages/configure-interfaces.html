@@ -262,6 +262,113 @@
               {{end}}{{/* IsLagPort */}}
 
 
+              {{/* ── Modem ───────────────────────────────────────────── */}}
+              {{$mif := .Name}}
+              {{with .Modem}}
+              {{$bp := printf "%s/infix-interfaces:wwan/bearer" $ip}}
+              <div style="margin-top:1rem">
+                <h4 class="cfg-section-head">Modem</h4>
+                <form hx-post="/configure/interfaces/{{$mif}}/wwan" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
+                  <table class="info-table">
+                    <tr>
+                      <th>Modem{{template "field-info" (index $d "wwan-modem")}}</th>
+                      <td>
+                        {{$cur := .Modem}}
+                        <select class="cfg-input" name="modem">
+                          <option value="">(none)</option>
+                          {{range $.ModemNames}}<option value="{{.}}" {{if eq . $cur}}selected{{end}}>{{.}}</option>{{end}}
+                        </select>
+                      </td>
+                      <td class="cfg-reset-col"></td>
+                    </tr>
+                    <tr>
+                      <th>SIM{{template "field-info" (index $d "wwan-sim")}}</th>
+                      <td>
+                        {{$cur := .SIM}}
+                        <select class="cfg-input" name="sim">
+                          <option value="">(none)</option>
+                          {{range $.SIMNames}}<option value="{{.}}" {{if eq . $cur}}selected{{end}}>{{.}}</option>{{end}}
+                        </select>
+                      </td>
+                      <td class="cfg-reset-col"></td>
+                    </tr>
+                    <tr>
+                      <th>APN{{template "field-info" (index $d "wwan-apn")}}</th>
+                      <td><input class="cfg-input" type="text" name="apn" value="{{.APN}}" autocomplete="off" spellcheck="false"></td>
+                      <td class="cfg-reset-col"></td>
+                    </tr>
+                    <tr>
+                      <th>IP type{{template "field-info" (index $d "wwan-ip-type")}}</th>
+                      <td>
+                        {{$cur := .IPType}}
+                        <select class="cfg-input" name="ip-type">
+                          {{range $.ModemIPTypes}}<option value="{{.Value}}" {{if eq .Value $cur}}selected{{end}}>{{.Label}}</option>{{end}}
+                        </select>
+                      </td>
+                      <td class="cfg-reset-col">
+                        <button type="button" class="btn btn-secondary btn-sm" title="Reset to YANG default"
+                                hx-delete="/configure/leaf?path={{$bp}}/ip-type&redirect=/configure/interfaces"
+                                hx-swap="none"
+                                hx-confirm="Reset the IP type to its YANG default?">{{template "icon-reset"}}</button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>Roaming{{template "field-info" (index $d "wwan-roaming")}}</th>
+                      <td><label><input type="checkbox" name="roaming" {{if .Roaming}}checked{{end}}> Allowed</label></td>
+                      <td class="cfg-reset-col">
+                        <button type="button" class="btn btn-secondary btn-sm" title="Reset to YANG default"
+                                hx-delete="/configure/leaf?path={{$bp}}/roaming&redirect=/configure/interfaces"
+                                hx-swap="none"
+                                hx-confirm="Reset roaming to its YANG default?">{{template "icon-reset"}}</button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>Route preference{{template "field-info" (index $d "wwan-route-pref")}}</th>
+                      <td><input class="cfg-input cfg-input-sm" type="number" name="route-preference" value="{{.RoutePreference}}"></td>
+                      <td class="cfg-reset-col">
+                        <button type="button" class="btn btn-secondary btn-sm" title="Reset to YANG default"
+                                hx-delete="/configure/leaf?path={{$bp}}/route-preference&redirect=/configure/interfaces"
+                                hx-swap="none"
+                                hx-confirm="Reset the route preference to its YANG default?">{{template "icon-reset"}}</button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>Authentication{{template "field-info" (index $d "wwan-auth")}}</th>
+                      <td><label><input type="checkbox" name="auth" id="wwan-auth-{{$mif}}" {{if .Auth}}checked{{end}}> Required by the APN</label></td>
+                      <td class="cfg-reset-col"></td>
+                    </tr>
+                    <tr data-shown-by="wwan-auth-{{$mif}}" {{if not .Auth}}hidden{{end}}>
+                      <th>Protocol{{template "field-info" (index $d "wwan-auth-type")}}</th>
+                      <td>
+                        {{$cur := .AuthType}}
+                        <select class="cfg-input" name="auth-type" {{if not .Auth}}disabled{{end}}>
+                          {{range $.ModemAuthTypes}}<option value="{{.Value}}" {{if eq .Value $cur}}selected{{end}}>{{.Label}}</option>{{end}}
+                        </select>
+                      </td>
+                      <td class="cfg-reset-col"></td>
+                    </tr>
+                    <tr data-shown-by="wwan-auth-{{$mif}}" {{if not .Auth}}hidden{{end}}>
+                      <th>Username{{template "field-info" (index $d "wwan-auth-user")}}</th>
+                      <td><input class="cfg-input" type="text" name="auth-username" value="{{.AuthUser}}" required autocomplete="off" spellcheck="false" {{if not .Auth}}disabled{{end}}></td>
+                      <td class="cfg-reset-col"></td>
+                    </tr>
+                    <tr data-shown-by="wwan-auth-{{$mif}}" {{if not .Auth}}hidden{{end}}>
+                      <th>Password{{template "field-info" (index $d "wwan-auth-pass")}}</th>
+                      <td>
+                        {{$cur := .AuthSecret}}
+                        <select class="cfg-input" name="auth-password" required {{if not .Auth}}disabled{{end}}>
+                          {{range $.WizardSymKeys}}<option value="{{.Name}}" {{if eq .Name $cur}}selected{{end}}>{{.Name}}</option>{{end}}
+                        </select>
+                        {{if not $.WizardSymKeys}}<p class="cfg-hint">Add the password as a symmetric key under <a href="/configure/keystore">Keystore</a> first.</p>{{end}}
+                      </td>
+                      <td class="cfg-reset-col"></td>
+                    </tr>
+                  </table>
+                  <span class="cfg-save-status"></span>
+                </form>
+              </div>
+              {{end}}
+
               {{/* ── Ethernet ────────────────────────────────────────── */}}
               {{if eq .TypeSlug "ethernet"}}
               {{$ep := printf "%s/ieee802-ethernet-interface:ethernet" $ip}}
@@ -1862,7 +1969,40 @@
         </table>
       </fieldset>
 
-      {{/* A type without a form here yet: modem. */}}
+      {{/* Modem — the bearer's other settings are on the interface's row. */}}
+      <fieldset class="iface-fields" id="iface-fields-modem" hidden disabled>
+        <table class="info-table">
+          <tr>
+            <th>Modem{{template "field-info" (index $d "wwan-modem")}}</th>
+            <td>
+              <select class="cfg-input" name="modem">
+                <option value="">(none)</option>
+                {{range $i, $n := .ModemNames}}<option value="{{$n}}"{{if eq $i 0}} selected{{end}}>{{$n}}</option>{{end}}
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <th>SIM{{template "field-info" (index $d "wwan-sim")}}</th>
+            <td>
+              <select class="cfg-input" name="sim">
+                <option value="">(none)</option>
+                {{range .SIMNames}}<option value="{{.}}">{{.}}</option>{{end}}
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <th>APN{{template "field-info" (index $d "wwan-apn")}}</th>
+            <td><input class="cfg-input" type="text" name="apn" autocomplete="off" spellcheck="false"></td>
+          </tr>
+          <tr>
+            <th>Name{{template "field-info" (index $d "name")}}</th>
+            <td><input class="cfg-input" type="text" name="name"
+                       value="{{index .WizardNames "modem"}}" required></td>
+          </tr>
+        </table>
+      </fieldset>
+
+      {{/* A type a newer model adds, before it has a form here. */}}
       <fieldset class="iface-fields" id="iface-fields-name-only" hidden disabled>
         <table class="info-table">
           <tr>

@@ -381,9 +381,21 @@ func modemBearers(modem string, ifaces []ifaceJSON) []modemBearer {
 	return out
 }
 
-// wwanJSON mirrors the operational infix-interfaces:wwan augment.
+// wwanJSON mirrors the infix-interfaces:wwan augment, configuration and state.
 type wwanJSON struct {
-	Modem       string `json:"modem"`
+	Modem  string `json:"modem"`
+	SIM    string `json:"sim"`
+	Bearer *struct {
+		APN             string `json:"apn"`
+		IPType          string `json:"ip-type"`
+		Roaming         *bool  `json:"roaming"`
+		RoutePreference *int   `json:"route-preference"`
+		Authentication  *struct {
+			Type     string `json:"type"`
+			Username string `json:"username"`
+			Password string `json:"password"`
+		} `json:"authentication"`
+	} `json:"bearer"`
 	BearerState *struct {
 		Connected     bool      `json:"connected"`
 		FailedReason  string    `json:"connection-failed-reason"`

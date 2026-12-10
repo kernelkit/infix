@@ -12,6 +12,9 @@ All notable changes to the project are documented in this file.
 - WebUI: the listen port, private key and peers of a WireGuard interface
   can now be changed on the interface page
 - WebUI: the timezone list is now sorted and searchable
+- WebUI: an interface of type modem now has its modem, SIM, APN and
+  the other bearer settings on the Configure Interfaces page, and in
+  the Add Interface dialog
 - WebUI: settings on the Configure pages are staged as soon as they
   change, without a Save button.  Apply in the changes panel still
   activates them
