@@ -612,7 +612,7 @@ static void adjust_access(const char *user, const char *shell)
 }
 
 /* XXX: Currently Infix only has admin and non-admins as a group */
-static bool is_admin_user(sr_session_ctx_t *session, const char *user)
+bool is_admin_user(sr_session_ctx_t *session, const char *user)
 {
 	sr_val_t *groups = NULL, *rules = NULL;
 	size_t group_count = 0, rule_count = 0;
