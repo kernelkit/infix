@@ -2,13 +2,11 @@
 # 'upgrade' without a bundle: check the release feed and offer to install
 # what it finds.  The check runs as the CLI user, so NACM has its say.
 #
-#   upgrade-latest [-f] [-r]    -f ignore compatibility, -r reboot without asking
+#   upgrade-latest [-r]    -r reboot without asking
 
-force=
 reboot=ask
 while [ $# -gt 0 ]; do
     case $1 in
-        -f) force=--ignore-compatible ;;
         -r) reboot=yes ;;
     esac
     shift
@@ -56,7 +54,7 @@ case $answer in
     *) exit 0 ;;
 esac
 
-rauc install $force "$bundle" || exit 1
+/usr/libexec/infix/upgrade-bundle "$bundle" || exit 1
 
 if [ "$reboot" = ask ]; then
     printf 'Reboot to activate %s? [y/N] ' "$latest"

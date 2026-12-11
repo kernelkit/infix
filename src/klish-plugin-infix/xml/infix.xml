@@ -1364,16 +1364,14 @@ echo "Public:  $pub"
 
   <COMMAND name="upgrade" help="Install a software update bundle, or check the release feed for one">
     <PARAM name="URI" ptype="/STRING" min="0" help="[(ftp|tftp|http|https|sftp)://(dns.name | ip.address)/path/to/]upgrade-bundle.pkg"/>
-    <SWITCH name="optional" min="0" max="2">
-      <COMMAND name="force" help="Force upgrade, ignoring compatibility check."/>
+    <SWITCH name="optional" min="0" max="1">
       <COMMAND name="reboot" help="Reboot system after successful upgrade."/>
     </SWITCH>
     <ACTION sym="script" in="tty" out="tty" interrupt="true">
       if [ -z "$KLISH_PARAM_URI" ]; then
-        exec /usr/libexec/infix/upgrade-latest ${KLISH_PARAM_force:+-f} ${KLISH_PARAM_reboot:+-r}
+        exec /usr/libexec/infix/upgrade-latest ${KLISH_PARAM_reboot:+-r}
       fi
-      force=${KLISH_PARAM_force:+--ignore-compatible}
-      rauc install $force $KLISH_PARAM_URI
+      /usr/libexec/infix/upgrade-bundle "$KLISH_PARAM_URI"
       if [ $? -eq 0 -a -n "$KLISH_PARAM_reboot" ]; then
         echo "Upgrade successful, rebooting..."
         sleep 2
