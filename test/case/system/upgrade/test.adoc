@@ -6,6 +6,10 @@ ifdef::topdoc[:imagesdir: {topdoc}../../test/case/system/upgrade]
 
 Verify system upgrade functionality.
 
+Before the upgrade, verify that the bundle is rejected, with nothing
+written to the inactive partition, when the startup-config does not
+load on the software in the bundle.
+
 The bundle reaches the device in one of two ways.  Follow the steps
 marked with one of them and skip the steps marked with the other:
 
@@ -23,8 +27,14 @@ image::topology.svg[System Upgrade topology, align=center, scaledwidth=75%]
 . URL: set IPv4 address 192.168.0.1/24 on host:data
 . URL: set IPv4 address 192.168.0.2/24 on target:data
 . URL: serve the bundle on http://192.168.0.1:8008/package from host:data
-. URL: install the bundle from http://192.168.0.1:8008/package
 . Upload: verify a PUT to the token 00000000-0000-0000-0000-000000000000 is rejected with status 404
+. Save running-config to startup-config
+. Add the unknown leaf 'bogus' to ietf-system:system in startup-config
+. Install the bundle
+. Verify the install fails with 'startup-config does not load'
+. Verify the boot order is unchanged
+. Restore startup-config
+. URL: install the bundle from http://192.168.0.1:8008/package
 . Upload: request an upload token
 . Upload: send the bundle with a PUT to /upload/ followed by the token
 . Upload: verify install-bundle with the token 00000000-0000-0000-0000-000000000000 is rejected

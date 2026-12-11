@@ -63,8 +63,11 @@ fi
 # RAUC streams the bundle from the URL, nothing is staged locally.
 logger -t "$TAG" "Installing ${LATEST_TAG} from ${BUNDLE_URL} (running ${VERSION})"
 if ! rauc install "$BUNDLE_URL"; then
-    logger -t "$TAG" "ERROR: installation of ${LATEST_TAG} failed"
-    alarm_raise update-install-failed "Installing release $LATEST_TAG from $BUNDLE_URL failed"
+    err=$(rauc-installation-status | jq -r '."last-error" // empty')
+    logger -t "$TAG" "ERROR: installation of ${LATEST_TAG} failed${err:+: $err}"
+    text="Installing release $LATEST_TAG from $BUNDLE_URL failed"
+    [ -n "$err" ] && text=$(printf '%s' "Installing release $LATEST_TAG failed: $err" | cut -c1-256)
+    alarm_raise update-install-failed "$text"
     exit 1
 fi
 update_state '. + {"last-install": (now | todate), installed: $tag, available: false}' \

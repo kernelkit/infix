@@ -14,6 +14,30 @@ die()
 }
 
 case "$1" in
+    install-check)
+	[ -z "$RAUC_IGNORE_COMPATIBLE" ] || exit 0
+
+	[ "$RAUC_MF_COMPATIBLE" = "$RAUC_SYSTEM_COMPATIBLE" ] || {
+	    echo "Compatible mismatch: Expected '$RAUC_SYSTEM_COMPATIBLE' but bundle manifest has '$RAUC_MF_COMPATIBLE'" >&2
+	    exit 10
+	}
+
+	bundle=$(dirname "$0")
+	new="$RAUC_MOUNT_PREFIX"/config-check
+	mkdir -p "$new"
+	offs=$(sfdisk -J "$bundle"/ddi.img \
+		   | jq '.partitiontable | .sectorsize * (.partitions[] | select(.name == "root") | .start)') \
+	    || offs=
+	mount -o loop,ro,offset="$offs" "$bundle"/ddi.img "$new" || {
+	    logger -p user.warning -t config-check "startup-config not checked, cannot mount the bundle's root filesystem"
+	    exit 0
+	}
+
+	rc=0
+	"$bundle"/config-check.sh "$new" || rc=$?
+	umount "$new"
+	exit $rc
+	;;
     slot-pre-install)
         [ "$RAUC_SLOT_CLASS" = "rootfs" ] || break
 

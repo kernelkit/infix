@@ -1,7 +1,7 @@
 From f2aef5c0fdd44bcbd896b6ac1114a2ad567bcbf4 Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Mon, 12 Oct 2026 07:27:09 +0000
-Subject: [PATCH 3/3] src/bundle: add download-directory option for bundle
+Subject: [PATCH 3/4] src/bundle: add download-directory option for bundle
  downloads
 Organization: Wires
 
@@ -13,7 +13,6 @@ Therefore, add a 'download-directory' option to system.conf which will
 be used instead of the system default temporary directory, when set.
 
 Signed-off-by: Tobias Waldekranz <tobias.waldekranz@wires.se>
-Signed-off-by: Tobias Waldekranz <tobias@waldekranz.com>
 ---
  docs/reference.rst    | 10 ++++++++++
  include/config_file.h |  2 ++
@@ -133,6 +132,3 @@ index d6b0be43..9a3df7d1 100644
  	g_assert_cmphex(config->bundle_formats_mask, ==, 0x2);
  	g_assert_cmpstr(config->store_path, ==, "/var/lib/default.castr/");
  	g_assert_cmpstr(config->tmp_path, ==, "/tmp/");
--- 
-2.43.0
-

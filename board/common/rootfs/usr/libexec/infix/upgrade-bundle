@@ -1,0 +1,24 @@
+#!/bin/sh
+# Install a bundle with the install-bundle RPC and follow the installer
+# until it is done.  The RPC runs as the caller, so NACM has its say.
+#
+#   upgrade-bundle URL
+
+rpc /infix-system:install-bundle url "$1" || exit 1
+
+last=
+while :; do
+    status=$(rauc-installation-status) || exit 1
+    line=$(echo "$status" | jq -r '.progress | "\(.percentage)% \(.message)"')
+    if [ "$line" != "$last" ]; then
+        printf '%4s\n' "$line"
+        last=$line
+    fi
+    [ "$(echo "$status" | jq -r .operation)" = idle ] && break
+    sleep 1
+done
+
+err=$(echo "$status" | jq -r '."last-error" // empty')
+[ -z "$err" ] && exit 0
+echo "$err"
+exit 1

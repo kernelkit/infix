@@ -4,6 +4,10 @@ System upgrade
 
 Verify system upgrade functionality.
 
+Before the upgrade, verify that the bundle is rejected, with nothing
+written to the inactive partition, when the startup-config does not
+load on the software in the bundle.
+
 The bundle reaches the device in one of two ways.  Follow the steps
 marked with one of them and skip the steps marked with the other:
 
@@ -32,6 +36,9 @@ PKGPATH = os.path.join(
     BUNDLEDIR,
     "package"
 )
+STARTUP = "/cfg/startup-config.cfg"
+BACKUP = "/cfg/startup-config.cfg.orig"
+SAVED = "/cfg/startup-config.cfg.saved"
 
 
 def default_source():
@@ -85,6 +92,32 @@ def upload(target, token, data):
     return session.send(request, verify=False, timeout=600).status_code
 
 
+def install(target, source, bundle):
+    """Start an install of the bundle, sending it first with source upload"""
+    args = {}
+    if source == "url":
+        args["url"] = f"http://192.168.0.1:{SRVPORT}/package"
+    else:
+        args["upload-token"] = target.rpc_output("infix-system", "request-upload")["token"]
+        with open(bundle, "rb") as data:
+            status = upload(target, args["upload-token"], data)
+        assert status in (201, 204), f"Status {status}"
+    target.call_dict("infix-system", {"install-bundle": args})
+
+
+def idle(target):
+    return (get_installer(target) or {}).get("operation") == "idle"
+
+
+def last_error(target):
+    return (get_installer(target) or {}).get("last-error", "")
+
+
+def restore_startup(tgtssh):
+    tgtssh.runsh(f"[ -f {SAVED} ] || exit 0; rm {SAVED};"
+                 f" if [ -f {BACKUP} ]; then mv {BACKUP} {STARTUP}; else rm -f {STARTUP}; fi")
+
+
 def cleanup(env, old_bootorder):
     print(f"Restore boot order to {old_bootorder}")
     target = env.attach("target", "mgmt")
@@ -108,6 +141,7 @@ with infamy.Test() as test, contextlib.ExitStack() as stack:
         print(f"Bundle source: {source}")
 
         target = env.attach("target", "mgmt")
+        tgtssh = env.attach("target", "mgmt", "ssh")
 
         old_bootorder=get_boot_order(target)
         print(f"Initial bootorder: {repr(old_bootorder)}")
@@ -150,6 +184,37 @@ with infamy.Test() as test, contextlib.ExitStack() as stack:
 
             stack.enter_context(srv.FileServer(netns, "192.168.0.1", SRVPORT, BUNDLEDIR))
 
+    else:
+        with test.step("Upload: verify a PUT to the token 00000000-0000-0000-0000-000000000000 is rejected with status 404"):
+            status = upload(target, "00000000-0000-0000-0000-000000000000", b"infix")
+            assert status == 404, f"Status {status}"
+
+    with test.step("Save running-config to startup-config"):
+        tgtssh.runsh(f"touch {SAVED}; [ -f {STARTUP} ] && cp -p {STARTUP} {BACKUP}")
+        test.push_test_cleanup(lambda: restore_startup(tgtssh))
+        target.copy("running", "startup")
+
+    with test.step("Add the unknown leaf 'bogus' to ietf-system:system in startup-config"):
+        rc = tgtssh.runsh(f"jq '.\"ietf-system:system\".bogus = 1' {STARTUP} >/tmp/bogus.cfg"
+                          f" && cat /tmp/bogus.cfg >{STARTUP}")
+        assert rc.returncode == 0, rc.stdout
+
+    with test.step("Install the bundle"):
+        install(target, source, env.args.package)
+
+    with test.step("Verify the install fails with 'startup-config does not load'"):
+        until(lambda: "startup-config does not load" in last_error(target), attempts=600)
+        print(last_error(target))
+        assert "bogus" in last_error(target)
+
+    with test.step("Verify the boot order is unchanged"):
+        until(lambda: idle(target), attempts=30)
+        assert get_boot_order(target) == old_bootorder
+
+    with test.step("Restore startup-config"):
+        restore_startup(tgtssh)
+
+    if source == "url":
         with test.step("URL: install the bundle from http://192.168.0.1:8008/package"):
             print(f"Installing {os.path.basename(env.args.package)}")
 
@@ -159,10 +224,6 @@ with infamy.Test() as test, contextlib.ExitStack() as stack:
                 }
             })
     else:
-        with test.step("Upload: verify a PUT to the token 00000000-0000-0000-0000-000000000000 is rejected with status 404"):
-            status = upload(target, "00000000-0000-0000-0000-000000000000", b"infix")
-            assert status == 404, f"Status {status}"
-
         with test.step("Upload: request an upload token"):
             token = target.rpc_output("infix-system", "request-upload")["token"]
 
