@@ -11,7 +11,6 @@ import (
 	"html/template"
 	"io"
 	"log"
-	"mime/multipart"
 	"net/http"
 	"os"
 	"os/exec"
@@ -60,17 +59,6 @@ type swSlotSnapshot struct {
 	mu        sync.RWMutex
 	bootOrder []string
 	slots     []slotEntry
-}
-
-// raucBusy reports whether RAUC has an install in flight. Best-effort:
-// helper-binary failures fall through to "not busy" so the caller's
-// pre-flight check doesn't false-positive on an unrelated D-Bus glitch.
-func (h *SystemHandler) raucBusy(ctx context.Context) bool {
-	inst, err := raucInstallationStatus(ctx)
-	if err != nil {
-		return false
-	}
-	return !inst.IsIdle()
 }
 
 // Reboot triggers a device restart via the ietf-system:system-restart RPC
@@ -722,19 +710,10 @@ func (h *SystemHandler) SetBootOrder(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// SoftwareUpload accepts a .pkg file upload, saves it to a temp file, and
-// kicks off the install-bundle RPC asynchronously so the response (a
-// plain-text redirect target) reaches the browser before RAUC starts
-// writing slots. Upload size is capped at the nginx layer.
+// SoftwareUpload takes a .pkg as the request body, passes it on to the
+// device with a token from request-upload and installs it.  The reply is
+// the page to go to, as plain text.
 func (h *SystemHandler) SoftwareUpload(w http.ResponseWriter, r *http.Request) {
-	if h.raucBusy(r.Context()) {
-		http.Error(w, "software install already in progress", http.StatusConflict)
-		return
-	}
-
-	// nginx spools the whole upload before handing it over, and reading
-	// a bundle into the temp file takes longer than the server's 15 s
-	// read and write timeouts on a slow card.  Push both out.
 	rc := http.NewResponseController(w)
 	if err := rc.SetReadDeadline(time.Now().Add(10 * time.Minute)); err != nil {
 		log.Printf("software upload: extend read deadline: %v", err)
@@ -743,109 +722,44 @@ func (h *SystemHandler) SoftwareUpload(w http.ResponseWriter, r *http.Request) {
 		log.Printf("software upload: extend write deadline: %v", err)
 	}
 
-	// 1 MiB in-RAM threshold; larger parts spill to $TMPDIR (/var/tmp on
-	// the target, eMMC-backed) instead of the RAM-backed /tmp.
-	if err := r.ParseMultipartForm(1 << 20); err != nil {
-		http.Error(w, "bad request: "+err.Error(), http.StatusBadRequest)
-		return
-	}
-	defer func() {
-		if r.MultipartForm != nil {
-			r.MultipartForm.RemoveAll()
-		}
-	}()
-
-	file, _, err := r.FormFile("pkg")
-	if err != nil {
+	if r.ContentLength <= 0 {
 		http.Error(w, "pkg file required", http.StatusBadRequest)
 		return
 	}
-	defer file.Close()
 
-	tmpPath, err := keepUpload(file)
-	if err != nil {
-		log.Printf("software upload: keep bundle: %v", err)
-		http.Error(w, "failed to save bundle", http.StatusInternalServerError)
+	var out struct {
+		Output struct {
+			Token string `json:"token"`
+		} `json:"infix-system:output"`
+	}
+	if err := h.RC.CallRPC(r.Context(), "/operations/infix-system:request-upload", nil, &out); err != nil {
+		log.Printf("software upload: request-upload: %v", err)
+		http.Error(w, err.Error(), http.StatusConflict)
+		return
+	}
+	token := out.Output.Token
+
+	if err := h.RC.Upload(r.Context(), token, r.Body, r.ContentLength); err != nil {
+		log.Printf("software upload: %v", err)
+		http.Error(w, "failed to save bundle: "+err.Error(), http.StatusBadGateway)
 		return
 	}
 
 	body := map[string]map[string]string{
-		"infix-system:input": {"url": tmpPath},
+		"infix-system:input": {"upload-token": token},
 	}
-	creds := restconf.CredentialsFromContext(r.Context())
-	go h.runInstall(creds, body, tmpPath)
+	if err := h.RC.PostJSON(r.Context(), "/operations/infix-system:install-bundle", body); err != nil {
+		log.Printf("software upload: install-bundle: %v", err)
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
 
 	target := "/software?installing=1"
-	if r.FormValue("auto-reboot") == "1" {
+	if r.URL.Query().Get("auto-reboot") == "1" {
 		target += "&auto-reboot=1"
 	}
 	w.Header().Set("Content-Type", "text/plain")
 	fmt.Fprint(w, target)
-}
-
-// keepUpload moves the uploaded part to a file of its own that outlives
-// the request.  A part larger than the in-RAM threshold already sits in a
-// temp file, which is renamed rather than copied, sparing the card a
-// second write of the whole bundle.  Smaller parts are written out.
-func keepUpload(file multipart.File) (string, error) {
-	tmp, err := os.CreateTemp("", "webui-bundle-*.pkg")
-	if err != nil {
-		return "", err
-	}
-	tmpPath := tmp.Name()
-	tmp.Close()
-
-	if spilled, ok := file.(*os.File); ok {
-		if err := os.Rename(spilled.Name(), tmpPath); err == nil {
-			return tmpPath, nil
-		}
-	}
-
-	tmp, err = os.OpenFile(tmpPath, os.O_WRONLY|os.O_TRUNC, 0600)
-	if err != nil {
-		os.Remove(tmpPath)
-		return "", err
-	}
-	defer tmp.Close()
-	if _, err := io.Copy(tmp, file); err != nil {
-		os.Remove(tmpPath)
-		return "", err
-	}
-	return tmpPath, nil
-}
-
-// runInstall fires the install-bundle RPC and then waits for RAUC to finish
-// before deleting the uploaded .pkg. The 30-minute outer timeout is the
-// safety net for a stuck RAUC.
-func (h *SystemHandler) runInstall(creds restconf.Credentials, body any, tmpPath string) {
-	ctx, cancel := context.WithTimeout(
-		restconf.ContextWithCredentials(context.Background(), creds),
-		30*time.Minute,
-	)
-	defer cancel()
-	defer os.Remove(tmpPath)
-
-	if err := h.RC.PostJSON(ctx, "/operations/infix-system:install-bundle", body); err != nil {
-		log.Printf("software upload: install-bundle: %v", err)
-		return
-	}
-
-	ticker := time.NewTicker(2 * time.Second)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			inst, err := raucInstallationStatus(ctx)
-			if err != nil {
-				continue
-			}
-			if inst.IsIdle() {
-				return
-			}
-		}
-	}
 }
 
 // SoftwareInstall triggers a bundle install via the install-bundle RPC (POST /software/install).

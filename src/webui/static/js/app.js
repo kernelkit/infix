@@ -939,10 +939,6 @@
     var sseURL = new URL((btn && btn.getAttribute('data-sse-url')) || '/software/progress', window.location.origin);
     if (autoReboot) sseURL.searchParams.set('auto-reboot', '1');
 
-    var formData = new FormData();
-    formData.append('pkg', file);
-    if (autoReboot) formData.append('auto-reboot', '1');
-
     if (btn) btn.disabled = true;
     var card = ensureProgressCard('Uploading Bundle', 'Uploading bundle… 0%');
     var bar  = card.querySelector('.progress-bar');
@@ -978,9 +974,10 @@
       if (btn) btn.disabled = false;
     };
 
-    xhr.open('POST', '/software/upload');
+    xhr.open('POST', '/software/upload' + (autoReboot ? '?auto-reboot=1' : ''));
     xhr.setRequestHeader('X-CSRF-Token', getCSRFToken());
-    xhr.send(formData);
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+    xhr.send(file);
   }
 
   // SSE-driven software install progress card.

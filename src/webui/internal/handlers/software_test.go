@@ -1,10 +1,14 @@
 package handlers
 
 import (
-	"bytes"
+	"fmt"
 	"io"
-	"os"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
+
+	"infix/webui/internal/restconf"
 )
 
 func TestOtherSlots(t *testing.T) {
@@ -46,35 +50,59 @@ func TestOtherSlots(t *testing.T) {
 	}
 }
 
-type memPart struct{ *bytes.Reader }
+func TestSoftwareUpload(t *testing.T) {
+	const token = "0b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0"
+	var got, installed string
 
-func (memPart) Close() error { return nil }
+	dev := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method + " " + r.URL.Path {
+		case "POST /restconf/operations/infix-system:request-upload":
+			fmt.Fprintf(w, `{"infix-system:output":{"token":%q}}`, token)
+		case "PUT /upload/" + token:
+			b, _ := io.ReadAll(r.Body)
+			got = string(b)
+			w.WriteHeader(http.StatusCreated)
+		case "POST /restconf/operations/infix-system:install-bundle":
+			b, _ := io.ReadAll(r.Body)
+			installed = string(b)
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer dev.Close()
 
-func TestKeepUpload(t *testing.T) {
-	t.Setenv("TMPDIR", t.TempDir())
+	h := &SystemHandler{RC: restconf.NewClient(dev.URL+"/restconf", false)}
+	req := httptest.NewRequest("POST", "/software/upload?auto-reboot=1", strings.NewReader("bundle"))
+	w := httptest.NewRecorder()
+	h.SoftwareUpload(w, req)
 
-	spilled, err := os.CreateTemp("", "multipart-")
-	if err != nil {
-		t.Fatal(err)
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d: %s", w.Code, w.Body)
 	}
-	spilled.WriteString("bundle")
-	spilled.Seek(0, io.SeekStart)
-	path, err := keepUpload(spilled)
-	if err != nil {
-		t.Fatal(err)
+	if got != "bundle" {
+		t.Errorf("device received %q", got)
 	}
-	if _, err := os.Stat(spilled.Name()); !os.IsNotExist(err) {
-		t.Errorf("spilled part still present, was copied rather than renamed")
+	if !strings.Contains(installed, `"upload-token":"`+token+`"`) {
+		t.Errorf("install-bundle input = %s", installed)
 	}
-	if b, _ := os.ReadFile(path); string(b) != "bundle" {
-		t.Errorf("kept bundle = %q", b)
+	if w.Body.String() != "/software?installing=1&auto-reboot=1" {
+		t.Errorf("target = %q", w.Body)
 	}
+}
 
-	path, err = keepUpload(memPart{bytes.NewReader([]byte("small"))})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if b, _ := os.ReadFile(path); string(b) != "small" {
-		t.Errorf("kept small bundle = %q", b)
+func TestSoftwareUploadRefused(t *testing.T) {
+	dev := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprint(w, `{"ietf-restconf:errors":{"error":[{"error-type":"application","error-tag":"operation-failed","error-message":"Busy, an upload is in progress"}]}}`)
+	}))
+	defer dev.Close()
+
+	h := &SystemHandler{RC: restconf.NewClient(dev.URL+"/restconf", false)}
+	w := httptest.NewRecorder()
+	h.SoftwareUpload(w, httptest.NewRequest("POST", "/software/upload", strings.NewReader("bundle")))
+
+	if w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "Busy, an upload is in progress") {
+		t.Errorf("status = %d: %s", w.Code, w.Body)
 	}
 }
