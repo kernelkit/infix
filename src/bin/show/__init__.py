@@ -195,11 +195,33 @@ def run_action(ifname: str, path: str, what: str, quiet: bool = False):
         return None
 
 
-def ethernet_statistics(ifname: str):
+def ethernet_get_statistics(ifname: str, quiet: bool = False):
     """Run the get-statistics action on an Ethernet port, None when it fails"""
-    out = run_action(ifname, "/ieee802-ethernet-interface:ethernet"
-                     "/infix-ethernet-interface:get-statistics", "Ethernet statistics")
+    return run_action(ifname, "/ieee802-ethernet-interface:ethernet"
+                      "/infix-ethernet-interface:get-statistics", "Ethernet statistics",
+                      quiet)
+
+
+def ethernet_statistics(ifname: str):
+    """The frame counters of an Ethernet port, None when it has none"""
+    out = ethernet_get_statistics(ifname)
     return find_container(out, "frame") if out is not None else None
+
+
+def ethernet_counters(ifname: str) -> None:
+    """Print every counter an Ethernet port keeps, under the port's names"""
+    out = ethernet_get_statistics(ifname, quiet=True)
+    if out is None:
+        print(f"{ifname} is not an Ethernet port")
+        return
+    counters = find_lists(out, "counter", "name")
+    if not counters:
+        print(f"{ifname} keeps no counters of its own")
+        return
+    name = max(len(c["name"]) for c in counters)
+    value = max(len(str(c["value"])) for c in counters)
+    for c in counters:
+        print(f"{c['name']:<{name}}  {c['value']:>{value}}")
 
 
 def qos_statistics(ifname: str) -> list:
@@ -477,8 +499,13 @@ def interface(args: List[str]) -> None:
             cli_pretty(data, "show-interfaces", "-n", iface)
         else:
             print(f"Invalid interface name: {iface}")
+    elif len(args) == 2 and args[1] == "counters":
+        if is_valid_interface_name(args[0]):
+            ethernet_counters(args[0])
+        else:
+            print(f"Invalid interface name: {args[0]}")
     else:
-        print("Too many arguments provided. Only one interface name is expected.")
+        print("Usage: show interface [NAME [counters]]")
 
 
 def stp(args: List[str]) -> None:

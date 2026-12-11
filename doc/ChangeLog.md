@@ -17,6 +17,9 @@ All notable changes to the project are documented in this file.
   and the switch in the MT7988, i.e., on the BananaPi BPI-R3, BPI-R64,
   BPI-R2 Pro and BPI-R4.  Before, they applied only to frames handled
   by the CPU, see the [QoS guide][qos-mt7531]
+- Issue #500: the `get-statistics` action of an Ethernet port now also
+  lists every counter the port keeps of its own, under the port's names.
+  See them in the CLI with `show interface NAME counters`
 - WebUI: an interface of type modem now has its modem, SIM, APN and
   the other bearer settings on the Configure Interfaces page, and in
   the Add Interface dialog

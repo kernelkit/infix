@@ -6,7 +6,9 @@ which `show interface <port>` runs for you.  A port whose driver keeps
 no IEEE 802.3 counters answers without any.
 
 This document shows the mapping between the YANG leaves of the action
-output and the Linux / Ethtool counters.
+output and the Linux / Ethtool counters.  The counters of a port that
+have no leaf are in the `counter` list of the same output, under the
+names the port gives them, see `show interface <port> counters`.
 
 | **YANG**                       | **Linux / Ethtool**                                                                                                                               |
 |--------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|

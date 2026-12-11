@@ -237,6 +237,24 @@ in-good-octets           : 60598
 admin@example:/>
 </code></pre>
 
+The action also returns every counter the port keeps of its own, under
+the names the port gives them.  They differ between kinds of ports, and
+are meant for troubleshooting: a switch port may list its drops and
+collisions, a network card its queues.  List them with:
+
+<pre class="cli"><code>admin@example:/> <b>show interface eth1 counters</b>
+tx_packets      691
+tx_bytes     127656
+rx_packets      524
+rx_bytes      65938
+TxDrop            0
+TxCrcErr          0
+TxCollision       0
+RxDrop            0
+…
+admin@example:/>
+</code></pre>
+
 
 ## VETH Pairs
 

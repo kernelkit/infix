@@ -41,7 +41,7 @@ MODULES=(
 	"infix-system@2026-12-02.yang"
 	"ieee802-ethernet-interface@2025-09-10.yang"
 	"ieee802-ethernet-phy-type@2025-09-10.yang"
-	"infix-ethernet-interface@2026-10-31.yang"
+	"infix-ethernet-interface@2026-12-11.yang"
 	"infix-factory-default@2023-06-28.yang"
 	"infix-qos@2026-12-05.yang"
 	"infix-interfaces@2026-12-06.yang -e vlan-filtering -e egress-shaper"

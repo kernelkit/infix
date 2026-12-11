@@ -10,6 +10,11 @@ _show_completions() {
         return 0
     fi
 
+    if [[ $COMP_CWORD -eq 3 && ${COMP_WORDS[1]} == interface ]]; then
+        COMPREPLY=( $(compgen -W "counters" -- "$cur") )
+        return 0
+    fi
+
     case "$prev" in
         interface)
             COMPREPLY=( $(compgen -W "$(ls /sys/class/net/)" -- "$cur") )
