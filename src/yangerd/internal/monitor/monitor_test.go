@@ -947,3 +947,81 @@ func TestOverlayRefreshesWifiStations(t *testing.T) {
 		t.Errorf("the kernel is asked once for all interfaces, got %d calls for %v", calls, asked)
 	}
 }
+
+func TestPending(t *testing.T) {
+	link := func(index int32, flags uint32) netlink.LinkUpdate {
+		u := netlink.LinkUpdate{}
+		u.Index = index
+		u.Flags = flags
+		u.Header.Type = syscall.RTM_NEWLINK
+		return u
+	}
+	gone := func(index int32) netlink.LinkUpdate {
+		u := link(index, 0)
+		u.Header.Type = syscall.RTM_DELLINK
+		return u
+	}
+	type want struct {
+		index int32
+		flags uint32
+	}
+
+	tests := []struct {
+		name   string
+		queued []netlink.LinkUpdate
+		want   []want
+	}{
+		{"nothing queued", nil, []want{{4, 1}}},
+		{"repeats of one interface", []netlink.LinkUpdate{link(4, 2), link(4, 3)}, []want{{4, 3}}},
+		{"keeps the order of first arrival", []netlink.LinkUpdate{link(5, 1), link(4, 2), link(38, 1), link(5, 2)},
+			[]want{{4, 2}, {5, 2}, {38, 1}}},
+		{"a removal is not merged", []netlink.LinkUpdate{gone(4), link(4, 2), link(4, 3)},
+			[]want{{4, 1}, {4, 0}, {4, 3}}},
+		{"a removal ends the merging of every interface", []netlink.LinkUpdate{link(5, 1), gone(4), link(5, 2)},
+			[]want{{4, 1}, {5, 1}, {4, 0}, {5, 2}}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			ch := make(chan netlink.LinkUpdate, 8)
+			for _, u := range tc.queued {
+				ch <- u
+			}
+			got := pending(link(4, 1), ch, linkKey)
+			if len(got) != len(tc.want) {
+				t.Fatalf("got %d updates, want %d", len(got), len(tc.want))
+			}
+			for i, u := range got {
+				if u.Index != tc.want[i].index || u.Flags != tc.want[i].flags {
+					t.Errorf("update %d: index %d flags %d, want %v", i, u.Index, u.Flags, tc.want[i])
+				}
+			}
+			if len(ch) != 0 {
+				t.Errorf("%d updates left queued", len(ch))
+			}
+		})
+	}
+}
+
+func TestPendingNeighsMergeFDB(t *testing.T) {
+	fdb := func(index int) netlink.NeighUpdate {
+		u := netlink.NeighUpdate{}
+		u.Family = syscall.AF_BRIDGE
+		u.LinkIndex = index
+		return u
+	}
+	arp := func(index int) netlink.NeighUpdate {
+		u := netlink.NeighUpdate{}
+		u.Family = syscall.AF_INET
+		u.LinkIndex = index
+		return u
+	}
+
+	ch := make(chan netlink.NeighUpdate, 8)
+	for _, u := range []netlink.NeighUpdate{fdb(5), arp(7), fdb(6), arp(7)} {
+		ch <- u
+	}
+	got := pending(fdb(4), ch, neighKey)
+	if len(got) != 2 || !isBridgeFDB(got[0]) || got[1].LinkIndex != 7 {
+		t.Errorf("got %d updates, want one FDB update and one for index 7", len(got))
+	}
+}

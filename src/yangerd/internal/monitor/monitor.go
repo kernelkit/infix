@@ -415,17 +415,23 @@ func (m *NLMonitor) Run(ctx context.Context) error {
 			if !ok {
 				return fmt.Errorf("link update channel closed")
 			}
-			changed = m.handleLinkUpdate(lu)
+			for _, lu := range pending(lu, linkCh, linkKey) {
+				changed = m.handleLinkUpdate(lu) || changed
+			}
 		case au, ok := <-addrCh:
 			if !ok {
 				return fmt.Errorf("addr update channel closed")
 			}
-			changed = m.handleAddrUpdate(au)
+			for _, au := range pending(au, addrCh, addrKey) {
+				changed = m.handleAddrUpdate(au) || changed
+			}
 		case nu, ok := <-neighCh:
 			if !ok {
 				return fmt.Errorf("neigh update channel closed")
 			}
-			changed = m.handleNeighUpdate(nu)
+			for _, nu := range pending(nu, neighCh, neighKey) {
+				changed = m.handleNeighUpdate(nu) || changed
+			}
 		case _, ok := <-mdbCh:
 			if !ok {
 				return fmt.Errorf("bridge mdb update channel closed")
@@ -542,6 +548,55 @@ func ethernetNames(linkRaw json.RawMessage, fc iface.FileChecker) []string {
 		}
 	}
 	return names
+}
+
+// pending merges the updates queued on ch per key, the handlers re-read
+// the current state.
+func pending[T any](first T, ch <-chan T, key func(T) (int, bool)) []T {
+	out := []T{first}
+	last := map[int]int{}
+	if k, ok := key(first); ok {
+		last[k] = 0
+	}
+	for {
+		select {
+		case u, ok := <-ch:
+			if !ok {
+				return out
+			}
+			k, keyed := key(u)
+			if !keyed {
+				// the index may be reused after a removal
+				clear(last)
+				out = append(out, u)
+				continue
+			}
+			if i, dup := last[k]; dup {
+				out[i] = u
+				continue
+			}
+			last[k] = len(out)
+			out = append(out, u)
+		default:
+			return out
+		}
+	}
+}
+
+func linkKey(u netlink.LinkUpdate) (int, bool) {
+	return int(u.Index), !linkGone(u)
+}
+
+func addrKey(u netlink.AddrUpdate) (int, bool) {
+	return u.LinkIndex, true
+}
+
+// The FDB is not read here, so its updates share one key.
+func neighKey(u netlink.NeighUpdate) (int, bool) {
+	if isBridgeFDB(u) {
+		return -1, true
+	}
+	return u.LinkIndex, true
 }
 
 func (m *NLMonitor) handleLinkUpdate(update netlink.LinkUpdate) bool {

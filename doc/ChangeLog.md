@@ -93,6 +93,9 @@ All notable changes to the project are documented in this file.
   topology change, traffic to an address learned before the change was
   still sent out the old port and lost, until the owner of the address
   sent a frame of its own
+- The operational data could show the link state, speed and addresses
+  of an interface up to 15 seconds late after a configuration change,
+  and a `link-down` alarm could be raised for a link that was already up
 - Fix #1611: background traffic prioritized above best effort on devices
   with more than one switch chip
 - Fix #1855: member ports of a LAG in LACP mode were missing from
