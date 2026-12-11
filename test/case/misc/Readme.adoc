@@ -6,6 +6,7 @@ Tests verifying system utilities and operational features:
  - Operational datastore query for all configuration
  - Support data collection with work-dir and GPG encryption
  - On-change subscriptions to the operational datastore
+ - Ping as an operation, with each probe reported in a notification
 
 include::operational_all/Readme.adoc[]
 
@@ -16,3 +17,7 @@ include::support_collect/Readme.adoc[]
 <<<
 
 include::on_change/Readme.adoc[]
+
+<<<
+
+include::ping/Readme.adoc[]

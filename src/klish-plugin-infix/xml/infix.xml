@@ -1284,7 +1284,7 @@ echo "Public:  $pub"
       <COMMAND name="interface" help="Bypass routing table and use this interface">
         <PARAM name="iface" ptype="/IFACES" help="Interface"/>
       </COMMAND>
-      <COMMAND name="count" help="Number of packets to send, default: unlimited">
+      <COMMAND name="count" help="Number of packets to send, default: 3600">
         <PARAM name="cnt" ptype="/UINT"/>
       </COMMAND>
       <COMMAND name="size" help="Define size of empty payload of packets">
@@ -1293,7 +1293,6 @@ echo "Public:  $pub"
       <COMMAND name="ttl" help="TTL to set in packets, default: 64 (multicast: 1)">
         <PARAM name="ttl" ptype="/UINT"/>
       </COMMAND>
-      <COMMAND name="flood" help="Flood ping mode"/>
     </SWITCH>
     <PARAM name="addr" ptype="/STRING" help="Host address or multicast group"/>
     <ACTION sym="script" in="tty" out="tty" interrupt="true">
@@ -1301,8 +1300,7 @@ echo "Public:  $pub"
       iface=${KLISH_PARAM_iface:+-I $KLISH_PARAM_iface}
       size=${KLISH_PARAM_sz:+-s $KLISH_PARAM_sz}
       ttl=${KLISH_PARAM_ttl:+-t $KLISH_PARAM_ttl}
-      flood=${KLISH_PARAM_flood:+-f}
-      ping $iface $flood $count $size $ttl $KLISH_PARAM_addr
+      diag ping $iface $count $size $ttl "$KLISH_PARAM_addr"
     </ACTION>
   </COMMAND>
 

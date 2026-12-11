@@ -9,7 +9,7 @@ dist_bashcomp_DATA = bash_completion.d/copy bash_completion.d/erase \
                      bash_completion.d/rename bash_completion.d/rpc \
                      bash_completion.d/show
 
-copy_SOURCES     = copy.c util.c util.h
+copy_SOURCES     = copy.c diag.c util.c util.h
 copy_CPPFLAGS    = -D_DEFAULT_SOURCE -D_GNU_SOURCE
 copy_CFLAGS      = -W -Wall -Wextra
 copy_CFLAGS     += $(libite_CFLAGS) $(libyang_CFLAGS) $(sysrepo_CFLAGS) $(libsrx_CFLAGS)
@@ -33,6 +33,7 @@ files_CFLAGS     = -W -Wall -Wextra
 files_CFLAGS    += $(libite_CFLAGS) $(sysrepo_CFLAGS)
 files_LDADD      = $(libite_LIBS)   $(sysrepo_LIBS)
 
-# Create rpc symlink for multicall binary
+# Create rpc and diag symlinks for multicall binary
 install-exec-hook:
 	cd $(DESTDIR)$(bindir) && $(LN_S) -f copy$(EXEEXT) rpc$(EXEEXT)
+	cd $(DESTDIR)$(bindir) && $(LN_S) -f copy$(EXEEXT) diag$(EXEEXT)

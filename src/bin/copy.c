@@ -44,7 +44,7 @@ const struct infix_ds infix_config[] = {
 	{ "factory-config",    SR_DS_FACTORY_DEFAULT, false, NULL }
 };
 
-static const char *prognm;
+const char *prognm;
 static const char *remote_user;
 static char *xpath = "/*";
 static int debug;
@@ -289,7 +289,7 @@ static void rmtmp(const char *path)
 	}
 }
 
-static void sysrepo_print_error(sr_session_ctx_t *sess)
+void sysrepo_print_error(sr_session_ctx_t *sess)
 {
 	const sr_error_info_t *erri = NULL;
 	const char *msg;
@@ -312,7 +312,7 @@ static void sysrepo_print_error(sr_session_ctx_t *sess)
  * The NACM subscription has a listener thread that refers to the
  * session and connection, so it must go first, before NACM itself.
  */
-static void sysrepo_exit(sr_subscription_ctx_t *sub, sr_session_ctx_t *sess)
+void sysrepo_exit(sr_subscription_ctx_t *sub, sr_session_ctx_t *sess)
 {
 	sr_conn_ctx_t *conn = sr_session_get_connection(sess);
 
@@ -324,8 +324,8 @@ static void sysrepo_exit(sr_subscription_ctx_t *sub, sr_session_ctx_t *sess)
 }
 
 /* Connect to sysrepo and create NACM-aware session on running datastore */
-static int sysrepo_init(sr_conn_ctx_t **conn, sr_session_ctx_t **sess,
-				    sr_subscription_ctx_t **sub)
+int sysrepo_init(sr_conn_ctx_t **conn, sr_session_ctx_t **sess,
+		 sr_subscription_ctx_t **sub)
 {
 	const char *user = getuser();
 	int err;
@@ -1240,6 +1240,8 @@ int main(int argc, char *argv[])
 
 	if (!strcmp(prognm, "rpc"))
 		return rpc_main(argc, argv);
+	if (!strcmp(prognm, "diag"))
+		return diag_main(argc, argv);
 
 	return copy_main(argc, argv);
 }

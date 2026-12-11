@@ -1,0 +1,327 @@
+module infix-diagnostics {
+  yang-version 1.1;
+  namespace "urn:infix:params:xml:ns:yang:diagnostics";
+  prefix infix-diag;
+
+  import ietf-inet-types {
+    prefix inet;
+  }
+  import ietf-interfaces {
+    prefix if;
+  }
+  import ietf-netconf-acm {
+    prefix nacm;
+  }
+
+  organization "KernelKit";
+  contact      "kernelkit@googlegroups.com";
+  description  "Network diagnostics run from the device: ping.
+
+                A ping is started as a session: the start operation
+                returns a session id at once, each probe is then reported
+                as a notification carrying that id, and a last
+                notification says how the session ended.  Subscribe to the
+                notifications before starting a session, probes sent
+                before the subscription are not repeated.";
+
+  revision 2026-11-23 {
+    description "Initial revision.";
+    reference "internal";
+  }
+
+  /*
+   * Types
+   */
+
+  typedef session-id {
+    type uint32 {
+      range "1..max";
+    }
+    description "Identifies one running ping.";
+  }
+
+  typedef milliseconds {
+    type decimal64 {
+      fraction-digits 3;
+    }
+    units "milliseconds";
+    description "A round-trip time.";
+  }
+
+  typedef probe-result {
+    type enumeration {
+      enum reply {
+        description "The probe was answered.";
+      }
+      enum duplicate {
+        description "One more answer to a probe that was already answered,
+                     as when several hosts answer for a multicast group.";
+      }
+      enum lost {
+        description "No answer came before the timeout.";
+      }
+      enum unreachable {
+        description "A router on the way answered that the destination
+                     cannot be reached.";
+      }
+    }
+    description "What became of one probe.";
+  }
+
+  /*
+   * Groupings
+   */
+
+  grouping target {
+    description "Where to send probes, and from where.";
+
+    leaf destination {
+      type inet:host;
+      mandatory true;
+      description "Address or name of the host to probe.";
+    }
+
+    leaf address-family {
+      type enumeration {
+        enum ipv4 {
+          description "Use IPv4 only.";
+        }
+        enum ipv6 {
+          description "Use IPv6 only.";
+        }
+      }
+      description "Limit a name to one address family.
+
+                   Without it the first address the name resolves to is
+                   used.";
+    }
+
+    leaf source-interface {
+      type if:interface-ref;
+      description "Send the probes out of this interface.
+
+                   Without it the routing table decides.";
+    }
+  }
+
+  grouping ping-options {
+    description "Options of a ping.";
+
+    leaf size {
+      type uint16 {
+        range "0..65507";
+      }
+      units "bytes";
+      default 56;
+      description "Payload carried by each probe.";
+    }
+
+    leaf timeout {
+      type uint8 {
+        range "1..10";
+      }
+      units "seconds";
+      default 1;
+      description "How long to wait for the answer to a probe.";
+    }
+
+    leaf ttl {
+      type uint8 {
+        range "1..max";
+      }
+      description "Time to live, or hop limit, set in each probe.
+
+                   Without it the system default is used, which is 1 for
+                   a multicast group.";
+    }
+  }
+
+  grouping ping-probe {
+    description "One ping probe.";
+
+    leaf sequence {
+      type uint32;
+      mandatory true;
+      description "Number of the probe, the first one is 1.";
+    }
+
+    leaf result {
+      type probe-result;
+      mandatory true;
+      description "What became of the probe.";
+    }
+
+    leaf round-trip-time {
+      when "../result = 'reply' or ../result = 'duplicate'";
+      type milliseconds;
+      description "Time from the probe to its answer.";
+    }
+
+    leaf ttl {
+      when "../result = 'reply' or ../result = 'duplicate'";
+      type uint8;
+      description "Time to live, or hop limit, left in the answer.";
+    }
+  }
+
+  grouping ping-summary {
+    description "The totals of a ping.";
+
+    leaf sent {
+      type uint32;
+      description "Probes sent.";
+    }
+
+    leaf received {
+      type uint32;
+      description "Probes answered.";
+    }
+
+    leaf loss {
+      type uint8 {
+        range "0..100";
+      }
+      units "percent";
+      description "Share of the probes that got no answer.";
+    }
+
+    leaf min {
+      type milliseconds;
+      description "Shortest round-trip time, absent when nothing answered.";
+    }
+
+    leaf avg {
+      type milliseconds;
+      description "Mean round-trip time, absent when nothing answered.";
+    }
+
+    leaf max {
+      type milliseconds;
+      description "Longest round-trip time, absent when nothing answered.";
+    }
+  }
+
+  /*
+   * Sessions
+   */
+
+  rpc start-ping {
+    nacm:default-deny-all;
+    description "Start a ping that reports each probe as it is answered.
+
+                 Returns the id of the new session.  Every probe is
+                 reported in a ping-probe notification, and session-ended
+                 follows when the count is reached or the session is
+                 stopped.";
+
+    input {
+      uses target;
+
+      leaf count {
+        type uint16 {
+          range "1..3600";
+        }
+        default 60;
+        description "Number of probes to send.";
+      }
+
+      leaf interval {
+        type uint16 {
+          range "200..10000";
+        }
+        units "milliseconds";
+        default 1000;
+        description "Time between two probes.";
+      }
+
+      uses ping-options;
+    }
+
+    output {
+      leaf id {
+        type session-id;
+        mandatory true;
+        description "The new session.";
+      }
+    }
+  }
+
+  rpc stop {
+    description "Stop a running session.
+
+                 A session-ended notification with reason stopped
+                 follows.  Stopping a session that has already ended is
+                 not an error.  Only the user who started a session, or
+                 an administrator, can stop it.";
+
+    input {
+      leaf id {
+        type session-id;
+        mandatory true;
+        description "The session to stop.";
+      }
+    }
+  }
+
+  /*
+   * Notifications
+   */
+
+  notification ping-probe {
+    description "One probe of a ping session was answered or lost.";
+
+    leaf id {
+      type session-id;
+      mandatory true;
+      description "The session the probe belongs to.";
+    }
+
+    leaf address {
+      type inet:ip-address;
+      description "The host that answered, or the address that was probed
+                   when nothing did.";
+    }
+
+    uses ping-probe;
+  }
+
+  notification session-ended {
+    description "A ping session is over.
+
+                 The last notification of a session, nothing with its id
+                 follows.";
+
+    leaf id {
+      type session-id;
+      mandatory true;
+      description "The session that ended.";
+    }
+
+    leaf reason {
+      type enumeration {
+        enum completed {
+          description "All probes were sent.";
+        }
+        enum stopped {
+          description "The session was stopped before it was done.";
+        }
+        enum failed {
+          description "The session could not run, the text says why.";
+        }
+      }
+      mandatory true;
+      description "Why the session ended.";
+    }
+
+    leaf text {
+      type string;
+      description "The cause of a failed session, e.g. a name that does
+                   not resolve or a source interface that is down.";
+    }
+
+    container summary {
+      description "The totals of the session.";
+      uses ping-summary;
+    }
+  }
+}

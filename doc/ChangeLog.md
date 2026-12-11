@@ -29,6 +29,11 @@ All notable changes to the project are documented in this file.
 - RESTCONF: a change that fails validation is now answered with the
   reason, not only "Validation failed"
 - A loopback interface other than `lo` is now refused when configured
+- New `infix-diagnostics` YANG model with `start-ping` and `stop`
+  operations.  A started ping reports every probe in a notification.
+  The CLI `ping` command and the WebUI ping now use them, so NACM
+  decides who may ping.  The CLI `flood` option is gone, and a ping
+  without `count` stops after 3600 probes
 - Upgrade from a bundle uploaded to the device over HTTPS, with a token
   from the new `infix-system:request-upload` RPC, see [Upgrading][upgrade-upload]
 - New `get-statistics` action on the `qos` container of a port, reads the

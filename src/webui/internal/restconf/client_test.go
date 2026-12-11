@@ -155,3 +155,48 @@ func TestShapeMismatchFieldRules(t *testing.T) {
 		t.Error(`field tagged "-" taken for a match`)
 	}
 }
+
+func TestSubscribe(t *testing.T) {
+	var srv *httptest.Server
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/restconf/operations/ietf-subscribed-notifications:establish-subscription":
+			var in struct {
+				Input map[string]string `json:"ietf-subscribed-notifications:input"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&in); err != nil ||
+				in.Input["stream-xpath-filter"] != "/infix-diagnostics:ping-probe" {
+				t.Errorf("unexpected input %v: %v", in.Input, err)
+			}
+			w.Header().Set("Content-Type", "application/yang-data+json")
+			w.Write([]byte(`{"ietf-subscribed-notifications:output":{"id":1,` +
+				`"ietf-restconf-subscribed-notifications:uri":"https://example.net/streams/subscribed/1"}}`))
+		case "/streams/subscribed/1":
+			w.Header().Set("Content-Type", "text/event-stream")
+			w.Write([]byte(": keep-alive\n\n" +
+				`data: {"ietf-restconf:notification":{"eventTime":"2026-12-09T12:00:00Z",` + "\n" +
+				`data: "infix-diagnostics:ping-probe":{"id":7,"sequence":1,"result":"reply"}}}` + "\n\n"))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	c := NewClient(srv.URL+"/restconf", false)
+	events, err := c.Subscribe(context.Background(), "/infix-diagnostics:ping-probe")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	event, ok := <-events
+	if !ok {
+		t.Fatal("stream closed without an event")
+	}
+	want := `{"id":7,"sequence":1,"result":"reply"}`
+	if got := string(event["infix-diagnostics:ping-probe"]); got != want || len(event) != 1 {
+		t.Errorf("got %v, want only ping-probe %s", event, want)
+	}
+	if _, ok := <-events; ok {
+		t.Error("stream still open after the server closed it")
+	}
+}

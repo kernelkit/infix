@@ -114,7 +114,8 @@ class Subscription(Events):
 
         # The server resolves the module names in the filter as XML prefixes
         xmlns = "".join(f' xmlns:{m["name"]}="{m["namespace"]}"' for m in
-                        dev._modules_in_xpath(params.get("ietf-yang-push:datastore-xpath-filter", "")))
+                        dev._modules_in_xpath(params.get("ietf-yang-push:datastore-xpath-filter", "") +
+                                              params.get("stream-xpath-filter", "")))
         self.ncc.dispatch(xml.replace("<establish-subscription", "<establish-subscription" + xmlns, 1))
         threading.Thread(target=self._read, daemon=True).start()
 
