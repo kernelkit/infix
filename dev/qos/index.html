@@ -1273,6 +1273,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#mediatek-mt7531" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MediaTek MT7531
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3051,6 +3062,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#mediatek-mt7531" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MediaTek MT7531
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -4052,12 +4074,14 @@ stage has to run in the switch hardware to apply to them:</p>
 <th style="text-align: center;">Marvell LinkStreet</th>
 <th style="text-align: center;">Microchip LAN966x</th>
 <th style="text-align: center;">Microchip LAN969x</th>
+<th style="text-align: center;">MediaTek MT7531</th>
 <th style="text-align: center;">Other ports</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Classification</td>
+<td style="text-align: center;">hardware</td>
 <td style="text-align: center;">hardware</td>
 <td style="text-align: center;">hardware</td>
 <td style="text-align: center;">hardware</td>
@@ -4068,10 +4092,12 @@ stage has to run in the switch hardware to apply to them:</p>
 <td style="text-align: center;">hardware</td>
 <td style="text-align: center;">hardware</td>
 <td style="text-align: center;">hardware</td>
+<td style="text-align: center;">hardware</td>
 <td style="text-align: center;">kernel, DSCP only</td>
 </tr>
 <tr>
 <td>Transmission selection</td>
+<td style="text-align: center;">hardware</td>
 <td style="text-align: center;">hardware</td>
 <td style="text-align: center;">hardware</td>
 <td style="text-align: center;">hardware</td>
@@ -4082,6 +4108,7 @@ stage has to run in the switch hardware to apply to them:</p>
 <td style="text-align: center;">hardware</td>
 <td style="text-align: center;">hardware</td>
 <td style="text-align: center;">hardware</td>
+<td style="text-align: center;">hardware</td>
 <td style="text-align: center;">kernel</td>
 </tr>
 <tr>
@@ -4089,6 +4116,7 @@ stage has to run in the switch hardware to apply to them:</p>
 <td style="text-align: center;">refused</td>
 <td style="text-align: center;">refused</td>
 <td style="text-align: center;">hardware</td>
+<td style="text-align: center;">refused</td>
 <td style="text-align: center;">kernel</td>
 </tr>
 <tr>
@@ -4096,6 +4124,7 @@ stage has to run in the switch hardware to apply to them:</p>
 <td style="text-align: center;">refused</td>
 <td style="text-align: center;">refused</td>
 <td style="text-align: center;">hardware</td>
+<td style="text-align: center;">refused</td>
 <td style="text-align: center;">kernel</td>
 </tr>
 </tbody>
@@ -4408,6 +4437,57 @@ DSCP one <code>remark dscp</code> setting, since the chip holds one table of eac
 <code>supported-interval-max</code> and <code>tick-granularity</code>.</p>
 </figcaption>
 </figure>
+<h3 id="mediatek-mt7531">MediaTek MT7531<a class="headerlink" href="#mediatek-mt7531" title="Permanent link">¶</a></h3>
+<p>The MT7531 switch chip, in the BananaPi BPI-R3, BPI-R64 and BPI-R2 Pro,
+and the switch built into the MT7988 of the BPI-R4, are managed by the
+<code>mt7530</code> driver.  The system carries a patch that reaches their
+classification, remarking and queue tables through DCB.</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>On MT7531 and MT7988</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Trust orders</td>
+<td><code>pcp</code>, <code>dscp</code>, <code>pcp-dscp</code> and <code>dscp-pcp</code></td>
+</tr>
+<tr>
+<td><code>pcp-map</code></td>
+<td>None: a trusted tag gives its PCP as the priority, for either DEI.  A map that changes a PCP is not offloaded</td>
+</tr>
+<tr>
+<td><code>dscp-map</code></td>
+<td>One table for the chip; the port configured last defines it</td>
+</tr>
+<tr>
+<td><code>default-priority</code></td>
+<td>Per port</td>
+</tr>
+<tr>
+<td><code>remark pcp</code></td>
+<td>Per port, from the priority</td>
+</tr>
+<tr>
+<td><code>remark dscp</code></td>
+<td>Per port, from the priority</td>
+</tr>
+<tr>
+<td>Traffic classes</td>
+<td>Eight per port, each port's own <code>traffic-class-table</code></td>
+</tr>
+<tr>
+<td>Transmission selection</td>
+<td>Strict priority and weighted fair queuing with the <code>bandwidth</code> shares as weights, in 16 steps relative to the largest share</td>
+</tr>
+</tbody>
+</table>
+<p>A port with a <code>pcp-map</code> that changes a PCP falls back to classification
+in the kernel, which only sees the frames the CPU handles.  Keep the
+map one to one on these ports, and use the <code>traffic-class-table</code> to
+choose the queue of a priority.</p>
 <h2 id="terminology">Terminology<a class="headerlink" href="#terminology" title="Permanent link">¶</a></h2>
 <p>QoS vocabulary comes from two families of standards.  IEEE 802.1Q<sup id="fnref:1"><a class="footnote-ref" href="#fn:1">1</a></sup>
 defines priorities and traffic classes for bridged Ethernet, the IETF

@@ -1602,6 +1602,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#bridges-and-vlans" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bridges and VLANs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hardware" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hardware
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#community-strings-are-secrets" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2724,6 +2746,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#bridges-and-vlans" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bridges and VLANs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hardware" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hardware
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#community-strings-are-secrets" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2858,6 +2902,22 @@ support is added.</p>
 <td>LLDP-MIB</td>
 <td>neighbors, when LLDP is enabled</td>
 </tr>
+<tr>
+<td>BRIDGE-MIB</td>
+<td>bridge ports, spanning tree state, aging time and forwarding database</td>
+</tr>
+<tr>
+<td>Q-BRIDGE-MIB</td>
+<td>VLAN membership, PVID and forwarding database of a VLAN filtering bridge</td>
+</tr>
+<tr>
+<td>ENTITY-MIB</td>
+<td>hardware components: name, class, vendor, model and serial number</td>
+</tr>
+<tr>
+<td>ENTITY-SENSOR-MIB</td>
+<td>sensor readings, e.g., temperature</td>
+</tr>
 </tbody>
 </table>
 <p>Every port is an interface, including ports offloaded to a switch fabric, so
@@ -2971,14 +3031,45 @@ console:</p>
 .1.3.6.1.2.1.31.1.1.1.1.2 = STRING: eth0
 </code></pre>
 
+<h2 id="bridges-and-vlans">Bridges and VLANs<a class="headerlink" href="#bridges-and-vlans" title="Permanent link">¶</a></h2>
+<p>BRIDGE-MIB and Q-BRIDGE-MIB describe one bridge.  With more than one bridge
+configured, the one with the lowest <code>ifIndex</code> is served.</p>
+<p>A bridge port is identified by its port number, <code>dot1dBasePort</code>, the
+<code>port-number</code> of the bridge port in the operational datastore.  Read
+<code>dot1dBasePortIfIndex</code> to map it to the <code>ifIndex</code> of the interface:</p>
+<pre class="cli"><code>linux-pc:# <b>snmpwalk -v2c -c public 192.168.1.10 BRIDGE-MIB::dot1dBasePortIfIndex</b>
+BRIDGE-MIB::dot1dBasePortIfIndex.1 = INTEGER: 2
+BRIDGE-MIB::dot1dBasePortIfIndex.2 = INTEGER: 3
+</code></pre>
+
+<p>The spanning tree objects are only there when spanning tree is enabled on
+the bridge, and the Q-BRIDGE-MIB only when the bridge filters VLANs.</p>
+<p>The forwarding database of a VLAN filtering bridge is in <code>dot1qTpFdbTable</code>,
+with the VLAN ID as <code>dot1qFdbId</code>.  The older <code>dot1dTpFdbTable</code> has no VLAN
+in its index and is only used for a bridge without VLAN filtering.  The
+entries are the ones <a href="../bridging/#unicast-forwarding-database"><code>show bridge fdb</code></a> lists, read at most every 30
+seconds:</p>
+<pre class="cli"><code>linux-pc:# <b>snmpwalk -v2c -c public 192.168.1.10 Q-BRIDGE-MIB::dot1qTpFdbPort</b>
+Q-BRIDGE-MIB::dot1qTpFdbPort.10.'..^...' = INTEGER: 1
+Q-BRIDGE-MIB::dot1qTpFdbPort.10.'..^...' = INTEGER: 2
+</code></pre>
+
+<p>Objects the MIBs define as writable, like <code>dot1dStpPriority</code> and <code>dot1qPvid</code>,
+are read-only here, like everything else.</p>
+<h2 id="hardware">Hardware<a class="headerlink" href="#hardware" title="Permanent link">¶</a></h2>
+<p>ENTITY-MIB lists the components under <code>/hardware/component</code>, and
+ENTITY-SENSOR-MIB the readings of the sensors among them.  A component's
+<code>entPhysicalIndex</code> is its position among the component names, sorted, so it
+changes when a component is added or removed, e.g., a USB device.  Use
+<code>entPhysicalName</code> as the stable key.</p>
 <h2 id="community-strings-are-secrets">Community strings are secrets<a class="headerlink" href="#community-strings-are-secrets" title="Permanent link">¶</a></h2>
 <p><code>ietf-snmp</code> marks the community name and the security name
 <code>nacm:default-deny-all</code>, which sysrepo honours, so they are unreadable by
 default.  An operator or guest sees that a community exists but not what it is
 called.</p>
 <h2 id="not-yet-supported">Not yet supported<a class="headerlink" href="#not-yet-supported" title="Permanent link">¶</a></h2>
-<p>SNMPv3 (USM), notifications (traps and informs), view-based access control,
-the BRIDGE-MIB and the ENTITY-MIB are not implemented.</p>
+<p>SNMPv3 (USM), notifications (traps and informs) and view-based access control
+are not implemented.</p>
 
 
 

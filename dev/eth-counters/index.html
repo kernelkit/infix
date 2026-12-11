@@ -2608,7 +2608,9 @@
 which <code>show interface &lt;port&gt;</code> runs for you.  A port whose driver keeps
 no IEEE 802.3 counters answers without any.</p>
 <p>This document shows the mapping between the YANG leaves of the action
-output and the Linux / Ethtool counters.</p>
+output and the Linux / Ethtool counters.  The counters of a port that
+have no leaf are in the <code>counter</code> list of the same output, under the
+names the port gives them, see <code>show interface &lt;port&gt; counters</code>.</p>
 <table>
 <thead>
 <tr>

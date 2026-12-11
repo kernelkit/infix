@@ -3073,6 +3073,23 @@ in-good-octets           : 60598
 admin@example:/&gt;
 </code></pre>
 
+<p>The action also returns every counter the port keeps of its own, under
+the names the port gives them.  They differ between kinds of ports, and
+are meant for troubleshooting: a switch port may list its drops and
+collisions, a network card its queues.  List them with:</p>
+<pre class="cli"><code>admin@example:/&gt; <b>show interface eth1 counters</b>
+tx_packets      691
+tx_bytes     127656
+rx_packets      524
+rx_bytes      65938
+TxDrop            0
+TxCrcErr          0
+TxCollision       0
+RxDrop            0
+…
+admin@example:/&gt;
+</code></pre>
+
 <h2 id="veth-pairs">VETH Pairs<a class="headerlink" href="#veth-pairs" title="Permanent link">¶</a></h2>
 <p>A Virtual Ethernet (VETH) pair is basically a virtual Ethernet cable.  A
 cable can be "plugged in" to a bridge and the other end can be given to
