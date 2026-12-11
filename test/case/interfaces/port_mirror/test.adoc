@@ -1,0 +1,57 @@
+=== Port Mirroring
+
+ifdef::topdoc[:imagesdir: {topdoc}../../test/case/interfaces/port_mirror]
+
+==== Description
+
+Test that an interface's traffic can be copied to another interface
+with the mirror actions, in one direction or both, and that the copy
+ends when the mirror is stopped.  Also test mirroring to a dummy
+interface, where the traffic can be captured on the device itself.
+
+....
+    ,--------------------------------------------,
+    |                  target                    |
+    |                                            |
+    |            br0                             |
+    |           /   \                            |
+    |     data1      data2             data3     |
+    '--------------------------------------------'
+          |            |                 |
+          |            |                 |
+    ,--------------------------------------------,
+    | host:data1    host:data2      host:data3   |
+    | [10.0.0.1]    [10.0.0.2]      (analyzer)   |
+    |                                            |
+    |                 [ HOST ]                   |
+    '--------------------------------------------'
+....
+
+==== Topology
+
+image::topology.svg[Port Mirroring topology, align=center, scaledwidth=75%]
+
+==== Sequence
+
+. Set up topology and attach to target DUT
+. Configure a bridge with target:data1 and target:data2, and dummy0
+. Verify ping 10.0.0.2 from host:data1
+. Start a continuous ping to 10.0.0.2 from host:data1
+. Verify no echo request is received on host:data3
+. Verify target:data1 cannot be mirrored to itself
+. Start mirroring target:data1 to target:data3
+. Verify target:data1 reports the mirror, direction both
+. Verify echo requests are received on host:data3
+. Verify echo replies are received on host:data3
+. Start mirroring target:data1 to target:data3, direction egress
+. Verify target:data1 reports the mirror, direction egress
+. Verify echo replies are received on host:data3
+. Verify no echo request is received on host:data3
+. Start mirroring target:data1 to target:dummy0
+. Verify an echo request is captured on target:dummy0
+. Stop mirroring target:data1
+. Verify target:data1 reports no mirror
+. Verify no echo reply is received on host:data3
+. Verify ping 10.0.0.2 from host:data1
+
+

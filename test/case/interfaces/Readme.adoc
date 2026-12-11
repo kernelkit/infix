@@ -38,6 +38,10 @@ include::pppoe_client/Readme.adoc[]
 
 <<<
 
+include::port_mirror/Readme.adoc[]
+
+<<<
+
 include::ifalias/Readme.adoc[]
 
 <<<

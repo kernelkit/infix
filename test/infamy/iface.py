@@ -170,6 +170,12 @@ def get_bridge(target, bridge):
     return interface.get("bridge") or interface.get("infix-interfaces:bridge") or {}
 
 
+def get_mirror(target, port):
+    """Operational mirror container of port, empty when it mirrors nothing"""
+    interface = target.get_iface(port) or {}
+    return interface.get("mirror") or interface.get("infix-interfaces:mirror") or {}
+
+
 def bridge_fdb(target, bridge):
     """Entries the get-forwarding-database action lists for bridge.
 
