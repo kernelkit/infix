@@ -1023,6 +1023,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#dhcp-client-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DHCP Client Status
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2874,6 +2885,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#dhcp-client-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DHCP Client Status
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3376,6 +3398,42 @@ Client Configuration</a> section.</p>
 Routes option (121) and Router option (3), the DHCP client <em>must</em>
 ignore the latter.</p>
 </div>
+<h3 id="dhcp-client-status">DHCP Client Status<a class="headerlink" href="#dhcp-client-status" title="Permanent link">¶</a></h3>
+<p>The lease of a DHCP client is shown with the interface it runs on, in
+the lines that start with <code>dhcp</code>:</p>
+<pre class="cli"><code>admin@example:/&gt; <b>show interface e2</b>
+name               : e2
+type               : ethernet
+index              : 3
+mtu                : 1500
+operational status : up
+ip forwarding      : disabled
+physical address   : 00:a0:85:00:03:02
+ipv4 addresses     : 10.0.0.42/24 (dhcp)
+ipv6 addresses     : fe80::2a0:85ff:fe00:302/64 (link-layer)
+dhcp state         : bound
+dhcp server        : 10.0.0.1
+dhcp lease time    : 864000 s
+dhcp acquired      : 2026-12-10 22:08:38
+dhcp expires       : 2026-12-20 22:08:38
+dhcp router        : 10.0.0.1
+dhcp dns server    : 10.0.0.1
+dhcp search        : example.com
+dhcp ntp server    : 10.0.0.1
+in-octets          : 814
+out-octets         : 48011
+</code></pre>
+
+<p>A client in state <code>no-lease</code> is still looking for a server, or its
+interface is down.  The lease of a DHCPv6 client is shown the same way,
+in lines that start with <code>dhcpv6</code>, including any prefix delegated to it.
+A DHCPv6 client in state <code>informed</code> has options from a server but no
+address, see <a href="#use-of-dhcpv6-for-ipv6-address-assignment">Use of DHCPv6</a>.</p>
+<p>Of the options from the server, the ones listed are those the client
+asked for, see <a href="#dhcp-client-options">DHCP Client Options</a>, and the
+system uses.  Times are in UTC.  The same information is in the operational data of
+the interface, in the <code>lease</code> container of <code>ipv4/dhcp</code> and <code>ipv6/dhcp</code>,
+and on the page of the interface in the web interface.</p>
 <h2 id="ipv6-address-assignment">IPv6 Address Assignment<a class="headerlink" href="#ipv6-address-assignment" title="Permanent link">¶</a></h2>
 <p>Multiple address assignment methods are available:</p>
 <table>
