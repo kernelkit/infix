@@ -11,7 +11,6 @@ that hosts the file:
 
 ```
 admin@example:/> upgrade tftp://192.168.122.1/firmware-x86_64-v23.11.pkg
-installing
   0% Installing
   0% Determining slot states
  20% Determining slot states done.
@@ -30,13 +29,16 @@ installing
  99% Copying image to rootfs.1 done.
  99% Updating slots done.
 100% Installing done.
-Installing `tftp://192.168.122.1/firmware-x86_64-v23.11.pkg` succeeded
 admin@example:/>
 ```
 
 The secondary partition (`rootfs.1`) has now been upgraded and will be used as
 the *active* partition on the next boot.  Leaving the primary partition, with
 the version we are currently running, intact in case of trouble.
+
+The upgrade is refused if the new software cannot load the startup
+configuration, see [Startup Configuration
+Check](../upgrade.md#startup-configuration-check).
 
 See [Upgrade & Boot Order](../upgrade.md) for more information on upgrading.
 

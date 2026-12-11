@@ -135,7 +135,6 @@ admin@example:/>
 *Upgrade:* Here the image *pkg bundle* was made available via TFTP.
 
 <pre class="cli"><code>admin@example:/> <b>upgrade tftp://198.18.117.1/infix-aarch64-25.03.1.pkg</b>
-installing
   0% Installing
   0% Determining slot states
  10% Determining slot states done.
@@ -148,7 +147,6 @@ installing
  99% Copying image to rootfs.1 done.
  99% Updating slots done.
 100% Installing done.
-Installing `tftp://198.18.117.1/infix-aarch64-25.03.1.pkg` succeeded
 admin@example:/>
 </code></pre>
 
@@ -193,6 +191,43 @@ now the preferred boot source.
 
 To upgrade the remaining partition (`primary`), run the `upgrade URL`
 command again, and (optionally) reboot.
+
+### Startup Configuration Check
+
+An upgrade first checks the startup configuration against the software
+in the bundle.  If the new software cannot load it, the bundle is
+rejected and nothing is written to the inactive partition:
+
+<pre class="cli"><code>admin@example:/> <b>upgrade tftp://198.18.117.1/infix-aarch64-26.12.0.pkg</b>
+ 20% Checking bundle done.
+100% Installing failed.
+Bundle rejected: Hook returned: 'startup-config does not load on v26.12.0: Node "text-editor" not found as a child of "system" node. (/ietf-system:system) (line 276)'
+admin@example:/>
+</code></pre>
+
+The message names the first setting the new software does not accept.
+The log lists all of them:
+
+```sh
+admin@example:~$ grep config-check /var/log/messages
+```
+
+Change or remove those settings, save to `startup-config`, and run the
+upgrade again.
+
+The check is the same when the bundle is installed from the WebUI or
+over NETCONF or RESTCONF.  An unattended update that is rejected raises
+the `update-install-failed` [alarm][7], with the reason in the alarm
+text.
+
+The startup configuration is [migrated](#configuration-migration) and
+then validated against the YANG models of the new software.  That is
+all the check can know, so a configuration that passes may still fail
+when it is applied after the reboot.  Keep the backup.
+
+> [!NOTE]
+> The check is part of the bundle.  Bundles of v26.12.0 and later have
+> it, and it runs even if the device has an older release installed.
 
 ### Uploading a Bundle
 
@@ -529,6 +564,16 @@ A startup configuration of a newer version than the downgraded software
 supports is loaded as-is.  It only fails if it uses settings the older
 version does not know.
 
+A bundle of v26.12.0 or later is [rejected](#startup-configuration-check)
+if the startup configuration does not load on it.  To downgrade to such
+a release, first replace the startup configuration with one the older
+release can load, then run `upgrade`.  If you have none, you can skip
+the check from the shell.  The unit then boots into its failure config:
+
+```sh
+admin@example:~$ sudo rauc install --ignore-compatible tftp://198.18.117.1/infix-aarch64-26.12.0.pkg
+```
+
 We consider two cases: downgrading with and without applying a backup
 startup configuration before rebooting.
 
@@ -603,7 +648,6 @@ config*.
 *Use `upgrade` command to downgrade:*
 
 <pre class="cli"><code>admin@example:/> <b>upgrade tftp://198.18.117.1/infix-aarch64-25.01.0.pkg</b>
-installing
   0% Installing
   0% Determining slot states
  10% Determining slot states done.
@@ -611,7 +655,6 @@ installing
  99% Copying image to rootfs.1 done.
  99% Updating slots done.
 100% Installing done.
-Installing `tftp://198.18.117.1/infix-aarch64-25.01.0.pkg` succeeded
 admin@example:/>
 </code></pre>
 
@@ -672,7 +715,6 @@ its default login credentials[^1].
 *Use `upgrade` command to downgrade:*
 
 <pre class="cli"><code>admin@example:/> <b>upgrade tftp://198.18.117.1/infix-aarch64-25.01.0.pkg</b>
-installing
   0% Installing
   0% Determining slot states
  10% Determining slot states done.
@@ -680,7 +722,6 @@ installing
  99% Copying image to rootfs.1 done.
  99% Updating slots done.
 100% Installing done.
-Installing `tftp://198.18.117.1/infix-aarch64-25.01.0.pkg` succeeded
 admin@example:/>
 </code></pre>
 

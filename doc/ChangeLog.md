@@ -20,6 +20,11 @@ All notable changes to the project are documented in this file.
 - A loopback interface other than `lo` is now refused when configured
 - Upgrade from a bundle uploaded to the device over HTTPS, with a token
   from the new `infix-system:request-upload` RPC, see [Upgrading][upgrade-upload]
+- An upgrade is now refused if the new software cannot load the startup
+  configuration.  Nothing is written, and the error names the setting
+  at fault, see [Upgrading][upgrade-check]
+- CLI: the `force` option of `upgrade` is removed
+- The `update-install-failed` alarm now says why the install failed
 - New `get-statistics` action on the `qos` container of a port, reads the
   frames each traffic class has sent.  `show interface NAME` lists them
 - New `get-mesh-paths` action on the `mesh-point` container of a Wi-Fi
@@ -106,6 +111,7 @@ All notable changes to the project are documented in this file.
   between switch ports on LAN969x
 
 [upgrade-upload]: https://www.kernelkit.org/infix/latest/upgrade/#uploading-a-bundle
+[upgrade-check]: https://www.kernelkit.org/infix/latest/upgrade/#startup-configuration-check
 [dhcp-relay]: https://www.kernelkit.org/infix/latest/dhcp-relay/
 [mesh-paths]: https://www.kernelkit.org/infix/latest/wifi/#mesh-paths
 [dhcp-port]: https://www.kernelkit.org/infix/latest/dhcp/#address-per-port
