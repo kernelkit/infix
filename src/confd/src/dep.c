@@ -95,6 +95,8 @@ static const struct dep_ref dep_refs[] = {
 	{ IFACE,    is_changed_bridge_port, VLAN "/tagged[.='%s']" },
 	{ IFACE,    is_changed_bridge_port, VLAN "/untagged[.='%s']" },
 
+	{ IFACE,    NULL,                   IFACE "/infix-interfaces:mirror/destination[.='%s']" },
+
 	{ QOSPROF,  is_qos_settings,        IFACE "/infix-interfaces:qos/profile[.='%s']" },
 
 	{ HOSTNAME, NULL,                   "/infix-services:mdns/enabled[.='true']" },

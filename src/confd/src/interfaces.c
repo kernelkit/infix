@@ -835,6 +835,7 @@ static sr_error_t netdag_gen_iface(sr_session_ctx_t *session, struct dagger *net
 	if (op == LYDX_OP_DELETE) {
 		err  = netdag_gen_iface_del(net, dif, cif);
 		err += netdag_gen_ipv4_autoconf(net, cif, dif);
+		err += netdag_gen_mirror(net, ifname, cif, dif);
 		goto err;
 	}
 
@@ -908,6 +909,10 @@ static sr_error_t netdag_gen_iface(sr_session_ctx_t *session, struct dagger *net
 	}
 
 	err = netdag_gen_qos(session, net, cif, dif);
+	if (err)
+		goto err_close_ip;
+
+	err = netdag_gen_mirror(net, ifname, cif, dif);
 	if (err)
 		goto err_close_ip;
 
@@ -1045,11 +1050,15 @@ int interfaces_change(sr_session_ctx_t *session, struct lyd_node *config, struct
 		return SR_ERR_OK;
 	}
 
-	err = dagger_claim(&confd->netdag, "/run/net");
+	cifs = lydx_get_descendant(config, "interfaces", "interface", NULL);
+
+	err = mirror_validate(session, cifs);
 	if (err)
 		return err;
 
-	cifs = lydx_get_descendant(config, "interfaces", "interface", NULL);
+	err = dagger_claim(&confd->netdag, "/run/net");
+	if (err)
+		return err;
 
 	err = netdag_init(session, &confd->netdag, cifs, difs);
 	if (err)
