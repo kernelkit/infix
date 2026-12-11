@@ -12,6 +12,20 @@
 	"qos-offload": ["classification", "remarking", "transmission-selection", "egress-shaper"],
 	"qos-root-qdisc": ["ets"]
     },
+    "@driver=mt7530-mdio": {
+	"comment": "MediaTek MT7531 switch ports; a trusted tag gives its PCP as the priority, there is no table",
+	"qos-trust-order": ["pcp", "dscp", "pcp-dscp", "dscp-pcp"],
+	"qos-ets-table": true,
+	"qos-offload": ["classification", "remarking", "transmission-selection", "egress-shaper"],
+	"qos-root-qdisc": ["ets"]
+    },
+    "@driver=mt7530-mmio": {
+	"comment": "MediaTek MT7988 built-in switch ports; a trusted tag gives its PCP as the priority, there is no table",
+	"qos-trust-order": ["pcp", "dscp", "pcp-dscp", "dscp-pcp"],
+	"qos-ets-table": true,
+	"qos-offload": ["classification", "remarking", "transmission-selection", "egress-shaper"],
+	"qos-root-qdisc": ["ets"]
+    },
     "@driver=lan966x-switch": {
 	"comment": "Microchip LAN966x switch ports",
 	"qos-trust-order": ["pcp", "dscp", "dscp-pcp"],

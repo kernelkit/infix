@@ -12,6 +12,11 @@ All notable changes to the project are documented in this file.
 - WebUI: the listen port, private key and peers of a WireGuard interface
   can now be changed on the interface page
 - WebUI: the timezone list is now sorted and searchable
+- QoS: classification, remarking, the traffic class table and
+  transmission selection are now offloaded to the MediaTek MT7531 switch
+  and the switch in the MT7988, i.e., on the BananaPi BPI-R3, BPI-R64,
+  BPI-R2 Pro and BPI-R4.  Before, they applied only to frames handled
+  by the CPU, see the [QoS guide][qos-mt7531]
 - WebUI: an interface of type modem now has its modem, SIM, APN and
   the other bearer settings on the Configure Interfaces page, and in
   the Add Interface dialog
@@ -586,6 +591,7 @@ All notable changes to the project are documented in this file.
 [lan969x]: https://github.com/kernelkit/infix/blob/main/board/aarch64/microchip-lan969x/README.md
 [pppoe]: https://www.kernelkit.org/infix/latest/pppoe/
 [modem]: https://www.kernelkit.org/infix/latest/modem/
+[qos-mt7531]: https://www.kernelkit.org/infix/latest/qos/#mediatek-mt7531
 [vpd]: https://www.kernelkit.org/infix/latest/vpd/#vpd-file-on-the-aux-partition
 [usb]: https://www.kernelkit.org/infix/latest/hardware/#usb-ports
 [gps]: https://www.kernelkit.org/infix/latest/hardware/#anchor-a-gps-receiver-to-a-usb-port

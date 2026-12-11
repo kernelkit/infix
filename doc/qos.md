@@ -620,14 +620,14 @@ The same configuration is accepted everywhere; where it ends up differs.
 On a switch, frames forwarded between ports never pass the CPU, so a
 stage has to run in the switch hardware to apply to them:
 
-| Stage                  | Marvell LinkStreet | Microchip LAN966x | Microchip LAN969x | Other ports |
-|------------------------|:------------------:|:-----------------:|:-----------------:|:-----------:|
-| Classification         | hardware           | hardware          | hardware          | kernel      |
-| Remarking              | hardware           | hardware          | hardware          | kernel, DSCP only |
-| Transmission selection | hardware           | hardware          | hardware          | kernel      |
-| Egress shaper          | hardware           | hardware          | hardware          | kernel      |
-| Credit-based shaper    | refused            | refused           | hardware          | kernel      |
-| Time-aware shaper      | refused            | refused           | hardware          | kernel      |
+| Stage                  | Marvell LinkStreet | Microchip LAN966x | Microchip LAN969x | MediaTek MT7531 | Other ports |
+|------------------------|:------------------:|:-----------------:|:-----------------:|:---------------:|:-----------:|
+| Classification         | hardware           | hardware          | hardware          | hardware        | kernel      |
+| Remarking              | hardware           | hardware          | hardware          | hardware        | kernel, DSCP only |
+| Transmission selection | hardware           | hardware          | hardware          | hardware        | kernel      |
+| Egress shaper          | hardware           | hardware          | hardware          | hardware        | kernel      |
+| Credit-based shaper    | refused            | refused           | hardware          | refused         | kernel      |
+| Time-aware shaper      | refused            | refused           | hardware          | refused         | kernel      |
 /// table-caption
 Where each QoS stage runs.  "Kernel" covers the traffic the CPU handles.
 ///
@@ -807,6 +807,29 @@ Time-aware shaper limits on LAN969x.  Each port reports them under
 `supported-interval-max` and `tick-granularity`.
 ///
 
+
+### MediaTek MT7531
+
+The MT7531 switch chip, in the BananaPi BPI-R3, BPI-R64 and BPI-R2 Pro,
+and the switch built into the MT7988 of the BPI-R4, are managed by the
+`mt7530` driver.  The system carries a patch that reaches their
+classification, remarking and queue tables through DCB.
+
+| Stage                   | On MT7531 and MT7988                                    |
+|-------------------------|---------------------------------------------------------|
+| Trust orders            | `pcp`, `dscp`, `pcp-dscp` and `dscp-pcp`                |
+| `pcp-map`               | None: a trusted tag gives its PCP as the priority, for either DEI.  A map that changes a PCP is not offloaded |
+| `dscp-map`              | One table for the chip; the port configured last defines it |
+| `default-priority`      | Per port                                                |
+| `remark pcp`            | Per port, from the priority                             |
+| `remark dscp`           | Per port, from the priority                             |
+| Traffic classes         | Eight per port, each port's own `traffic-class-table`   |
+| Transmission selection  | Strict priority and weighted fair queuing with the `bandwidth` shares as weights, in 16 steps relative to the largest share |
+
+A port with a `pcp-map` that changes a PCP falls back to classification
+in the kernel, which only sees the frames the CPU handles.  Keep the
+map one to one on these ports, and use the `traffic-class-table` to
+choose the queue of a priority.
 
 ## Terminology
 
