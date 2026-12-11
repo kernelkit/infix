@@ -1000,10 +1000,10 @@ static void gen_ingress_dcb(FILE *fp, const char *ifname, const struct qos_ingre
 static void gen_ingress_flower(FILE *fp, const char *ifname, const struct qos_ingress *in)
 {
 	static const char *ipproto[] = {
-		"protocol ip flower",
-		"protocol ipv6 flower",
-		"protocol 802.1Q flower vlan_ethtype ip",
-		"protocol 802.1Q flower vlan_ethtype ipv6",
+		"protocol ip flower skip_hw",
+		"protocol ipv6 flower skip_hw",
+		"protocol 802.1Q flower skip_hw vlan_ethtype ip",
+		"protocol 802.1Q flower skip_hw vlan_ethtype ipv6",
 	};
 	int f, i, p, pref = 100;
 
@@ -1018,7 +1018,7 @@ static void gen_ingress_flower(FILE *fp, const char *ifname, const struct qos_in
 				if (prio < 0)
 					continue;
 				fprintf(fp, "filter add dev %s ingress pref %d protocol 802.1Q "
-					"flower vlan_prio %d action skbedit priority %d\n",
+					"flower skip_hw vlan_prio %d action skbedit priority %d\n",
 					ifname, pref, i, prio);
 			}
 			continue;
@@ -1034,7 +1034,7 @@ static void gen_ingress_flower(FILE *fp, const char *ifname, const struct qos_in
 		}
 	}
 
-	fprintf(fp, "filter add dev %s ingress pref 900 matchall action skbedit priority %d\n",
+	fprintf(fp, "filter add dev %s ingress pref 900 matchall skip_hw action skbedit priority %d\n",
 		ifname, in->dflt);
 	fputs("EOF\n", fp);
 }

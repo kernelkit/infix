@@ -84,6 +84,16 @@ func TestHardwareModem(t *testing.T) {
 	if !reflect.DeepEqual(modem["uri"], []interface{}{"usb:///sys/bus/usb/devices/1-1.1"}) {
 		t.Errorf("uri = %v", modem["uri"])
 	}
+	for leaf, val := range map[string]string{
+		"mfg-name":     "Quectel Incorporated",
+		"model-name":   "LTE Module",
+		"firmware-rev": "EM05EFAR06A06M4G",
+		"serial-num":   "867752050900000",
+	} {
+		if modem[leaf] != val {
+			t.Errorf("%s = %v, want %s", leaf, modem[leaf], val)
+		}
+	}
 	state := modem["state"].(map[string]interface{})
 	if state["oper-state"] != "enabled" || state["state-last-changed"] != "2026-10-25T07:24:21+00:00" {
 		t.Errorf("state = %v", state)

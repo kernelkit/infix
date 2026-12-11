@@ -343,7 +343,7 @@ static int generate(struct lyd_node *config, struct lyd_node *snmp)
 			ERROR("SNMP: invalid engine-id %s, using the default", str);
 	}
 
-	/* lldpd attaches over AgentX to serve LLDP-MIB. */
+	/* lldpd and mibd attach over AgentX. */
 	fprintf(fp, "master agentx\n");
 
 	/* UCD-SNMP-MIB's dskTable stays empty unless the agent is told which
@@ -421,6 +421,7 @@ int snmp_change(sr_session_ctx_t *session, struct lyd_node *config, struct lyd_n
 		(void)rename(SNMP_CONF_NEXT, SNMP_CONF);
 
 		ena ? finit_enable("snmpd") : finit_disable("snmpd");
+		ena ? finit_enable("mibd") : finit_disable("mibd");
 		if (ena)
 			finit_reload("snmpd");
 		lldpd_agentx(ena);

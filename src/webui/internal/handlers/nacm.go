@@ -146,7 +146,7 @@ func (h *NACMHandler) Overview(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var nacmRaw nacmWrapper
-	nacmErr := h.RC.Get(r.Context(), "/data/ietf-netconf-acm:nacm", &nacmRaw)
+	nacmErr := h.RC.GetAll(r.Context(), "/data/ietf-netconf-acm:nacm", &nacmRaw)
 
 	var authRaw nacmAuthWrapper
 	authErr := h.RC.Get(r.Context(), "/data/ietf-system:system/authentication", &authRaw)
@@ -158,16 +158,6 @@ func (h *NACMHandler) Overview(w http.ResponseWriter, r *http.Request) {
 		data.Error = "Could not fetch NACM data"
 	} else {
 		n := nacmRaw.NACM
-		if n.ReadDefault == "" {
-			n.ReadDefault = "permit"
-		}
-		if n.WriteDefault == "" {
-			n.WriteDefault = "deny"
-		}
-		if n.ExecDefault == "" {
-			n.ExecDefault = "permit"
-		}
-
 		if n.EnableNACM {
 			data.Enabled = "yes"
 		} else {

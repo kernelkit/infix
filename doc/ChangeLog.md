@@ -12,6 +12,17 @@ All notable changes to the project are documented in this file.
 - WebUI: the listen port, private key and peers of a WireGuard interface
   can now be changed on the interface page
 - WebUI: the timezone list is now sorted and searchable
+- QoS: classification, remarking, the traffic class table and
+  transmission selection are now offloaded to the MediaTek MT7531 switch
+  and the switch in the MT7988, i.e., on the BananaPi BPI-R3, BPI-R64,
+  BPI-R2 Pro and BPI-R4.  Before, they applied only to frames handled
+  by the CPU, see the [QoS guide][qos-mt7531]
+- Issue #500: the `get-statistics` action of an Ethernet port now also
+  lists every counter the port keeps of its own, under the port's names.
+  See them in the CLI with `show interface NAME counters`
+- WebUI: an interface of type modem now has its modem, SIM, APN and
+  the other bearer settings on the Configure Interfaces page, and in
+  the Add Interface dialog
 - WebUI: settings on the Configure pages are staged as soon as they
   change, without a Save button.  Apply in the changes panel still
   activates them
@@ -48,6 +59,17 @@ All notable changes to the project are documented in this file.
     delegated prefixes, can now be read from the interface.  It is shown
     by `show interface IFNAME` and on the page of the interface in the
     WebUI, see [DHCP Client Status][dhcp-client]
+- SNMP: the agent now also serves BRIDGE-MIB, Q-BRIDGE-MIB, ENTITY-MIB and
+  ENTITY-SENSOR-MIB, read-only like the rest, see [SNMP][snmp], issue #496
+- A bridge port now shows its `port-number` in the operational datastore,
+  the number that identifies it in spanning tree and in the BRIDGE-MIB
+- A bridge with spanning tree now shows its root path cost, and the
+  forward delay and max age set by the root bridge, in the operational
+  datastore.  Each port shows the root bridge and root path cost of its
+  designated bridge
+- A modem now shows its manufacturer, model, revisions and serial number
+  in the standard leaves of its hardware component, as other hardware does.
+  The same leaves in `modem-state` are deprecated
 - WebUI: new DHCP Services page under Configuration.  For the DHCP
   server it has the subnets with their pool, options and static hosts.
   For the DHCP relay agent it has the interfaces to relay from, the
@@ -59,6 +81,21 @@ All notable changes to the project are documented in this file.
 
 ### Fixes
 
+- Firewall: a change to a bridge port or LAG member, with nothing changed
+  in the firewall, left the firewall without zones and policies.  All
+  traffic to the device was then rejected until the firewall was
+  reconfigured or the device rebooted
+- Spanning tree: some valid changes of `forward-delay` and `max-age` were
+  refused, e.g., 10 and 18 seconds from the defaults, and left the
+  interfaces unconfigured.  A `max-age` above 2 × (`forward-delay` - 1)
+  is now refused when the configuration is validated
+- Spanning tree on Microchip SparX-5 and LAN969x switches: after a
+  topology change, traffic to an address learned before the change was
+  still sent out the old port and lost, until the owner of the address
+  sent a frame of its own
+- The operational data could show the link state, speed and addresses
+  of an interface up to 15 seconds late after a configuration change,
+  and a `link-down` alarm could be raised for a link that was already up
 - Fix #1611: background traffic prioritized above best effort on devices
   with more than one switch chip
 - Fix #1855: member ports of a LAG in LACP mode were missing from
@@ -102,6 +139,63 @@ All notable changes to the project are documented in this file.
   and adding the first entry of a list no longer fails
 - WebUI: a DHCP client ID, DUID or route preference could not be
   cleared, and ARP check and information-only could not be turned off
+- WebUI: picking a service for a firewall zone dropped the ones already
+  picked, unless Ctrl or Shift was held.  Fields that take several
+  values now have a checkbox per value, and long lists a search field
+- WebUI: resetting the advertised speeds of an interface left the old
+  choice on the page until it was reloaded
+- WebUI: saving the Ethernet settings of an interface, or resetting its
+  advertised speeds, stored auto-negotiation as enabled and listed it
+  as a pending change, although nobody had changed it
+- WebUI: saving the radio settings on the Hardware page removed the
+  channel width of the radio
+- WebUI: the security mode of an access point showed as
+  `wpa2-wpa3-personal` when it was not set, and was saved as that.  The
+  default is `auto`
+- WebUI: the bridge port and bridge multicast settings stored default
+  values that nobody had set, as pending changes
+- WebUI: MDI-X is only offered with auto-negotiation off.  With it on
+  the choice was dropped, yet reported as staged
+- WebUI: the Users & Groups page showed NACM as disabled and gave every
+  group the same permissions
+- WebUI: the NTP page showed the poll interval as a power of two, now in
+  seconds.  It also lists a server the client cannot reach, with the
+  state of each server
+- WebUI: an LLDP neighbor's management address was shown in hex
+- WebUI: a bridge port without link was shown as `disabled` on the
+  Interfaces page, now `lower-layer-down` as in the CLI
+- WebUI: after acknowledging, closing or clearing an alarm, the Alarms
+  page showed the list as it was before.  The count in its header now
+  leaves out closed alarms
+- WebUI: View all showed a setting the device does not report as `false`
+- WebUI: a ping count out of range, and a bad pattern in the log filter,
+  were taken without a word
+- WebUI: deleting one NTP server removed all of them
+- WebUI: a firewall policy could not be added, its zone fields stayed
+  disabled
+- WebUI: adding an interface with the name of an existing one changed
+  the type of that interface.  The name is now refused
+- WebUI: an error from the Add Interface dialog, or from the WiFi
+  settings of an interface, was not shown
+- WebUI: a new WiFi secret created from the interface page was not put
+  to use on the interface
+- WebUI: enabling spanning tree on a bridge, a port's own QoS settings
+  and 802.11r stored default values that nobody had set
+- WebUI: the names of users, QoS profiles and files on the Advanced page
+  were not checked before they were sent
+- WebUI: the DNS client page offered a port setting the device lacks
+- WebUI: a PPPoE or modem interface could not be added, the OK button
+  of the Add Interface dialog was disabled for them.  The type `other`,
+  which the device cannot create, is no longer offered
+- WebUI: a symmetric key could be stored without a value
+- QoS: a port classified in software logged `Invalid traffic class`
+  errors in the kernel log at boot, seen on the `wan` port of the
+  BananaPi BPI-R2 Pro.  Classification was not affected
+- Tab completion of `show` in the shell did not offer `alarm`,
+  `dhcp-relay`, `fdb`, `modem`, `ospf6`, `ripng` and `snmp`.  An unknown
+  command now lists the ones that exist
+- WiFi: a scan on a radio that cannot scan while it runs an access point
+  failed with `Operation not supported (-95)`, now with the reason
 - A bridge with, e.g., LLDP in `ieee-group-forward` did not forward it
   between switch ports on LAN969x
 
@@ -507,6 +601,7 @@ All notable changes to the project are documented in this file.
 [lan969x]: https://github.com/kernelkit/infix/blob/main/board/aarch64/microchip-lan969x/README.md
 [pppoe]: https://www.kernelkit.org/infix/latest/pppoe/
 [modem]: https://www.kernelkit.org/infix/latest/modem/
+[qos-mt7531]: https://www.kernelkit.org/infix/latest/qos/#mediatek-mt7531
 [vpd]: https://www.kernelkit.org/infix/latest/vpd/#vpd-file-on-the-aux-partition
 [usb]: https://www.kernelkit.org/infix/latest/hardware/#usb-ports
 [gps]: https://www.kernelkit.org/infix/latest/hardware/#anchor-a-gps-receiver-to-a-usb-port

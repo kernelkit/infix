@@ -262,6 +262,113 @@
               {{end}}{{/* IsLagPort */}}
 
 
+              {{/* ── Modem ───────────────────────────────────────────── */}}
+              {{$mif := .Name}}
+              {{with .Modem}}
+              {{$bp := printf "%s/infix-interfaces:wwan/bearer" $ip}}
+              <div style="margin-top:1rem">
+                <h4 class="cfg-section-head">Modem</h4>
+                <form hx-post="/configure/interfaces/{{$mif}}/wwan" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
+                  <table class="info-table">
+                    <tr>
+                      <th>Modem{{template "field-info" (index $d "wwan-modem")}}</th>
+                      <td>
+                        {{$cur := .Modem}}
+                        <select class="cfg-input" name="modem">
+                          <option value="">(none)</option>
+                          {{range $.ModemNames}}<option value="{{.}}" {{if eq . $cur}}selected{{end}}>{{.}}</option>{{end}}
+                        </select>
+                      </td>
+                      <td class="cfg-reset-col"></td>
+                    </tr>
+                    <tr>
+                      <th>SIM{{template "field-info" (index $d "wwan-sim")}}</th>
+                      <td>
+                        {{$cur := .SIM}}
+                        <select class="cfg-input" name="sim">
+                          <option value="">(none)</option>
+                          {{range $.SIMNames}}<option value="{{.}}" {{if eq . $cur}}selected{{end}}>{{.}}</option>{{end}}
+                        </select>
+                      </td>
+                      <td class="cfg-reset-col"></td>
+                    </tr>
+                    <tr>
+                      <th>APN{{template "field-info" (index $d "wwan-apn")}}</th>
+                      <td><input class="cfg-input" type="text" name="apn" value="{{.APN}}" autocomplete="off" spellcheck="false"></td>
+                      <td class="cfg-reset-col"></td>
+                    </tr>
+                    <tr>
+                      <th>IP type{{template "field-info" (index $d "wwan-ip-type")}}</th>
+                      <td>
+                        {{$cur := .IPType}}
+                        <select class="cfg-input" name="ip-type">
+                          {{range $.ModemIPTypes}}<option value="{{.Value}}" {{if eq .Value $cur}}selected{{end}}>{{.Label}}</option>{{end}}
+                        </select>
+                      </td>
+                      <td class="cfg-reset-col">
+                        <button type="button" class="btn btn-secondary btn-sm" title="Reset to YANG default"
+                                hx-delete="/configure/leaf?path={{$bp}}/ip-type&redirect=/configure/interfaces"
+                                hx-swap="none"
+                                hx-confirm="Reset the IP type to its YANG default?">{{template "icon-reset"}}</button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>Roaming{{template "field-info" (index $d "wwan-roaming")}}</th>
+                      <td><label><input type="checkbox" name="roaming" {{if .Roaming}}checked{{end}}> Allowed</label></td>
+                      <td class="cfg-reset-col">
+                        <button type="button" class="btn btn-secondary btn-sm" title="Reset to YANG default"
+                                hx-delete="/configure/leaf?path={{$bp}}/roaming&redirect=/configure/interfaces"
+                                hx-swap="none"
+                                hx-confirm="Reset roaming to its YANG default?">{{template "icon-reset"}}</button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>Route preference{{template "field-info" (index $d "wwan-route-pref")}}</th>
+                      <td><input class="cfg-input cfg-input-sm" type="number" name="route-preference" value="{{.RoutePreference}}"></td>
+                      <td class="cfg-reset-col">
+                        <button type="button" class="btn btn-secondary btn-sm" title="Reset to YANG default"
+                                hx-delete="/configure/leaf?path={{$bp}}/route-preference&redirect=/configure/interfaces"
+                                hx-swap="none"
+                                hx-confirm="Reset the route preference to its YANG default?">{{template "icon-reset"}}</button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>Authentication{{template "field-info" (index $d "wwan-auth")}}</th>
+                      <td><label><input type="checkbox" name="auth" id="wwan-auth-{{$mif}}" {{if .Auth}}checked{{end}}> Required by the APN</label></td>
+                      <td class="cfg-reset-col"></td>
+                    </tr>
+                    <tr data-shown-by="wwan-auth-{{$mif}}" {{if not .Auth}}hidden{{end}}>
+                      <th>Protocol{{template "field-info" (index $d "wwan-auth-type")}}</th>
+                      <td>
+                        {{$cur := .AuthType}}
+                        <select class="cfg-input" name="auth-type" {{if not .Auth}}disabled{{end}}>
+                          {{range $.ModemAuthTypes}}<option value="{{.Value}}" {{if eq .Value $cur}}selected{{end}}>{{.Label}}</option>{{end}}
+                        </select>
+                      </td>
+                      <td class="cfg-reset-col"></td>
+                    </tr>
+                    <tr data-shown-by="wwan-auth-{{$mif}}" {{if not .Auth}}hidden{{end}}>
+                      <th>Username{{template "field-info" (index $d "wwan-auth-user")}}</th>
+                      <td><input class="cfg-input" type="text" name="auth-username" value="{{.AuthUser}}" required autocomplete="off" spellcheck="false" {{if not .Auth}}disabled{{end}}></td>
+                      <td class="cfg-reset-col"></td>
+                    </tr>
+                    <tr data-shown-by="wwan-auth-{{$mif}}" {{if not .Auth}}hidden{{end}}>
+                      <th>Password{{template "field-info" (index $d "wwan-auth-pass")}}</th>
+                      <td>
+                        {{$cur := .AuthSecret}}
+                        <select class="cfg-input" name="auth-password" required {{if not .Auth}}disabled{{end}}>
+                          {{range $.WizardSymKeys}}<option value="{{.Name}}" {{if eq .Name $cur}}selected{{end}}>{{.Name}}</option>{{end}}
+                        </select>
+                        {{if not $.WizardSymKeys}}<p class="cfg-hint">Add the password as a symmetric key under <a href="/configure/keystore">Keystore</a> first.</p>{{end}}
+                      </td>
+                      <td class="cfg-reset-col"></td>
+                    </tr>
+                  </table>
+                  <span class="cfg-save-status"></span>
+                </form>
+              </div>
+              {{end}}
+
               {{/* ── Ethernet ────────────────────────────────────────── */}}
               {{if eq .TypeSlug "ethernet"}}
               {{$ep := printf "%s/ieee802-ethernet-interface:ethernet" $ip}}
@@ -271,10 +378,10 @@
                   <table class="info-table">
                     <tr>
                       <th>Auto-negotiation{{template "field-info" (index $d "eth-autoneg")}}</th>
-                      <td><label><input type="checkbox" name="autoneg" {{if .EthAutoneg}}checked{{end}}> Enabled</label></td>
+                      <td><label><input type="checkbox" name="autoneg" id="eth-autoneg-{{.Name}}" {{if .EthAutoneg}}checked{{end}}> Enabled</label>{{if .EthAutonegDefault}} <span class="text-muted yt-default-hint">(default)</span>{{end}}</td>
                       <td class="cfg-reset-col">
                         <button type="button" class="btn btn-secondary btn-sm" title="Reset to YANG default"
-                                hx-delete="/configure/leaf?path={{$ep}}/auto-negotiation/enable&redirect=/configure/interfaces"
+                                hx-delete="/configure/interfaces/{{.Name}}/ethernet/autoneg"
                                 hx-swap="none"
                                 hx-confirm="Reset auto-negotiation to its YANG default?">{{template "icon-reset"}}</button>
                       </td>
@@ -285,28 +392,14 @@
                       <td>
                         {{if .EthSupported}}
                         {{$advertised := .EthAdvertised}}
-                        <details class="cfg-multi">
-                          <summary class="cfg-multi-summary">
-                            {{if $advertised}}
-                              {{range $i, $v := $advertised}}{{if $i}}, {{end}}{{shortPMD $v}}{{end}}
-                            {{else}}(All){{end}}
-                          </summary>
-                          <div class="cfg-multi-body">
-                            <label class="cfg-multi-item cfg-multi-all">
-                              <input type="checkbox" data-multi-all {{if not $advertised}}checked{{end}}>
-                              (All)
-                            </label>
-                            {{range .EthSupported}}
-                            {{$cur := .}}
-                            {{$selected := false}}
-                            {{range $advertised}}{{if eq . $cur}}{{$selected = true}}{{end}}{{end}}
-                            <label class="cfg-multi-item">
-                              <input type="checkbox" name="advertised" value="{{.}}" {{if $selected}}checked{{end}}>
-                              {{shortPMD .}}
-                            </label>
-                            {{end}}
-                          </div>
-                        </details>
+                        <select class="cfg-input" name="advertised" aria-label="Advertised speeds" multiple>
+                          {{range .EthSupported}}
+                          {{$cur := .}}
+                          {{$selected := false}}
+                          {{range $advertised}}{{if eq . $cur}}{{$selected = true}}{{end}}{{end}}
+                          <option value="{{.}}" {{if $selected}}selected{{end}}>{{shortPMD .}}</option>
+                          {{end}}
+                        </select>
                         {{else}}
                         <span class="text-muted">No supported-PMD data from device.</span>
                         {{end}}
@@ -334,7 +427,7 @@
                       </td>
                     </tr>
 
-                    <tr>
+                    <tr data-shown-by="eth-autoneg-{{.Name}}" data-shown-invert {{if .EthAutoneg}}hidden{{end}}>
                       <th>MDI-X{{template "field-info" (index $d "eth-mdix")}}</th>
                       <td>
                         <label><input type="radio" name="mdix" value="" {{if eq .MDIXState ""}}checked{{end}}> Auto-MDIX</label>
@@ -538,7 +631,7 @@
                     <tr data-wifi-modes="access-point" {{if ne .WifiMode "access-point"}}hidden{{end}}>
                       <th>Security mode{{template "field-info" (index $d "wifi-sec-mode")}}</th>
                       <td>
-                        {{$sm := "wpa2-wpa3-personal"}}{{if and $ap $ap.Security $ap.Security.Mode}}{{$sm = $ap.Security.Mode}}{{end}}
+                        {{$sm := $.WiFiSecDefaultAP}}{{if and $ap $ap.Security $ap.Security.Mode}}{{$sm = $ap.Security.Mode}}{{end}}
                         <select class="cfg-input cfg-input-sm" name="sec-mode"
                                 {{if ne .WifiMode "access-point"}}disabled{{end}}>
                           {{range $.WiFiSecOptionsAP}}
@@ -550,7 +643,7 @@
                     <tr data-wifi-modes="station" {{if ne .WifiMode "station"}}hidden{{end}}>
                       <th>Security mode{{template "field-info" (index $d "wifi-sec-mode")}}</th>
                       <td>
-                        {{$sm := "auto"}}{{if and $sta $sta.Security $sta.Security.Mode}}{{$sm = $sta.Security.Mode}}{{end}}
+                        {{$sm := $.WiFiSecDefaultSta}}{{if and $sta $sta.Security $sta.Security.Mode}}{{$sm = $sta.Security.Mode}}{{end}}
                         <select class="cfg-input cfg-input-sm" name="sec-mode"
                                 {{if ne .WifiMode "station"}}disabled{{end}}>
                           {{range $.WiFiSecOptionsSta}}
@@ -1844,12 +1937,82 @@
         </table>
       </fieldset>
 
-      {{/* Unsupported types fall here: "other" only now. */}}
-      <fieldset class="iface-fields iface-fields-unsupported" id="iface-fields-unsupported" hidden disabled>
+      {{/* PPPoE — the model requires all three. */}}
+      <fieldset class="iface-fields" id="iface-fields-pppoe" hidden disabled>
+        <table class="info-table">
+          <tr>
+            <th>Lower interface{{template "field-info" (index $d "pppoe-lower")}}</th>
+            <td>
+              <select class="cfg-input" name="lower-layer-if" required>
+                {{range .AllNames}}<option value="{{.}}">{{.}}</option>{{end}}
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <th>Username{{template "field-info" (index $d "ppp-username")}}</th>
+            <td><input class="cfg-input" type="text" name="username" required autocomplete="off"></td>
+          </tr>
+          <tr>
+            <th>Secret{{template "field-info" (index $d "ppp-secret")}}</th>
+            <td>
+              <select class="cfg-input" name="secret" required>
+                {{range .WizardSymKeys}}<option value="{{.Name}}">{{.Name}}</option>{{end}}
+              </select>
+              {{if not .WizardSymKeys}}<p class="cfg-hint">Add the password as a symmetric key under <a href="/configure/keystore">Keystore</a> first.</p>{{end}}
+            </td>
+          </tr>
+          <tr>
+            <th>Name{{template "field-info" (index $d "name")}}</th>
+            <td><input class="cfg-input" type="text" name="name"
+                       value="{{index .WizardNames "pppoe"}}" required></td>
+          </tr>
+        </table>
+      </fieldset>
+
+      {{/* Modem — the bearer's other settings are on the interface's row. */}}
+      <fieldset class="iface-fields" id="iface-fields-modem" hidden disabled>
+        <table class="info-table">
+          <tr>
+            <th>Modem{{template "field-info" (index $d "wwan-modem")}}</th>
+            <td>
+              <select class="cfg-input" name="modem">
+                <option value="">(none)</option>
+                {{range $i, $n := .ModemNames}}<option value="{{$n}}"{{if eq $i 0}} selected{{end}}>{{$n}}</option>{{end}}
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <th>SIM{{template "field-info" (index $d "wwan-sim")}}</th>
+            <td>
+              <select class="cfg-input" name="sim">
+                <option value="">(none)</option>
+                {{range .SIMNames}}<option value="{{.}}">{{.}}</option>{{end}}
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <th>APN{{template "field-info" (index $d "wwan-apn")}}</th>
+            <td><input class="cfg-input" type="text" name="apn" autocomplete="off" spellcheck="false"></td>
+          </tr>
+          <tr>
+            <th>Name{{template "field-info" (index $d "name")}}</th>
+            <td><input class="cfg-input" type="text" name="name"
+                       value="{{index .WizardNames "modem"}}" required></td>
+          </tr>
+        </table>
+      </fieldset>
+
+      {{/* A type a newer model adds, before it has a form here. */}}
+      <fieldset class="iface-fields" id="iface-fields-name-only" hidden disabled>
+        <table class="info-table">
+          <tr>
+            <th>Name{{template "field-info" (index $d "name")}}</th>
+            <td><input class="cfg-input" type="text" name="name" required></td>
+          </tr>
+        </table>
         <p class="empty-message">
-          This interface type isn't supported by the curated form yet.
-          Use the <a href="/configure/tree?path=/ietf-interfaces:interfaces">Advanced YANG tree</a>
-          to configure it.
+          The interface is added with its name only.  Set up the rest under
+          <a href="/configure/tree?path=/ietf-interfaces:interfaces">Edit all</a>.
         </p>
       </fieldset>
     </div>

@@ -85,12 +85,12 @@
                     <td><input class="cfg-input" type="text" name="address"
                                value="{{$s.UDPAndTCP.Address}}" placeholder="1.1.1.1"></td>
                   </tr>
-                  <tr>
+{{if $.Port}}<tr>
                     <th>Port{{template "field-info" (index $.Desc "port")}}</th>
                     <td><input class="cfg-input cfg-input-sm" type="number" min="1" max="65535"
                                name="port" value="{{if $s.UDPAndTCP.Port}}{{$s.UDPAndTCP.Port}}{{end}}"
                                placeholder="53" style="width:6rem"></td>
-                  </tr>
+                  </tr>{{end}}
                 </table>
                 <div class="cfg-card-footer" style="padding-left:0">
                   <span class="cfg-save-status"></span>
@@ -109,8 +109,8 @@
     <form hx-post="/configure/system/dns/servers" hx-swap="none" class="user-add-inline">
       <input class="cfg-input" type="text" name="name" required placeholder="name (e.g. cloudflare)">
       <input class="cfg-input" type="text" name="address" placeholder="address (e.g., 1.1.1.1)">
-      <input class="cfg-input cfg-input-sm" type="number" name="port" min="1" max="65535"
-             placeholder="53" style="width:6rem">
+      {{if .Port}}<input class="cfg-input cfg-input-sm" type="number" name="port" min="1" max="65535"
+             placeholder="53" style="width:6rem">{{end}}
       <button class="btn btn-primary btn-sm" type="submit">Add</button>
     </form>
   </div>

@@ -11,6 +11,8 @@ import (
 // *Client satisfies this interface; testutil.MockFetcher provides a test double.
 type Fetcher interface {
 	Get(ctx context.Context, path string, target any) error
+	// GetAll is Get with every default value filled in.
+	GetAll(ctx context.Context, path string, target any) error
 	GetRaw(ctx context.Context, path string) ([]byte, error)
 	// GetYANG downloads a YANG module file from /yang/{name}@{revision}.yang
 	// on the device host (outside the /restconf tree).

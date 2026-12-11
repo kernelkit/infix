@@ -31,8 +31,14 @@ func TestSaveBridgeSTPMergesFromBridge(t *testing.T) {
 		"stp-enabled":    {"on"},
 		"stp-hello-time": {"3"},
 	})
-	if len(rc.Patches) != 1 || len(rc.Patches[0].Edits) != 1 {
+	// the merge, then a remove for each of the five settings left out
+	if len(rc.Patches) != 1 || len(rc.Patches[0].Edits) != 6 {
 		t.Fatalf("patches: %+v", rc.Patches)
+	}
+	for _, e := range rc.Patches[0].Edits[1:] {
+		if e.Op != "remove" || !strings.Contains(e.Target, "/infix-interfaces:bridge/stp/") {
+			t.Errorf("edit: %s %s", e.Op, e.Target)
+		}
 	}
 	e := rc.Patches[0].Edits[0]
 	if e.Op != "merge" || !strings.HasSuffix(e.Target, "/interface=br0/infix-interfaces:bridge") {
@@ -55,6 +61,20 @@ func TestSaveBridgeSTPDisableRemoves(t *testing.T) {
 	}
 }
 
+func TestSaveBridgeMulticastOffRemoves(t *testing.T) {
+	rc := testutil.NewMockFetcher()
+	rc.SetError("/ds/ietf-datastores:candidate/ietf-interfaces:interfaces/interface=br0/infix-interfaces:bridge/vlans",
+		&restconf.Error{StatusCode: http.StatusNotFound})
+	h := &ConfigureInterfacesHandler{RC: rc}
+	postBridgeForm(t, h.SaveBridgeMulticast, "/configure/interfaces/br0/bridge/multicast", url.Values{})
+	if len(rc.Patches) != 1 || len(rc.Patches[0].Edits) != 1 {
+		t.Fatalf("patches: %+v", rc.Patches)
+	}
+	if e := rc.Patches[0].Edits[0]; e.Op != "remove" || !strings.HasSuffix(e.Target, "/infix-interfaces:bridge/multicast") {
+		t.Errorf("edit: %s %s", e.Op, e.Target)
+	}
+}
+
 func TestSaveBridgeMulticast(t *testing.T) {
 	vlans := "/ds/ietf-datastores:candidate/ietf-interfaces:interfaces/interface=br0/infix-interfaces:bridge/vlans"
 	form := url.Values{"snooping": {"on"}, "query-interval": {"130"}}
@@ -63,8 +83,12 @@ func TestSaveBridgeMulticast(t *testing.T) {
 	rc.SetError(vlans, &restconf.Error{StatusCode: http.StatusNotFound})
 	h := &ConfigureInterfacesHandler{RC: rc}
 	postBridgeForm(t, h.SaveBridgeMulticast, "/configure/interfaces/br0/bridge/multicast", form)
-	if len(rc.Patches) != 1 || len(rc.Patches[0].Edits) != 1 {
+	if len(rc.Patches) != 1 || len(rc.Patches[0].Edits) != 2 {
 		t.Fatalf("802.1D patches: %+v", rc.Patches)
+	}
+	// the querier the form left out goes back to its default
+	if e := rc.Patches[0].Edits[1]; e.Op != "remove" || !strings.HasSuffix(e.Target, "/infix-interfaces:bridge/multicast/querier") {
+		t.Errorf("edit: %s %s", e.Op, e.Target)
 	}
 	e := rc.Patches[0].Edits[0]
 	if e.Op != "merge" || !strings.HasSuffix(e.Target, "/interface=br0/infix-interfaces:bridge") {

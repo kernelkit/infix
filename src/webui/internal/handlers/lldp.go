@@ -4,10 +4,12 @@ package handlers
 
 import (
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"html/template"
 	"log"
 	"net/http"
+	"net/netip"
 	"strings"
 
 	"infix/webui/internal/restconf"
@@ -64,6 +66,7 @@ func (h *LLDPHandler) Overview(w http.ResponseWriter, r *http.Request) {
 					SystemDescription         string          `json:"system-description"`
 					SystemCapabilitiesEnabled json.RawMessage `json:"system-capabilities-enabled"`
 					ManagementAddress         []struct {
+						Subtype string `json:"address-subtype"`
 						Address string `json:"address"`
 					} `json:"management-address"`
 				} `json:"remote-systems-data"`
@@ -78,7 +81,7 @@ func (h *LLDPHandler) Overview(w http.ResponseWriter, r *http.Request) {
 			for _, rs := range port.RemoteSystemsData {
 				mgmt := ""
 				if len(rs.ManagementAddress) > 0 {
-					mgmt = rs.ManagementAddress[0].Address
+					mgmt = lldpMgmtAddress(rs.ManagementAddress[0].Subtype, rs.ManagementAddress[0].Address)
 				}
 				data.Neighbors = append(data.Neighbors, LLDPNeighbor{
 					LocalPort:    port.Name,
@@ -129,4 +132,16 @@ func parseLLDPCapabilities(raw json.RawMessage) string {
 		return ""
 	}
 	return trimmed
+}
+
+// lldpMgmtAddress writes out an IP address the device gives as hex octets.
+func lldpMgmtAddress(subtype, addr string) string {
+	raw, err := hex.DecodeString(addr)
+	if err != nil || !strings.HasSuffix(subtype, ":ipv4") && !strings.HasSuffix(subtype, ":ipv6") {
+		return addr
+	}
+	if ip, ok := netip.AddrFromSlice(raw); ok {
+		return ip.String()
+	}
+	return addr
 }

@@ -1032,6 +1032,14 @@ body[data-section="maintenance"] .nav-section[data-section="maintenance"] { disp
 }
 
 .text-muted { color: var(--fg-muted); }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 /* Page title — used at the top of each content page */
 .page-title {
@@ -1964,71 +1972,6 @@ details.sw-hint[open] summary::before { transform: rotate(90deg); }
 }
 .sw-checkbox-row input[type="checkbox"] { accent-color: var(--primary); cursor: pointer; }
 
-/* Multi-select dropdown built on <details> + checkboxes so the summary
-   row looks like a native <select> trigger and the body holds the
-   checkbox list.  Native <select multiple size="1"> never renders as
-   a dropdown, hence the substitute. */
-.cfg-multi {
-  position: relative;
-  display: inline-block;
-  min-width: 14rem;
-}
-.cfg-multi-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.4rem 0.6rem;
-  background: var(--surface);
-  color: var(--fg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-size: 0.875rem;
-  cursor: pointer;
-  list-style: none;
-  user-select: none;
-}
-.cfg-multi-summary::-webkit-details-marker { display: none; }
-.cfg-multi-summary::after {
-  content: '\25BE';
-  margin-left: 0.5rem;
-  color: var(--fg-muted);
-  transition: transform 0.15s;
-}
-details[open] > .cfg-multi-summary::after { transform: rotate(180deg); }
-details[open] > .cfg-multi-summary {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
-}
-.cfg-multi-body, .cfg-combo-list {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  margin-top: 0.25rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  z-index: 10;
-  max-height: 20rem;
-  overflow-y: auto;
-}
-.cfg-multi-body {
-  padding: 0.5rem 0.75rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-.cfg-multi-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.cfg-multi-item input[type="checkbox"] { accent-color: var(--primary); cursor: pointer; }
-
 .sw-result {
   display: flex;
   align-items: center;
@@ -2884,6 +2827,18 @@ select.cfg-input {
 .cfg-combo { position: relative; }
 .cfg-combo-input { text-overflow: ellipsis; }
 .cfg-combo-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: 0.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 10;
+  max-height: 20rem;
+  overflow-y: auto;
   margin-bottom: 0;
   padding: 0.25rem 0;
   list-style: none;
@@ -2893,6 +2848,20 @@ select.cfg-input {
 .cfg-combo-list li.selected { font-weight: 600; }
 .cfg-combo-list li.active { background: var(--primary); color: #fff; }
 .cfg-combo-list li.cfg-combo-empty { color: var(--fg-muted); cursor: default; }
+
+/* What app.js puts in place of a <select multiple> */
+.cfg-picker { display: flex; flex-direction: column; gap: 0.4rem; max-width: 28rem; }
+.cfg-picker-rows { display: flex; flex-wrap: wrap; gap: 0.3rem 1.25rem; }
+.cfg-picker-rows:empty { display: none; }
+.cfg-picker-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cfg-picker-item input[type="checkbox"] { accent-color: var(--primary); cursor: pointer; }
 .cfg-input-sm { max-width: 8rem; }
 /* Inputs in info-table cells must shrink to the column; without this the
    intrinsic min-width of a datetime-local (wide in Firefox) forces the table
@@ -3049,9 +3018,6 @@ details.cfg-fold[open] > summary::before { transform: rotate(90deg); }
   border: none;
   padding: 0;
   margin: 0.5rem 0 0;
-}
-.iface-fields-unsupported {
-  padding: 0.5rem 0;
 }
 .cfg-hint {
   font-size: 0.8rem;

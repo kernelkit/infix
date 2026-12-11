@@ -122,7 +122,9 @@ type cfgIfaceRow struct {
 	// MDIXState renders the *bool ethernet/mdi-x as a template-friendly
 	// string: "" = absent (Auto-MDIX), "true" / "false" = explicit force.
 	MDIXState     string
-	EthAutoneg    bool     // current candidate value; defaults to YANG default (true)
+	Modem         *modemForm // set on an interface of type modem
+	EthAutoneg    bool     // candidate value, or the YANG default when unset
+	EthAutonegDefault bool // unset, EthAutoneg is the YANG default
 	EthDuplex     string   // "" / "full" / "half"
 	EthAdvertised []string // identityref leaf-list, empty = advertise all
 	EthSupported  []string // identityref leaf-list from operational data
@@ -219,6 +221,10 @@ type cfgIfacePageData struct {
 	// the schema lookup misses (e.g. older YANG).
 	MCRouterOptions    []schema.IdentityOption
 	WiFiSecOptionsAP   []schema.IdentityOption
+	ModemNames, SIMNames []string // hardware components of those classes
+	ModemIPTypes, ModemAuthTypes []schema.IdentityOption
+	WiFiSecDefaultAP   string // YANG default of the security mode
+	WiFiSecDefaultSta  string
 	WiFiSecOptionsSta  []schema.IdentityOption
 	WiFiQuerierOptions []schema.IdentityOption
 	// BandOptions reused by the mirrored radio editor on WiFi
@@ -243,6 +249,14 @@ type ConfigureInterfacesHandler struct {
 	Schema   *schema.Cache
 }
 
+// manager returns the schema, nil until it is loaded.
+func (h *ConfigureInterfacesHandler) manager() *schema.Manager {
+	if h.Schema == nil {
+		return nil
+	}
+	return h.Schema.Manager()
+}
+
 // Overview renders the Configure > Interfaces page.
 // GET /configure/interfaces
 func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Request) {
@@ -260,7 +274,7 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 		// the singular form returns nil from entryAt() and silently
 		// empties every DescriptionOf and OptionsFor below, which is
 		// why no field-info (i) icons rendered before this change.
-		ifPath := "/ietf-interfaces:interfaces/interface"
+		ifPath := ifSchemaPath
 		bPath := "/infix-interfaces:bridge"
 		lPath := "/infix-interfaces:lag"
 		ip4 := "/ietf-ip:ipv4"
@@ -286,6 +300,19 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 			"lacp-sysprio":    schema.DescriptionOf(mgr, ifPath+lPath+"/lacp/system-priority"),
 			"vlan-id":         descOr(mgr, ifPath+"/infix-interfaces:vlan/id", "VLAN tag (1–4094) carried on the parent interface."),
 			"vlan-lower":      descOr(mgr, ifPath+"/infix-interfaces:vlan/lower-layer-if", "Parent (lower-layer) interface on which the VLAN sub-interface sits."),
+			"wwan-modem":      schema.DescriptionOf(mgr, wwanSchemaPath+"/modem"),
+			"wwan-sim":        schema.DescriptionOf(mgr, wwanSchemaPath+"/sim"),
+			"wwan-apn":        schema.DescriptionOf(mgr, wwanSchemaPath+"/bearer/apn"),
+			"wwan-ip-type":    schema.DescriptionOf(mgr, wwanSchemaPath+"/bearer/ip-type"),
+			"wwan-roaming":    schema.DescriptionOf(mgr, wwanSchemaPath+"/bearer/roaming"),
+			"wwan-route-pref": schema.DescriptionOf(mgr, wwanSchemaPath+"/bearer/route-preference"),
+			"wwan-auth":       schema.DescriptionOf(mgr, wwanSchemaPath+"/bearer/authentication"),
+			"wwan-auth-type":  schema.DescriptionOf(mgr, wwanSchemaPath+"/bearer/authentication/type"),
+			"wwan-auth-user":  schema.DescriptionOf(mgr, wwanSchemaPath+"/bearer/authentication/username"),
+			"wwan-auth-pass":  schema.DescriptionOf(mgr, wwanSchemaPath+"/bearer/authentication/password"),
+			"pppoe-lower":     schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:pppoe/lower-layer-if"),
+			"ppp-username":    schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:ppp/username"),
+			"ppp-secret":      schema.DescriptionOf(mgr, ifPath+"/infix-interfaces:ppp/secret"),
 			"ipv4-address":    schema.DescriptionOf(mgr, ifPath+ip4+"/address/ip"),
 			"ipv4-prefix":     schema.DescriptionOf(mgr, ifPath+ip4+"/address/prefix-length"),
 			"ipv4-dhcp":       schema.DescriptionOf(mgr, ifPath+ip4+"/infix-dhcp-client:dhcp"),
@@ -338,7 +365,7 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 			"wifi-secret":        descOr(mgr, ifPath+"/infix-interfaces:wifi/access-point/security/secret", "Pre-shared key reference — a symmetric key in the keystore. 8–63 characters per the WPA spec."),
 			"wifi-hidden":        descOr(mgr, ifPath+"/infix-interfaces:wifi/access-point/hidden", "Hide the SSID from broadcast beacons. Minimal security benefit and may cause compatibility issues with some clients."),
 			"wifi-isolation":     descOr(mgr, ifPath+"/infix-interfaces:wifi/access-point/client-isolation", ""),
-			"eth-autoneg":        descOr(mgr, ifPath+"/ieee802-ethernet-interface:ethernet/auto-negotiation/enable", "Enable IEEE 802.3 auto-negotiation.  When off, the link must come up via parallel detection or the forced PMD picked below."),
+			"eth-autoneg":        descOr(mgr, autonegEnablePath, "Enable IEEE 802.3 auto-negotiation.  When off, the link must come up via parallel detection or the forced PMD picked below."),
 			"eth-advertised":     descOr(mgr, ifPath+"/ieee802-ethernet-interface:ethernet/auto-negotiation/infix-ethernet-interface:advertised-pmd-types", "Restrict auto-negotiation to advertise only these PMD types.  Leave empty to advertise every mode the PHY supports."),
 			"eth-duplex":         descOr(mgr, ifPath+"/ieee802-ethernet-interface:ethernet/duplex", "Force half- or full-duplex.  Leave on Auto to let auto-negotiation pick.  Modern PMDs are full-duplex only."),
 			"eth-mdix":           descOr(mgr, ifPath+"/ieee802-ethernet-interface:ethernet/infix-ethernet-interface:mdi-x", "Force the copper MDI/MDI-X crossover pinout.  Leave on Auto-MDIX (default) for any link that negotiates.  Force MDI/MDI-X only when negotiation is disabled and the two ends must use opposite values."),
@@ -416,6 +443,10 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 			}
 		}
 		data.WiFiSecOptionsAP = schema.OptionsFor(mgr, ifPath+"/infix-interfaces:wifi/access-point/security/mode")
+		data.ModemIPTypes = schema.OptionsFor(mgr, wwanSchemaPath+"/bearer/ip-type")
+		data.ModemAuthTypes = schema.OptionsFor(mgr, wwanSchemaPath+"/bearer/authentication/type")
+		data.WiFiSecDefaultAP, _ = shownLeaf(mgr, ifPath+"/infix-interfaces:wifi/access-point/security/mode", "")
+		data.WiFiSecDefaultSta, _ = shownLeaf(mgr, ifPath+"/infix-interfaces:wifi/station/security/mode", "")
 		if len(data.WiFiSecOptionsAP) == 0 {
 			data.WiFiSecOptionsAP = []schema.IdentityOption{
 				{Value: "wpa2-wpa3-personal", Label: "wpa2-wpa3-personal"},
@@ -527,6 +558,14 @@ func (h *ConfigureInterfacesHandler) Overview(w http.ResponseWriter, r *http.Req
 	// Configured WiFi radios live in candidate (so the picker reflects
 	// uncommitted edits the user is in the middle of). Available radios
 	// = detected (operational class=wifi) - those already in candidate.
+	for _, c := range hwCand.Hardware.Component {
+		switch c.Class {
+		case "infix-hardware:modem":
+			data.ModemNames = append(data.ModemNames, c.Name)
+		case "infix-hardware:sim":
+			data.SIMNames = append(data.SIMNames, c.Name)
+		}
+	}
 	data.WizardWifiRadios = buildWifiRadioOptions(hwCand.Hardware.Component, hwCand.wifiCountryCode())
 	configuredRadioNames := make(map[string]bool, len(data.WizardWifiRadios))
 	for _, r := range data.WizardWifiRadios {
@@ -655,6 +694,12 @@ func (h *ConfigureInterfacesHandler) CreateInterface(w http.ResponseWriter, r *h
 		return
 	}
 
+	var exists json.RawMessage
+	if err := h.RC.Get(r.Context(), ifacePath(name), &exists); err == nil && len(exists) > 0 {
+		renderSaveError(w, fmt.Errorf("name: an interface named %s already exists", name))
+		return
+	}
+
 	switch typeSlug(ifType) {
 	case "bridge":
 		bridge := map[string]any{}
@@ -738,6 +783,26 @@ func (h *ConfigureInterfacesHandler) CreateInterface(w http.ResponseWriter, r *h
 			"id":             vid,
 			"lower-layer-if": lowerIf,
 		}
+	case "modem":
+		wwan, bearer, err := wwanFromForm(r)
+		if err != nil {
+			renderSaveError(w, err)
+			return
+		}
+		if len(bearer) > 0 {
+			wwan["bearer"] = bearer
+		}
+		if len(wwan) > 0 {
+			iface["infix-interfaces:wwan"] = wwan
+		}
+	case "pppoe":
+		lowerIf, user, secret := r.FormValue("lower-layer-if"), strings.TrimSpace(r.FormValue("username")), r.FormValue("secret")
+		if lowerIf == "" || user == "" || secret == "" {
+			renderSaveError(w, fmt.Errorf("a PPPoE interface needs a lower interface, a username and a secret"))
+			return
+		}
+		iface["infix-interfaces:pppoe"] = map[string]any{"lower-layer-if": lowerIf}
+		iface["infix-interfaces:ppp"] = map[string]any{"username": user, "secret": secret}
 	case "veth":
 		peer := strings.TrimSpace(r.FormValue("peer"))
 		if peer == "" {
@@ -1163,8 +1228,9 @@ func (h *ConfigureInterfacesHandler) WizardCreateRadio(w http.ResponseWriter, r 
 		"infix-hardware:wifi-radio": radio,
 	}
 	body := map[string]any{"ietf-hardware:component": []map[string]any{comp}}
-	path := candidatePath + "/ietf-hardware:hardware/component=" + restconf.EscapeKey(name)
-	if err := h.RC.Put(r.Context(), path, body); err != nil {
+	p := restconf.NewYangPatch(candidatePath).Merge(hwComponentTarget(name), body)
+	removeUnset(p, hwComponentTarget(name)+"/infix-hardware:wifi-radio", radio, "band")
+	if err := h.RC.YangPatch(r.Context(), p); err != nil {
 		log.Printf("wizard create radio %q: %v", name, err)
 		renderSaveError(w, err)
 		return
@@ -1241,10 +1307,7 @@ func (h *ConfigureInterfacesHandler) DeleteInterface(w http.ResponseWriter, r *h
 // it, such as a VLAN stacked on it, refuses the delete and is named, so the
 // user removes it first.  Nothing is written on a refusal.
 func (h *ConfigureInterfacesHandler) resolveDependents(ctx context.Context, master string) error {
-	var mgr *schema.Manager
-	if h.Schema != nil {
-		mgr = h.Schema.Manager()
-	}
+	mgr := h.manager()
 	if mgr == nil {
 		return fmt.Errorf("the YANG schema is not loaded yet, try again in a moment")
 	}
@@ -1370,17 +1433,12 @@ func (h *ConfigureInterfacesHandler) SaveEthernet(w http.ResponseWriter, r *http
 		}
 	}
 
-	// auto-negotiation: replace the whole container so an empty advertised
-	// list actually clears stale entries; a leaf-list can't be removed by
-	// an unqualified path.  Safe here because the container only carries
-	// enable + advertised-pmd-types (negotiation-status is
-	// deviate-not-supported in Infix).
-	an := map[string]any{"enable": autoneg}
-	if len(adv) > 0 {
-		an["infix-ethernet-interface:advertised-pmd-types"] = adv
+	var enable *bool
+	if !formLeafDefault(h.manager(), autonegEnablePath, strconv.FormatBool(autoneg)) {
+		enable = &autoneg
 	}
-	p := restconf.NewYangPatch(candidatePath).Replace(base+"/auto-negotiation",
-		map[string]any{"ieee802-ethernet-interface:auto-negotiation": an})
+	p := restconf.NewYangPatch(candidatePath)
+	autonegEdit(p, base, enable, adv)
 
 	// duplex: set if user picked full/half, remove on Auto
 	if d := r.FormValue("duplex"); d != "" {
@@ -1413,47 +1471,86 @@ func (h *ConfigureInterfacesHandler) SaveEthernet(w http.ResponseWriter, r *http
 	renderSaved(w, "Ethernet staged")
 }
 
-// ResetEthernetAdvertised clears the advertised-pmd-types leaf-list while
-// preserving auto-negotiation/enable.  Routed off the per-row reset
-// button because the generic /configure/leaf path can't DELETE a leaf-list
-// without per-entry key predicates.
+// ResetEthernetAdvertised clears the advertised-pmd-types leaf-list and
+// keeps auto-negotiation/enable.  The generic /configure/leaf cannot
+// remove a leaf-list without a key predicate per entry.
 // DELETE /configure/interfaces/{name}/ethernet/advertised
 func (h *ConfigureInterfacesHandler) ResetEthernetAdvertised(w http.ResponseWriter, r *http.Request) {
+	h.resetAutoneg(w, r, false)
+}
+
+// ResetEthernetAutoneg removes auto-negotiation/enable and keeps the
+// advertised-pmd-types.  The generic /configure/leaf would leave the
+// presence container behind, as a change of its own.
+// DELETE /configure/interfaces/{name}/ethernet/autoneg
+func (h *ConfigureInterfacesHandler) ResetEthernetAutoneg(w http.ResponseWriter, r *http.Request) {
+	h.resetAutoneg(w, r, true)
+}
+
+func (h *ConfigureInterfacesHandler) resetAutoneg(w http.ResponseWriter, r *http.Request, resetEnable bool) {
 	name := r.PathValue("name")
-	base := ifacePath(name) + "/ieee802-ethernet-interface:ethernet"
 
-	// Keyed GETs nest the requested node under its full parent path.
-	var resp struct {
-		Interfaces struct {
-			Interface []struct {
-				Ethernet struct {
-					AN struct {
-						Enable *bool `json:"enable"`
-					} `json:"auto-negotiation"`
-				} `json:"ieee802-ethernet-interface:ethernet"`
-			} `json:"interface"`
-		} `json:"ietf-interfaces:interfaces"`
+	enable, adv, err := h.storedAutoneg(r.Context(), name)
+	if err != nil {
+		log.Printf("configure interfaces %s reset auto-negotiation get: %v", name, err)
+		renderSaveError(w, err)
+		return
 	}
-	enable := true // YANG default
-	if err := h.RC.Get(r.Context(), base+"/auto-negotiation", &resp); err == nil {
-		if ifs := resp.Interfaces.Interface; len(ifs) > 0 && ifs[0].Ethernet.AN.Enable != nil {
-			enable = *ifs[0].Ethernet.AN.Enable
+	if resetEnable {
+		enable = nil
+	} else {
+		adv = nil
+	}
+	p := restconf.NewYangPatch(candidatePath)
+	autonegEdit(p, ifaceTarget(name)+"/ieee802-ethernet-interface:ethernet", enable, adv)
+	if err := h.RC.YangPatch(r.Context(), p); err != nil {
+		log.Printf("configure interfaces %s reset auto-negotiation: %v", name, err)
+		renderSaveError(w, err)
+		return
+	}
+	renderSavedRedirect(w, "Reset to default", "/configure/interfaces")
+}
+
+const ifSchemaPath = ifaceRoot + "/interface"
+const autonegEnablePath = ifSchemaPath + "/ieee802-ethernet-interface:ethernet/auto-negotiation/enable"
+
+// storedAutoneg returns auto-negotiation/enable, nil when it is not
+// set, and the advertised-pmd-types of an interface in the candidate.
+func (h *ConfigureInterfacesHandler) storedAutoneg(ctx context.Context, name string) (*bool, []string, error) {
+	var resp interfacesWrapper // keyed GETs nest the node under its full parent path
+	path := ifacePath(name) + "/ieee802-ethernet-interface:ethernet/auto-negotiation"
+	if err := h.RC.Get(ctx, path, &resp); err != nil {
+		if restconf.IsNotFound(err) {
+			return nil, nil, nil
 		}
-	} else if !restconf.IsNotFound(err) {
-		log.Printf("configure interfaces %s reset advertised get: %v", name, err)
-		renderSaveError(w, err)
-		return
+		return nil, nil, err
 	}
+	ifs := resp.Interfaces.Interface
+	if len(ifs) == 0 || ifs[0].Ethernet == nil || ifs[0].Ethernet.AutoNegotiation == nil {
+		return nil, nil, nil
+	}
+	an := ifs[0].Ethernet.AutoNegotiation
+	return an.Enable, an.AdvertisedPMDs, nil
+}
 
-	body := map[string]any{
-		"ieee802-ethernet-interface:auto-negotiation": map[string]any{"enable": enable},
+// autonegEdit adds the edit of the auto-negotiation container of the
+// ethernet container at base to p.  The container is replaced whole, a
+// leaf-list cannot be removed by an unqualified path, and removed when
+// there is nothing to set.
+func autonegEdit(p *restconf.YangPatch, base string, enable *bool, adv []string) {
+	an := map[string]any{}
+	if enable != nil {
+		an["enable"] = *enable
 	}
-	if err := h.RC.Put(r.Context(), base+"/auto-negotiation", body); err != nil {
-		log.Printf("configure interfaces %s reset advertised put: %v", name, err)
-		renderSaveError(w, err)
+	if len(adv) > 0 {
+		an["infix-ethernet-interface:advertised-pmd-types"] = adv
+	}
+	if len(an) == 0 {
+		p.Remove(base + "/auto-negotiation")
 		return
 	}
-	renderSaved(w, "Reset to default")
+	p.Replace(base+"/auto-negotiation",
+		map[string]any{"ieee802-ethernet-interface:auto-negotiation": an})
 }
 
 func (h *ConfigureInterfacesHandler) SaveBridgePort(w http.ResponseWriter, r *http.Request) {
@@ -1468,6 +1565,7 @@ func (h *ConfigureInterfacesHandler) SaveBridgePort(w http.ResponseWriter, r *ht
 		return
 	}
 	bp := buildBridgePortBody(r, bridge)
+	pruneDefaults(h.manager(), ifSchemaPath+"/infix-interfaces:bridge-port", bp)
 	body := map[string]any{"infix-interfaces:bridge-port": bp}
 	if err := h.RC.Put(r.Context(), ifacePath(name)+"/infix-interfaces:bridge-port", body); err != nil {
 		log.Printf("configure interfaces %s bridge-port: %v", name, err)
@@ -1661,6 +1759,80 @@ func (h *ConfigureInterfacesHandler) AddVLAN(w http.ResponseWriter, r *http.Requ
 	renderSavedRedirect(w, "VLAN added", "/configure/interfaces")
 }
 
+// SaveWwan stages the modem, SIM and bearer of a modem interface.
+// POST /configure/interfaces/{name}/wwan
+func (h *ConfigureInterfacesHandler) SaveWwan(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return
+	}
+	name := r.PathValue("name")
+	target := ifaceTarget(name) + "/infix-interfaces:wwan"
+	wwan, bearer, err := wwanFromForm(r)
+	if err != nil {
+		renderSaveError(w, err)
+		return
+	}
+	bearer["roaming"] = r.FormValue("roaming") == "on"
+	pruneDefaults(h.manager(), wwanSchemaPath+"/bearer", bearer)
+	wwan["bearer"] = bearer
+
+	p := restconf.NewYangPatch(candidatePath)
+	if _, ok := bearer["authentication"]; !ok {
+		p.Remove(target + "/bearer/authentication")
+	}
+	p.Merge(ifaceTarget(name), map[string]any{"ietf-interfaces:interface": []map[string]any{{
+		"name": name, "infix-interfaces:wwan": wwan,
+	}}})
+	removeUnset(p, target, wwan, "modem", "sim")
+	removeUnset(p, target+"/bearer", bearer, "apn", "ip-type", "roaming", "route-preference")
+	if auth, ok := bearer["authentication"].(map[string]any); ok {
+		removeUnset(p, target+"/bearer/authentication", auth, "type")
+	}
+	if err := h.RC.YangPatch(r.Context(), p); err != nil {
+		log.Printf("configure interfaces %s wwan: %v", name, err)
+		renderSaveError(w, err)
+		return
+	}
+	renderSaved(w, "Modem staged")
+}
+
+// wwanFromForm reads the wwan container and its bearer from the modem
+// fields, of the interface form or of the Add Interface dialog.
+func wwanFromForm(r *http.Request) (wwan, bearer map[string]any, err error) {
+	wwan, bearer = map[string]any{}, map[string]any{}
+	for _, leaf := range []string{"modem", "sim"} {
+		if v := r.FormValue(leaf); v != "" {
+			wwan[leaf] = v
+		}
+	}
+	if v := strings.TrimSpace(r.FormValue("apn")); v != "" {
+		bearer["apn"] = v
+	}
+	if v := r.FormValue("ip-type"); v != "" {
+		bearer["ip-type"] = v
+	}
+	if v := strings.TrimSpace(r.FormValue("route-preference")); v != "" {
+		n, err := strconv.ParseUint(v, 10, 64)
+		if err != nil {
+			return nil, nil, fmt.Errorf("route-preference: %q is not a number", v)
+		}
+		bearer["route-preference"] = n
+	}
+	if r.FormValue("auth") == "on" {
+		user, secret := strings.TrimSpace(r.FormValue("auth-username")), r.FormValue("auth-password")
+		if user == "" || secret == "" {
+			return nil, nil, fmt.Errorf("authentication needs a username and a password")
+		}
+		auth := map[string]any{"username": user, "password": secret}
+		if v := r.FormValue("auth-type"); v != "" {
+			auth["type"] = v
+		}
+		bearer["authentication"] = auth
+	}
+	return wwan, bearer, nil
+}
+
 // SaveVLAN updates the untagged/tagged port sets for an existing VLAN.
 // POST /configure/interfaces/{name}/bridge/vlans/{vid}
 func (h *ConfigureInterfacesHandler) SaveVLAN(w http.ResponseWriter, r *http.Request) {
@@ -1764,7 +1936,10 @@ func (h *ConfigureInterfacesHandler) SaveBridgeSTP(w http.ResponseWriter, r *htt
 				stp[pair.yang] = v
 			}
 		}
+		pruneDefaults(h.manager(), ifSchemaPath+"/infix-interfaces:bridge/stp", stp)
 		p.Merge(target, map[string]any{"infix-interfaces:bridge": map[string]any{"stp": stp}})
+		removeUnset(p, target+"/stp", stp, "force-protocol", "hello-time", "forward-delay",
+			"max-age", "transmit-hold-count", "max-hops")
 		msg = "STP staged"
 	} else {
 		p.Remove(target + "/stp")
@@ -1799,18 +1974,26 @@ func (h *ConfigureInterfacesHandler) SaveBridgeMulticast(w http.ResponseWriter, 
 		renderSaveError(w, err)
 		return
 	}
-	mc := map[string]any{
-		"snooping": r.FormValue("snooping") == "on",
-	}
+	// The container is the switch: snooping is off without it and on,
+	// the default of the leaf, with it
+	mcTarget := ifaceTarget(name) + "/infix-interfaces:bridge/multicast"
+	snooping := r.FormValue("snooping") == "on"
+	mc := map[string]any{"snooping": snooping}
 	if q := r.FormValue("querier"); q != "" {
 		mc["querier"] = q
 	}
 	if v, err := strconv.Atoi(r.FormValue("query-interval")); err == nil && v > 0 {
 		mc["query-interval"] = v
 	}
+	pruneDefaults(h.manager(), ifSchemaPath+"/infix-interfaces:bridge/multicast", mc)
 	p := restconf.NewYangPatch(candidatePath)
-	p.Merge(ifaceTarget(name)+"/infix-interfaces:bridge",
-		map[string]any{"infix-interfaces:bridge": map[string]any{"multicast": mc}})
+	if !snooping && len(mc) == 1 {
+		p.Remove(mcTarget)
+	} else {
+		p.Merge(ifaceTarget(name)+"/infix-interfaces:bridge",
+			map[string]any{"infix-interfaces:bridge": map[string]any{"multicast": mc}})
+		removeUnset(p, mcTarget, mc, "snooping", "querier", "query-interval")
+	}
 	if err := h.RC.YangPatch(r.Context(), p); err != nil {
 		log.Printf("configure interfaces %s bridge multicast: %v", name, err)
 		renderSaveError(w, err)
@@ -1849,7 +2032,10 @@ func (h *ConfigureInterfacesHandler) SaveWifi(w http.ResponseWriter, r *http.Req
 			if secret := r.FormValue("secret"); secret != "" {
 				sec["secret"] = secret
 			}
-			leaf["security"] = sec
+			pruneDefaults(h.manager(), ifSchemaPath+"/infix-interfaces:wifi/"+mode+"/security", sec)
+			if len(sec) > 0 {
+				leaf["security"] = sec
+			}
 		}
 		if mode == "access-point" {
 			if r.FormValue("hidden") == "on" {
@@ -1867,6 +2053,7 @@ func (h *ConfigureInterfacesHandler) SaveWifi(w http.ResponseWriter, r *http.Req
 				renderSaveError(w, fmt.Errorf("802.11r requires WPA2/WPA3 security, not an open network"))
 				return
 			}
+			pruneDefaults(h.manager(), ifSchemaPath+"/infix-interfaces:wifi/access-point/roaming", roaming)
 			if len(roaming) > 0 {
 				leaf["roaming"] = roaming
 			}
@@ -2180,13 +2367,56 @@ func (h *ConfigureInterfacesHandler) fetchAllInterfaces(ctx context.Context) ([]
 	return wrap.Interfaces.Interface, nil
 }
 
+// modemForm is what the modem form of an interface shows: the candidate
+// values, and the YANG default where a leaf is unset.
+type modemForm struct {
+	Modem, SIM, APN       string
+	IPType                string
+	Roaming               bool
+	RoutePreference       string
+	Auth                  bool
+	AuthType              string
+	AuthUser, AuthSecret  string
+}
+
+const wwanSchemaPath = ifSchemaPath + "/infix-interfaces:wwan"
+
+func newModemForm(mgr *schema.Manager, w *wwanJSON) *modemForm {
+	var f modemForm
+	var ipType, roaming, pref, authType string
+	if w != nil {
+		f.Modem, f.SIM = w.Modem, w.SIM
+		if b := w.Bearer; b != nil {
+			f.APN = b.APN
+			ipType = b.IPType
+			if b.Roaming != nil {
+				roaming = strconv.FormatBool(*b.Roaming)
+			}
+			if b.RoutePreference != nil {
+				pref = strconv.Itoa(*b.RoutePreference)
+			}
+			if a := b.Authentication; a != nil {
+				f.Auth = true
+				authType = a.Type
+				f.AuthUser = a.Username
+				f.AuthSecret = a.Password
+			}
+		}
+	}
+	bearer := wwanSchemaPath + "/bearer"
+	f.IPType, _ = shownLeaf(mgr, bearer+"/ip-type", ipType)
+	roaming, _ = shownLeaf(mgr, bearer+"/roaming", roaming)
+	f.Roaming = roaming == "true"
+	f.RoutePreference, _ = shownLeaf(mgr, bearer+"/route-preference", pref)
+	f.AuthType, _ = shownLeaf(mgr, bearer+"/authentication/type", authType)
+	return &f
+}
+
 type membership struct{ kind, master string }
 
 func (h *ConfigureInterfacesHandler) buildRows(ifaces []ifaceJSON, oper []ifaceJSON, profiles []qosProfileJSON) []cfgIfaceRow {
-	var mgr *schema.Manager
-	if h.Schema != nil {
-		mgr = h.Schema.Manager()
-	}
+	mgr := h.manager()
+	autonegDefault, _ := shownLeaf(mgr, autonegEnablePath, "")
 	profByName := make(map[string]qosProfileJSON, len(profiles))
 	for _, p := range profiles {
 		profByName[p.Name] = p
@@ -2256,11 +2486,11 @@ func (h *ConfigureInterfacesHandler) buildRows(ifaces []ifaceJSON, oper []ifaceJ
 				row.WifiMode = "mesh-point"
 			}
 		}
-		row.EthAutoneg = true // YANG default when no candidate value is set
+		var autoneg *bool
 		if iface.Ethernet != nil {
 			row.EthDuplex = iface.Ethernet.Duplex
 			if iface.Ethernet.AutoNegotiation != nil {
-				row.EthAutoneg = iface.Ethernet.AutoNegotiation.Enable
+				autoneg = iface.Ethernet.AutoNegotiation.Enable
 				row.EthAdvertised = iface.Ethernet.AutoNegotiation.AdvertisedPMDs
 			}
 			if iface.Ethernet.MDIX != nil {
@@ -2270,6 +2500,13 @@ func (h *ConfigureInterfacesHandler) buildRows(ifaces []ifaceJSON, oper []ifaceJ
 					row.MDIXState = "false"
 				}
 			}
+		}
+		if slug == "modem" {
+			row.Modem = newModemForm(mgr, iface.Wwan)
+		}
+		row.EthAutoneg, row.EthAutonegDefault = autonegDefault == "true", autoneg == nil
+		if autoneg != nil {
+			row.EthAutoneg = *autoneg
 		}
 		if op := operByName[iface.Name]; op != nil && op.Ethernet != nil {
 			row.EthSupported = op.Ethernet.SupportedPMDs
@@ -2603,7 +2840,7 @@ func (h *ConfigureInterfacesHandler) renderIPBlock(w http.ResponseWriter, r *htt
 		return
 	}
 	if mgr := h.Schema.Manager(); mgr != nil {
-		ifPath := "/ietf-interfaces:interfaces/interface"
+		ifPath := ifSchemaPath
 		ip4, ip6 := "/ietf-ip:ipv4", "/ietf-ip:ipv6"
 		row.DHCPv4Options = schema.OptionsFor(mgr, ifPath+ip4+"/infix-dhcp-client:dhcp/option/id")
 		row.DHCPv6Options = schema.OptionsFor(mgr, ifPath+ip6+"/infix-dhcpv6-client:dhcp/option/id")
@@ -2854,8 +3091,8 @@ func buildIfaceTypeList(mgr *schema.Manager) []ifaceTypeOption {
 	names := mgr.IdentitiesOf("infix-interface-type")
 	opts := make([]ifaceTypeOption, 0, len(names))
 	for _, name := range names {
-		if name == "loopback" {
-			continue // the kernel has exactly one, it cannot be created
+		if name == "loopback" || name == "other" {
+			continue // the device makes these itself, they cannot be added
 		}
 		opts = append(opts, ifaceTypeOption{
 			Slug:  name,
@@ -2892,6 +3129,8 @@ func buildWizardNames(taken map[string]bool) map[string]string {
 		"gretap":    nextFreeName("gretap", taken),
 		"vxlan":     nextFreeName("vxlan", taken),
 		"wifi":      nextFreeName("wifi", taken),
+		"pppoe":     nextFreeName("ppp", taken),
+		"modem":     nextFreeName("wwan", taken),
 	}
 }
 

@@ -3,7 +3,8 @@ r"""
 Bridge forwarding single DUTs
 
 Tests forwarding through a DUT with two bridged interfaces on one DUT,
-and that the frame counters of the ports can be read afterwards.
+and that the frame counters of the ports, and the counters of their
+own, can be read afterwards.
 
 ....
 
@@ -84,8 +85,21 @@ with infamy.Test() as test:
             if frame:
                 assert frame["in-frames"] > 0, f"{port} counted no received frames"
 
+    with test.step("Read the counters of their own of the bridge ports"):
+        for port in (tport1, tport2):
+            counters = iface.eth_counters(target, port)
+            print(f"target: {port} lists {len(counters)} counters")
+            if counters:
+                assert any(val > 0 for _, val in counters), f"{port} counted nothing"
+
     with test.step("Show a bridge port in the CLI"):
         out = tssh.runsh(f'klish -c "show interface {tport1}"').stdout
         assert tport1 in out and ": ethernet, " in out, out
+
+    with test.step("Show the counters of a bridge port in the CLI"):
+        counters = iface.eth_counters(target, tport1)
+        out = tssh.runsh(f'klish -c "show interface {tport1} counters"').stdout
+        if counters:
+            assert counters[0][0] in out, out
 
     test.succeed()

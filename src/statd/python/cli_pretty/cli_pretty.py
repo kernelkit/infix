@@ -1850,7 +1850,8 @@ class Iface:
         name = self.wwan.get('modem')
         if name:
             ms = self._modem_state()
-            model = " ".join(v for v in (ms.get('manufacturer'), ms.get('model')) if v)
+            comp = Iface._modems.get(name, {})
+            model = " ".join(v for v in (comp.get('mfg-name'), comp.get('model-name')) if v)
             rows.append(("modem", name + (f" ({model})" if model else "")))
             cell = ms.get('cellular', {})
             if cell.get('operator-name'):
@@ -2637,8 +2638,8 @@ def _build_modem_table(modems):
         ms = component.get("infix-hardware:modem-state", {})
         cell = ms.get("cellular", {})
         name = component.get("name", "unknown")
-        mfg = ms.get("manufacturer", "")
-        model = ms.get("model", "")
+        mfg = component.get("mfg-name", "")
+        model = component.get("model-name", "")
         state = modem_state_to_status(ms.get("state", "unknown"))
         network = cell.get("network-type", "")
         signal = signal_quality_to_status(ms.get("signal-quality"))
@@ -2760,11 +2761,11 @@ def show_modem_detail(json, ref):
 
     Decore.title("Hardware Information", width)
     for label, val in (
-        ("Manufacturer",       ms.get("manufacturer", "")),
-        ("Model",              ms.get("model", "")),
-        ("Hardware Revision",  ms.get("hardware-revision", "")),
-        ("Firmware Version",   ms.get("firmware-version", "")),
-        ("Serial Number",      ms.get("serial-number", "")),
+        ("Manufacturer",       modem.get("mfg-name", "")),
+        ("Model",              modem.get("model-name", "")),
+        ("Hardware Revision",  modem.get("hardware-rev", "")),
+        ("Firmware Version",   modem.get("firmware-rev", "")),
+        ("Serial Number",      modem.get("serial-num", "")),
         ("USB ID",             _usb_id(ms)),
         ("URI",                ", ".join(modem.get("uri", []))),
         ("IMSI",               ms.get("imsi", "")),
@@ -3212,8 +3213,8 @@ def show_hardware_detail(json, ref):
         ("Class",         cls.split(":")[-1]),
         ("Description",   comp.get("description", "")),
         ("Parent",        comp.get("parent", "")),
-        ("Model",         comp.get("model-name", "") or ms.get("model", "")),
-        ("Manufacturer",  comp.get("mfg-name", "") or ms.get("manufacturer", "")),
+        ("Model",         comp.get("model-name", "")),
+        ("Manufacturer",  comp.get("mfg-name", "")),
         ("Serial Number", comp.get("serial-num", "")),
         ("Hardware Rev",  comp.get("hardware-rev", "")),
         ("USB ID",        _usb_id(ms) or dev.id),

@@ -707,7 +707,7 @@ func bridgePortLower(iplink map[string]any) map[string]any {
 		return nil
 	}
 
-	return map[string]any{
+	port := map[string]any{
 		"bridge": master,
 		"flood": map[string]any{
 			"broadcast": getBool(info, "bcast_flood"),
@@ -720,6 +720,13 @@ func bridgePortLower(iplink map[string]any) map[string]any {
 		},
 		"stp": bridgePortSTP(info),
 	}
+
+	// ip prints the port number in hex, as a string: "no":"0x1"
+	if no, err := strconv.ParseUint(getString(info, "no"), 0, 16); err == nil && no > 0 {
+		port["port-number"] = no
+	}
+
+	return port
 }
 
 func lagPortLower(iplink map[string]any) map[string]any {

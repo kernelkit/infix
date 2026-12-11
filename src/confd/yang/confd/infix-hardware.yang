@@ -23,6 +23,15 @@ module infix-hardware {
   contact      "kernelkit@googlegroups.com";
   description  "Vital Product Data augmentation of ieee-hardware and deviations.";
 
+  revision 2026-12-09 {
+    description "Deprecate the manufacturer, model, firmware-version,
+                 serial-number and hardware-revision leaves of modem-state.
+                 The standard mfg-name, model-name, firmware-rev, serial-num
+                 and hardware-rev leaves of the component hold the same
+                 values.";
+    reference "internal";
+  }
+
   revision 2026-11-04 {
     description "Add cpu container with the cores and clock frequencies of
                  the CPU.  Restrict the VPD vendor-extension list to
@@ -1328,22 +1337,34 @@ module infix-hardware {
 
       leaf manufacturer {
         type string;
-        description "Modem manufacturer (e.g. 'Quectel', 'Sierra Wireless').";
+        status deprecated;
+        description "Modem manufacturer (e.g. 'Quectel', 'Sierra Wireless').
+
+                     Use the mfg-name leaf of the component instead.";
       }
 
       leaf model {
         type string;
-        description "Modem model (e.g. 'EM05', 'EM7455').";
+        status deprecated;
+        description "Modem model (e.g. 'EM05', 'EM7455').
+
+                     Use the model-name leaf of the component instead.";
       }
 
       leaf firmware-version {
         type string;
-        description "Firmware revision reported by the modem.";
+        status deprecated;
+        description "Firmware revision reported by the modem.
+
+                     Use the firmware-rev leaf of the component instead.";
       }
 
       leaf serial-number {
         type string;
-        description "IMEI serial number.";
+        status deprecated;
+        description "IMEI serial number.
+
+                     Use the serial-num leaf of the component instead.";
       }
 
       leaf usb-vendor-id {
@@ -1397,7 +1418,10 @@ module infix-hardware {
 
       leaf hardware-revision {
         type string;
-        description "Hardware revision string reported by the modem.";
+        status deprecated;
+        description "Hardware revision string reported by the modem.
+
+                     Use the hardware-rev leaf of the component instead.";
       }
 
       leaf-list phone-number {

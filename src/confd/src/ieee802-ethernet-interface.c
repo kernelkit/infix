@@ -364,6 +364,39 @@ static const struct eth_counter eth_counters[] = {
 	{ "out-good-octets",              { { "eth-mac", "OctetsTransmittedOK" } } },
 };
 
+/* Every counter of the port's own, a line of "name: value" each */
+static void ethernet_port_counters(struct lyd_node *output, const char *ifname)
+{
+	char line[256];
+	FILE *pp;
+
+	pp = popenf("re", "ethtool -S %s 2>/dev/null", ifname);
+	if (!pp)
+		return;
+
+	while (fgets(line, sizeof(line), pp)) {
+		char *name = line + strspn(line, " \t");
+		char *val = strrchr(name, ':');
+		struct lyd_node *entry;
+		char *end;
+
+		if (!val || val == name)
+			continue;
+		*val++ = 0;
+		val += strspn(val, " ");
+		end = val + strspn(val, "0123456789");
+		if (end == val || *end != '\n')
+			continue;
+		*end = 0;
+
+		if (lyd_new_list(output, NULL, "counter", LYD_NEW_VAL_OUTPUT, &entry))
+			break;
+		lyd_new_term(entry, NULL, "name", name, LYD_NEW_VAL_OUTPUT, NULL);
+		lyd_new_term(entry, NULL, "value", val, LYD_NEW_VAL_OUTPUT, NULL);
+	}
+	pclose(pp);
+}
+
 /* The get-statistics action, the IEEE 802.3 counters ethtool reads from the port */
 static int ethernet_get_statistics(sr_session_ctx_t *session, uint32_t sub_id, const char *op_path,
 				   const struct lyd_node *input, sr_event_t event, uint32_t request_id,
@@ -427,6 +460,8 @@ static int ethernet_get_statistics(sr_session_ctx_t *session, uint32_t sub_id, c
 
 	if (!lyd_child(frame))
 		lyd_free_tree(frame);
+
+	ethernet_port_counters(output, ifname);
 
 	return SR_ERR_OK;
 }

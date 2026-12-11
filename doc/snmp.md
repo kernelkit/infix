@@ -25,6 +25,10 @@ it is a deliberate act.
 | HOST-RESOURCES-MIB | storage, processors, running software                                          |
 | UCD-SNMP-MIB       | load average, memory, disk usage                                               |
 | LLDP-MIB           | neighbors, when LLDP is enabled                                                |
+| BRIDGE-MIB         | bridge ports, spanning tree state, aging time and forwarding database          |
+| Q-BRIDGE-MIB       | VLAN membership, PVID and forwarding database of a VLAN filtering bridge       |
+| ENTITY-MIB         | hardware components: name, class, vendor, model and serial number              |
+| ENTITY-SENSOR-MIB  | sensor readings, e.g., temperature                                             |
 
 Every port is an interface, including ports offloaded to a switch fabric, so
 they all appear in the `ifTable`.  The `ifIndex` an NMS sees is the same as
@@ -149,6 +153,45 @@ console:
 .1.3.6.1.2.1.31.1.1.1.1.2 = STRING: eth0
 </code></pre>
 
+## Bridges and VLANs
+
+BRIDGE-MIB and Q-BRIDGE-MIB describe one bridge.  With more than one bridge
+configured, the one with the lowest `ifIndex` is served.
+
+A bridge port is identified by its port number, `dot1dBasePort`, the
+`port-number` of the bridge port in the operational datastore.  Read
+`dot1dBasePortIfIndex` to map it to the `ifIndex` of the interface:
+
+<pre class="cli"><code>linux-pc:# <b>snmpwalk -v2c -c public 192.168.1.10 BRIDGE-MIB::dot1dBasePortIfIndex</b>
+BRIDGE-MIB::dot1dBasePortIfIndex.1 = INTEGER: 2
+BRIDGE-MIB::dot1dBasePortIfIndex.2 = INTEGER: 3
+</code></pre>
+
+The spanning tree objects are only there when spanning tree is enabled on
+the bridge, and the Q-BRIDGE-MIB only when the bridge filters VLANs.
+
+The forwarding database of a VLAN filtering bridge is in `dot1qTpFdbTable`,
+with the VLAN ID as `dot1qFdbId`.  The older `dot1dTpFdbTable` has no VLAN
+in its index and is only used for a bridge without VLAN filtering.  The
+entries are the ones [`show bridge fdb`][fdb] lists, read at most every 30
+seconds:
+
+<pre class="cli"><code>linux-pc:# <b>snmpwalk -v2c -c public 192.168.1.10 Q-BRIDGE-MIB::dot1qTpFdbPort</b>
+Q-BRIDGE-MIB::dot1qTpFdbPort.10.'..^...' = INTEGER: 1
+Q-BRIDGE-MIB::dot1qTpFdbPort.10.'..^...' = INTEGER: 2
+</code></pre>
+
+Objects the MIBs define as writable, like `dot1dStpPriority` and `dot1qPvid`,
+are read-only here, like everything else.
+
+## Hardware
+
+ENTITY-MIB lists the components under `/hardware/component`, and
+ENTITY-SENSOR-MIB the readings of the sensors among them.  A component's
+`entPhysicalIndex` is its position among the component names, sorted, so it
+changes when a component is added or removed, e.g., a USB device.  Use
+`entPhysicalName` as the stable key.
+
 ## Community strings are secrets
 
 `ietf-snmp` marks the community name and the security name
@@ -158,8 +201,9 @@ called.
 
 ## Not yet supported
 
-SNMPv3 (USM), notifications (traps and informs), view-based access control,
-the BRIDGE-MIB and the ENTITY-MIB are not implemented.
+SNMPv3 (USM), notifications (traps and informs) and view-based access control
+are not implemented.
 
 [contact]: system.md#contact-and-location
+[fdb]: bridging.md#unicast-forwarding-database
 [RFC 7407]: https://www.rfc-editor.org/rfc/rfc7407

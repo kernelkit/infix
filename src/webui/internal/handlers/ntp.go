@@ -19,6 +19,7 @@ import (
 // NTPAssoc is a single NTP association/peer.
 type NTPAssoc struct {
 	Address string
+	State   string // selected, candidate, unusable, as the client rates it
 	Stratum int
 	RefID   string
 	Reach   string // octal string
@@ -35,6 +36,8 @@ type NTPData struct {
 	Offset       string // ms
 	RootDelay    string // ms
 	Associations []NTPAssoc
+	HasState     bool // the State column has something to show
+	HasRefID     bool
 }
 
 // ─── Page data ───────────────────────────────────────────────────────────────
@@ -104,16 +107,18 @@ func (h *NTPHandler) Overview(w http.ResponseWriter, r *http.Request) {
 			RootDelay:    fmt.Sprintf("%.3f ms", float64(ss.RootDelay)),
 		}
 		for _, a := range raw.NTP.Associations.Association {
+			ntp.HasRefID = ntp.HasRefID || len(a.RefID) > 0
 			ntp.Associations = append(ntp.Associations, NTPAssoc{
 				Address: a.Address,
 				Stratum: a.Stratum,
 				RefID:   rawJSONString(a.RefID),
 				Reach:   fmt.Sprintf("%o", a.Reach),
-				Poll:    a.Poll,
+				Poll:    pollSeconds(a.Poll),
 				Offset:  fmt.Sprintf("%.3f ms", float64(a.Offset)),
 				Delay:   fmt.Sprintf("%.3f ms", float64(a.Delay)),
 			})
 		}
+		h.addSources(ctx, ntp)
 		data.NTP = ntp
 	}
 
@@ -142,4 +147,52 @@ func rawJSONString(b json.RawMessage) string {
 	}
 	// Fall back to raw bytes (number, etc.)
 	return strings.Trim(string(b), `"`)
+}
+
+// pollSeconds is the poll interval of an association: the leaf holds it
+// as a power of two, RFC 9249.
+func pollSeconds(exp int) int {
+	if exp < 0 || exp > 30 {
+		return 0
+	}
+	return 1 << exp
+}
+
+// addSources adds the client's rating of each server, and the servers it cannot reach.
+func (h *NTPHandler) addSources(ctx context.Context, ntp *NTPData) {
+	var raw struct {
+		State struct {
+			NTP struct {
+				Sources struct {
+					Source []struct {
+						Address string `json:"address"`
+						State   string `json:"state"`
+						Stratum int    `json:"stratum"`
+						Poll    int    `json:"poll"`
+					} `json:"source"`
+				} `json:"sources"`
+			} `json:"infix-system:ntp"`
+		} `json:"ietf-system:system-state"`
+	}
+	if err := h.RC.Get(ctx, "/data/ietf-system:system-state/infix-system:ntp", &raw); err != nil {
+		if !restconf.IsNotFound(err) {
+			log.Printf("restconf ntp sources: %v", err)
+		}
+		return
+	}
+	for _, src := range raw.State.NTP.Sources.Source {
+		known := false
+		for i := range ntp.Associations {
+			if ntp.Associations[i].Address == src.Address {
+				ntp.Associations[i].State = src.State
+				known = true
+			}
+		}
+		if !known {
+			ntp.Associations = append(ntp.Associations, NTPAssoc{
+				Address: src.Address, State: src.State, Stratum: src.Stratum, Poll: pollSeconds(src.Poll),
+			})
+		}
+	}
+	ntp.HasState = len(raw.State.NTP.Sources.Source) > 0
 }

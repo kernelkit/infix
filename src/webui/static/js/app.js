@@ -180,8 +180,8 @@
     swUploadInit(root);
     initRestoreCheckbox(root);
     initYangTree(root);
-    initMultiDropdown(root);
     initSearchableSelect(root);
+    initMultiSelect(root);
     initLogsFilter(root);
     initLogsTail(root);
   }
@@ -357,10 +357,15 @@
 
       function apply() {
         var q = input.value;
-        var re = null;
+        var re = null, bad = '';
         var trimmed = q.trim();
         if (trimmed.length >= 2 && trimmed.charAt(0) === '/' && trimmed.charAt(trimmed.length - 1) === '/') {
-          try { re = new RegExp(trimmed.slice(1, -1), 'i'); } catch (_) { re = null; }
+          try { re = new RegExp(trimmed.slice(1, -1), 'i'); } catch (e) { bad = e.message; }
+        }
+        input.setCustomValidity(bad);
+        if (bad) {
+          input.reportValidity();
+          return;
         }
         var sub = q.toLowerCase();
         content.querySelectorAll('.logs-line').forEach(function (line) {
@@ -381,167 +386,233 @@
     });
   }
 
-  // The <details>-based multi-select dropdown needs JS to behave like a
-  // real <select>: refresh the summary text when checkboxes change, and
-  // close when the user clicks outside the widget.
-  function initMultiDropdown(root) {
-    var scope = root || document;
-    scope.querySelectorAll('.cfg-multi:not([data-init])').forEach(function (det) {
-      det.dataset.init = 'true';
-      var summary = det.querySelector('.cfg-multi-summary');
-      var body = det.querySelector('.cfg-multi-body');
-      if (!summary || !body) return;
+  function comboNorm(s) { return s.toLowerCase().replace(/[_\/\s]+/g, ' ').trim(); }
 
-      var allBox = body.querySelector('input[data-multi-all]');
-      var itemBoxes = body.querySelectorAll('input[type="checkbox"]:not([data-multi-all])');
+  // A text field with a list below it that filters as the user types.
+  // o.options() gives the {value, text, selected} to list, o.pick(value)
+  // takes the choice, and o.label() is the text of the field at rest,
+  // empty when left out.
+  function comboBox(input, list, o) {
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    list.setAttribute('role', 'listbox');
 
-      function refreshSummary() {
-        var labels = [];
-        itemBoxes.forEach(function (cb) {
-          if (!cb.checked) return;
-          var lab = cb.closest('label');
-          labels.push(lab ? lab.textContent.trim() : cb.value);
-        });
-        summary.textContent = labels.length ? labels.join(', ') : '(All)';
-      }
-      body.addEventListener('change', function (evt) {
-        if (evt.target === allBox && allBox.checked) {
-          // (All) was just checked — clear specific selections.
-          itemBoxes.forEach(function (cb) { cb.checked = false; });
-        } else if (evt.target !== allBox && evt.target.checked && allBox) {
-          // A specific PMD was checked — uncheck (All).
-          allBox.checked = false;
-        } else if (evt.target !== allBox && allBox) {
-          // A specific PMD was unchecked — if none remain, re-check (All).
-          var anyChecked = false;
-          itemBoxes.forEach(function (cb) { if (cb.checked) anyChecked = true; });
-          if (!anyChecked) allBox.checked = true;
+    var active = -1;
+
+    function items() { return list.querySelectorAll('li[data-value]'); }
+    function setActive(i) {
+      var lis = items();
+      if (!lis.length) { active = -1; return; }
+      active = Math.max(0, Math.min(i, lis.length - 1));
+      lis.forEach(function (li, n) { li.classList.toggle('active', n === active); });
+      lis[active].scrollIntoView({ block: 'nearest' });
+    }
+    function render(filter) {
+      var words = comboNorm(filter).split(' ').filter(Boolean);
+      var current = -1;
+      list.textContent = '';
+      o.options().forEach(function (opt) {
+        var text = comboNorm(opt.text);
+        if (!words.every(function (w) { return text.indexOf(w) !== -1; })) return;
+        var li = document.createElement('li');
+        li.setAttribute('role', 'option');
+        li.dataset.value = opt.value;
+        li.textContent = opt.text;
+        if (opt.selected) {
+          li.classList.add('selected');
+          current = list.children.length;
         }
-        refreshSummary();
+        list.appendChild(li);
       });
+      if (!list.children.length) {
+        var none = document.createElement('li');
+        none.className = 'cfg-combo-empty';
+        none.textContent = 'No match';
+        list.appendChild(none);
+      }
+      setActive(words.length ? 0 : current);
+    }
+    function show(filter) {
+      list.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      render(filter);
+    }
+    function open() {
+      if (!list.hidden) return;
+      show('');
+      input.select();
+    }
+    function close() {
+      list.hidden = true;
+      list.textContent = '';
+      input.setAttribute('aria-expanded', 'false');
+      input.value = o.label ? o.label() : '';
+    }
+    function pick(li) {
+      if (li) o.pick(li.dataset.value);
+      close();
+    }
+
+    close();
+    input.addEventListener('focus', open);
+    input.addEventListener('click', open);
+    input.addEventListener('blur', close);
+    input.addEventListener('input', function () { show(input.value); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (list.hidden) open();
+        else setActive(active + (e.key === 'ArrowDown' ? 1 : -1));
+      } else if (e.key === 'Enter') {
+        if (list.hidden) return;
+        e.preventDefault();
+        pick(items()[active]);
+      } else if (e.key === 'Escape' && !list.hidden) {
+        e.preventDefault();
+        close();
+      }
+    });
+    // mousedown, not click: the blur that follows would close the list first
+    list.addEventListener('mousedown', function (e) {
+      e.preventDefault();
+      var li = e.target.closest('li[data-value]');
+      if (li) pick(li);
     });
   }
 
-  // Close any open .cfg-multi when the user clicks outside it.  Single
-  // top-level listener — cheaper than per-widget bindings.
-  document.addEventListener('click', function (evt) {
-    document.querySelectorAll('.cfg-multi[open]').forEach(function (det) {
-      if (!det.contains(evt.target)) det.removeAttribute('open');
-    });
-  });
+  function comboElements(placeholder) {
+    var box = document.createElement('div');
+    box.className = 'cfg-combo';
+    // typing is no edit of the form, the pick changes the select
+    box.setAttribute('data-no-autosave', '');
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'cfg-input cfg-combo-input';
+    if (placeholder) input.placeholder = placeholder;
+    var list = document.createElement('ul');
+    list.className = 'cfg-combo-list';
+    box.appendChild(input);
+    box.appendChild(list);
+    return { box: box, input: input, list: list };
+  }
 
   // A <select data-searchable> is replaced by a text field that filters
   // its options as the user types.  The select stays in the form, hidden,
   // and carries the value.
   function initSearchableSelect(root) {
-    (root || document).querySelectorAll('select[data-searchable]:not([data-init])').forEach(function (sel) {
+    (root || document).querySelectorAll('select[data-searchable]:not([multiple]):not([data-init])').forEach(function (sel) {
       sel.dataset.init = 'true';
       sel.hidden = true;
 
+      var el = comboElements();
+      sel.after(el.box);
+      comboBox(el.input, el.list, {
+        options: function () {
+          return Array.prototype.map.call(sel.options, function (opt) {
+            return { value: opt.value, text: opt.textContent, selected: opt.selected };
+          });
+        },
+        pick: function (value) {
+          if (sel.value === value) return;
+          sel.value = value;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+        },
+        label: function () {
+          var opt = sel.options[sel.selectedIndex];
+          return opt ? opt.textContent : '';
+        },
+      });
+    });
+  }
+
+  // A <select multiple> is replaced by one checkbox per option, so a
+  // click changes that option only.  With more than ten options only the
+  // chosen ones are listed, and a search field adds another.  The select
+  // stays in the form, hidden, and carries the values.
+  function initMultiSelect(root) {
+    (root || document).querySelectorAll('select[multiple]:not([data-init])').forEach(function (sel) {
+      sel.dataset.init = 'true';
+      sel.hidden = true;
+
+      var options = Array.prototype.slice.call(sel.options);
+      var listAll = options.length <= 10;
+      var listed = [];
+
       var box = document.createElement('div');
-      box.className = 'cfg-combo';
-      var input = document.createElement('input');
-      input.type = 'text';
-      input.className = 'cfg-input cfg-combo-input';
-      input.autocomplete = 'off';
-      input.spellcheck = false;
-      input.setAttribute('role', 'combobox');
-      input.setAttribute('aria-autocomplete', 'list');
-      var list = document.createElement('ul');
-      list.className = 'cfg-combo-list';
-      list.setAttribute('role', 'listbox');
-      box.appendChild(input);
-      box.appendChild(list);
+      box.className = 'cfg-picker';
+      box.setAttribute('role', 'group');
+      var name = sel.getAttribute('aria-label') || sel.name;
+      box.setAttribute('aria-label', name);
+      var rows = document.createElement('div');
+      rows.className = 'cfg-picker-rows';
+      var none = document.createElement('span');
+      none.className = 'text-muted';
+      none.textContent = '(None)';
+      var status = document.createElement('span');
+      status.className = 'sr-only';
+      status.setAttribute('aria-live', 'polite');
+      box.appendChild(rows);
+      box.appendChild(none);
+      box.appendChild(status);
       sel.after(box);
 
-      var active = -1;
-
-      function norm(s) { return s.toLowerCase().replace(/[_\/\s]+/g, ' ').trim(); }
-      function label() {
-        var opt = sel.options[sel.selectedIndex];
-        return opt ? opt.textContent : '';
+      function refresh() {
+        none.hidden = listed.length > 0;
       }
-      function items() { return list.querySelectorAll('li[data-value]'); }
-      function setActive(i) {
-        var lis = items();
-        if (!lis.length) { active = -1; return; }
-        active = Math.max(0, Math.min(i, lis.length - 1));
-        lis.forEach(function (li, n) { li.classList.toggle('active', n === active); });
-        lis[active].scrollIntoView({ block: 'nearest' });
+      function changed() {
+        refresh();
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
       }
-      function render(filter) {
-        var words = norm(filter).split(' ').filter(Boolean);
-        var current = -1;
-        list.textContent = '';
-        Array.prototype.forEach.call(sel.options, function (opt) {
-          var text = norm(opt.textContent);
-          if (!words.every(function (w) { return text.indexOf(w) !== -1; })) return;
-          var li = document.createElement('li');
-          li.setAttribute('role', 'option');
-          li.dataset.value = opt.value;
-          li.textContent = opt.textContent;
-          if (opt.selected) {
-            li.classList.add('selected');
-            current = list.children.length;
-          }
-          list.appendChild(li);
+      function addRow(opt) {
+        var label = document.createElement('label');
+        label.className = 'cfg-picker-item';
+        var cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = opt.selected;
+        cb.disabled = sel.disabled;
+        cb.addEventListener('change', function () {
+          opt.selected = cb.checked;
+          status.textContent = '';
+          changed();
         });
-        if (!list.children.length) {
-          var none = document.createElement('li');
-          none.className = 'cfg-combo-empty';
-          none.textContent = 'No match';
-          list.appendChild(none);
-        }
-        setActive(words.length ? 0 : current);
+        label.appendChild(cb);
+        label.appendChild(document.createTextNode(opt.textContent.trim()));
+        rows.appendChild(label);
+        listed.push(opt);
       }
-      function show(filter) {
-        list.hidden = false;
-        input.setAttribute('aria-expanded', 'true');
-        render(filter);
-      }
-      function open() {
-        if (!list.hidden) return;
-        show('');
-        input.select();
-      }
-      function close() {
-        list.hidden = true;
-        list.textContent = '';
-        input.setAttribute('aria-expanded', 'false');
-        input.value = label();
-      }
-      function pick(li) {
-        if (li && sel.value !== li.dataset.value) {
-          sel.value = li.dataset.value;
-          sel.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-        close();
+      function build() {
+        rows.textContent = '';
+        listed.length = 0;
+        options.forEach(function (opt) {
+          if (listAll || opt.selected) addRow(opt);
+        });
+        refresh();
       }
 
-      close();
-      input.addEventListener('focus', open);
-      input.addEventListener('click', open);
-      input.addEventListener('blur', close);
-      input.addEventListener('input', function () { show(input.value); });
-      input.addEventListener('keydown', function (e) {
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          e.preventDefault();
-          if (list.hidden) open();
-          else setActive(active + (e.key === 'ArrowDown' ? 1 : -1));
-        } else if (e.key === 'Enter') {
-          if (list.hidden) return;
-          e.preventDefault();
-          pick(items()[active]);
-        } else if (e.key === 'Escape' && !list.hidden) {
-          e.preventDefault();
-          close();
-        }
-      });
-      // mousedown, not click: the blur that follows would close the list first
-      list.addEventListener('mousedown', function (e) {
-        e.preventDefault();
-        var li = e.target.closest('li[data-value]');
-        if (li) pick(li);
+      build();
+      // after the reset, when the options are back at their defaults
+      if (sel.form) sel.form.addEventListener('reset', function () { setTimeout(build); });
+      if (listAll) return;
+
+      var el = comboElements('Search to add');
+      el.input.disabled = sel.disabled;
+      el.input.setAttribute('aria-label', 'Add to ' + name);
+      box.insertBefore(el.box, status);
+      comboBox(el.input, el.list, {
+        options: function () {
+          return options.filter(function (opt) { return listed.indexOf(opt) === -1; })
+            .map(function (opt) { return { value: opt.value, text: opt.textContent.trim() }; });
+        },
+        pick: function (value) {
+          var opt = options.filter(function (o) { return o.value === value; })[0];
+          if (!opt) return;
+          opt.selected = true;
+          addRow(opt);
+          status.textContent = opt.textContent.trim() + ' added';
+          changed();
+        },
       });
     });
   }
@@ -1105,10 +1176,16 @@
     var path = window.location.pathname;
     var section = sectionOf(path);
 
-    document.querySelectorAll('.nav-link').forEach(function(link) {
-      var active = link.getAttribute('href') === path;
+    // A page below a link, an interface's own page, keeps its link lit.
+    var links = document.querySelectorAll('.nav-link'), best = '';
+    links.forEach(function(link) {
+      var href = link.getAttribute('href') || '';
+      if ((href === path || path.indexOf(href + '/') === 0) && href.length > best.length) best = href;
+    });
+    links.forEach(function(link) {
+      var active = best !== '' && link.getAttribute('href') === best;
       link.classList.toggle('active', active);
-      if (active) remember(section, path);
+      if (active) remember(section, best);
     });
     setSection(section);
   }
@@ -1255,7 +1332,8 @@ document.addEventListener('htmx:pushedIntoHistory', function() {
 function setBlockEnabled(el, on) {
   el.hidden = !on;
   el.querySelectorAll('input,select,textarea,button').forEach(function (ctrl) {
-    if (on && ctrl.closest('[hidden]')) return;
+    // from the parent: a select shown as a picker is hidden itself
+    if (on && ctrl.parentElement.closest('[hidden]')) return;
     ctrl.disabled = !on;
   });
 }
@@ -1477,6 +1555,9 @@ function setBlockEnabled(el, on) {
     setBlockEnabled(form, false);
     form.querySelectorAll('input, textarea').forEach(function (i) { i.value = ''; });
     resetMaskedInputs(form);
+    // the picker now holds the new key: stage the form that uses it
+    var host = form.closest('form[data-autosave]');
+    if (host) setTimeout(function () { host.dispatchEvent(new Event('change', { bubbles: true })); }, 100);
   });
 
   // Wizard "Edit" / "+ Add" buttons that share an inline create form.
@@ -1676,8 +1757,8 @@ function setBlockEnabled(el, on) {
   // On type select change in the Add Interface modal, show/enable the
   // matching <fieldset> and hide/disable the rest. Disabling siblings is
   // what keeps their inputs out of the form submission so only one
-  // `name="name"` reaches the server. Falls back to the "unsupported"
-  // panel for types whose Create path isn't implemented yet.
+  // `name="name"` reaches the server. A type without a fieldset of its
+  // own gets the name-only one.
   document.addEventListener('change', function (e) {
     var sel = e.target.closest && e.target.closest('#add-iface-type-select');
     if (!sel) return;
@@ -1692,15 +1773,11 @@ function setBlockEnabled(el, on) {
       if (isMatch) matched = fs;
     });
     if (!matched) {
-      var unsupported = document.getElementById('iface-fields-unsupported');
-      if (unsupported) {
-        unsupported.hidden = false;
-        unsupported.disabled = false;
-      }
+      matched = document.getElementById('iface-fields-name-only');
+      matched.hidden = false;
+      matched.disabled = false;
     }
-    var createBtn = document.getElementById('add-iface-create-btn');
-    if (createBtn) createBtn.disabled = !matched;
-    if (matched && matched.id === 'iface-fields-wifi') refreshWifiSec();
+    if (matched.id === 'iface-fields-wifi') refreshWifiSec();
   });
 
   // Configure > Hardware "+ Add hardware" picker: sync the hidden class
@@ -2769,6 +2846,13 @@ function renderCfgLog() {
 // ─── Configure confirmations ───────────────────────────────────────────────
 // Show the custom modal in place of the browser's confirm for hx-confirm.
 (function () {
+  // the "(default)" next to a control goes when the user changes it
+  document.addEventListener('change', function(e) {
+    var cell = e.target.closest && e.target.closest('td');
+    var hint = cell && cell.querySelector('.yt-default-hint');
+    if (hint) hint.hidden = true;
+  });
+
   document.addEventListener('htmx:confirm', function(e) {
     if (!e.detail.elt || !e.detail.question) return;
     e.preventDefault();
@@ -2809,7 +2893,9 @@ function renderCfgLog() {
     }
     var form = e.target && e.target.closest('form');
     if (form) {
-      var inside = form.querySelector('.cfg-save-status');
+      // the first one that shows: a form may hold one in a part it hides
+      var all = form.querySelectorAll('.cfg-save-status');
+      var inside = Array.prototype.find.call(all, function (el) { return el.offsetParent !== null; }) || all[0];
       if (inside) return inside;
       if (form.id) {
         var bound = document.querySelector('.cfg-save-status[data-cfg-status-for="' + form.id + '"]');
@@ -3462,6 +3548,11 @@ function renderCfgLog() {
     var target = card.querySelector('.diag-target').value.trim();
     if (!target) {
       diagSetStatus(card, 'enter a target', 'err');
+      return;
+    }
+    var bad = card.querySelector('.diag-opt:not([hidden]) input:invalid');
+    if (bad) {
+      bad.reportValidity();
       return;
     }
 

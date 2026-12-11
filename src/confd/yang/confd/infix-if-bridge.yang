@@ -32,6 +32,17 @@ submodule infix-if-bridge {
   contact      "kernelkit@googlegroups.com";
   description  "Linux bridge extension for ietf-interfaces.";
 
+  revision 2026-12-09 {
+    description
+      "Add operational state for the port number of a bridge port, and
+       for spanning tree: the root path cost, the timers set by the root
+       bridge, and the root and root path cost of each designated port.
+
+       Refuse a spanning tree max age above twice the forward delay
+       minus one second.";
+    reference "internal";
+  }
+
   revision 2026-10-22 {
     description
       "Add static unicast forwarding database entries, the bridge aging
@@ -618,6 +629,12 @@ submodule infix-if-bridge {
       uses stp-bridge-id;
     }
 
+    leaf root-path-cost {
+      config false;
+      description "Cost of the path to the root bridge.";
+      type uint32;
+    }
+
     leaf root-port {
       config false;
       description "Root port.";
@@ -691,6 +708,14 @@ submodule infix-if-bridge {
       }
       container port-id {
         uses stp-port-id;
+      }
+      container root-id {
+        description "Root bridge, as seen by the designated bridge.";
+        uses stp-bridge-id;
+      }
+      leaf root-path-cost {
+        description "Cost of the path to the root bridge, from the designated port.";
+        type uint32;
       }
     }
   }
@@ -895,6 +920,9 @@ submodule infix-if-bridge {
             range "6..40";
           }
           default 20;
+          must ". <= 2 * (../forward-delay - 1)" {
+            error-message "Max age must not exceed 2 * (forward-delay - 1)";
+          }
           reference "IEEE 802.1Q-2018 13.25";
         }
 
@@ -914,6 +942,23 @@ submodule infix-if-bridge {
           }
           default 20;
           reference "IEEE 802.1Q-2018 13.25";
+        }
+
+        container root-times {
+          config false;
+          description "Timers in use, as set by the root bridge.";
+
+          leaf forward-delay {
+            description "Forward delay.";
+            type uint8;
+            units seconds;
+          }
+
+          leaf max-age {
+            description "Max age.";
+            type uint8;
+            units seconds;
+          }
         }
 
         container cist {
@@ -996,6 +1041,18 @@ submodule infix-if-bridge {
       }
       mandatory true;
       description "Bridge interface to which this interface is attached.";
+    }
+
+    leaf port-number {
+      config false;
+      type uint16 {
+        range "1..max";
+      }
+      description
+        "Number the bridge has given the port.
+
+         It is the number in the spanning tree port ID, and what the
+         BRIDGE-MIB calls dot1dBasePort.";
     }
 
     container flood {

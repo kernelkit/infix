@@ -16,8 +16,8 @@ import (
 // An EP06-E on an IoT SIM, as yangerd reports it.
 const modemFixture = `{"ietf-hardware:hardware":{"component":[
  {"name":"modem0","class":"infix-hardware:modem","uri":["usb:///sys/bus/usb/devices/2-1"],
-  "infix-hardware:modem-state":{"manufacturer":"Quectel","model":"EP06-E","firmware-version":"EP06ELAR04A08M4G",
-   "usb-vendor-id":"2c7c","usb-product-id":"0306","state":"connected","power-state":"on",
+  "mfg-name":"Quectel","model-name":"EP06-E","firmware-rev":"EP06ELAR04A08M4G",
+  "infix-hardware:modem-state":{"usb-vendor-id":"2c7c","usb-product-id":"0306","state":"connected","power-state":"on",
    "enabled-locks":["fixed-dialing"],"signal-quality":71,"signal-quality-recent":true,
    "signal-rsrp":-105,"signal-rsrq":"-10.0","signal-sinr":"14.0",
    "cellular":{"registration-state":"roaming","service-state":"attached","operator-name":"Onomondo",

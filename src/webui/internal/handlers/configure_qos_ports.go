@@ -215,8 +215,13 @@ func (h *ConfigureInterfacesHandler) SaveQoSPort(w http.ResponseWriter, r *http.
 			return
 		}
 		for _, node := range []string{"ingress", "egress"} {
-			if body[node] != nil {
-				qos[node] = body[node]
+			m, ok := body[node].(map[string]any)
+			if !ok {
+				continue
+			}
+			pruneDefaults(h.manager(), ifSchemaPath+"/infix-interfaces:qos/"+node, m)
+			if len(m) > 0 {
+				qos[node] = m
 			}
 		}
 	default:

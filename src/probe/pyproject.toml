@@ -1,0 +1,15 @@
+[tool.poetry]
+name = "infix-probe"
+version = "1.0"
+description = "System probe, creates /run/system.json at boot"
+license = "GPLv2"
+authors = [
+  "KernelKit developers"
+]
+packages = [
+  { include = "probe" }
+]
+
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"

@@ -1,0 +1,58 @@
+=== Bridge and Entity MIBs
+
+ifdef::topdoc[:imagesdir: {topdoc}../../test/case/snmp/bridge]
+
+==== Description
+
+Verify the MIBs served from the operational datastore.  On a VLAN
+filtering bridge with a physical port and a veth, read the ports, the aging time, the VLAN membership
+and the PVIDs from BRIDGE-MIB and Q-BRIDGE-MIB, and find the address of
+the host in the forwarding database of VLAN 10.  The ports are numbered
+as in the operational datastore.  Verify that ENTITY-MIB
+names every hardware component, and that the agent refuses a SET.
+
+....
+
+,------------------------------------------,
+|               vlan10 [10.0.0.10]         |
+|                    br0 (VLAN 10)         |
+|                   /     \                |
+| target:mgmt   target:data   veth0a-veth0b |
+'------------------------------------------'
+        |                |
+        |                |
+,------------------------------------------,
+|   host:mgmt   host:data                  |
+|               [10.0.0.1]                 |
+|                  (ns1)                   |
+|                                          |
+|                 [ HOST ]                 |
+'------------------------------------------'
+
+....
+
+Queries use numeric OIDs, so the test does not depend on MIB text files
+being installed in the container.
+
+==== Topology
+
+image::topology.svg[Bridge and Entity MIBs topology, align=center, scaledwidth=75%]
+
+==== Sequence
+
+. Set up topology and attach to target DUT
+. Configure VLAN 10 bridge with target:data and a veth pair
+. Enable SNMP agent with a read-only community
+. Verify the host has the net-snmp client tools
+. Wait for the agent to answer
+. Verify dot1dBaseNumPorts is 2
+. Verify dot1dBasePortIfIndex has the if-index of both ports
+. Verify dot1dBasePort is the port-number of both ports
+. Verify dot1dTpAgingTime is 300
+. Verify dot1qPvid is 10 on both ports
+. Verify both ports are untagged members of VLAN 10
+. Verify host:data is learned on target:data in VLAN 10
+. Verify entPhysicalName has every hardware component
+. Verify the agent refuses to set dot1dTpAgingTime
+
+

@@ -138,16 +138,30 @@ def neighbor_exist(target, iface, address, lladdr=None, origin=None):
     return False
 
 
+def _eth_get_statistics(target, port):
+    xpath = f"/ietf-interfaces:interfaces/interface[name='{port}']" \
+            "/ieee802-ethernet-interface:ethernet/infix-ethernet-interface:get-statistics"
+    return target.call_action_output(xpath)
+
+
 def eth_statistics(target, port):
     """Frame counters the get-statistics action lists for an Ethernet port.
 
     Counters are integers on both transports, an empty dict when the
     port keeps no IEEE 802.3 counters.
     """
-    xpath = f"/ietf-interfaces:interfaces/interface[name='{port}']" \
-            "/ieee802-ethernet-interface:ethernet/infix-ethernet-interface:get-statistics"
-    frame = target.call_action_output(xpath).get("frame", {})
+    frame = _eth_get_statistics(target, port).get("frame", {})
     return {key: int(val) for key, val in frame.items()}
+
+
+def eth_counters(target, port):
+    """Every counter the get-statistics action lists for an Ethernet port.
+
+    A list of (name, value) with the value as an integer on both
+    transports; names are the port's own and may repeat.
+    """
+    counters = _eth_get_statistics(target, port).get("counter", [])
+    return [(c["name"], int(c["value"])) for c in counters]
 
 
 def get_bridge(target, bridge):

@@ -913,10 +913,14 @@ echo "Public:  $pub"
   <!-- https://www.cisco.com/c/en/us/td/docs/wireless/access_point/mob_exp/83/cmd-ref/me_cr_book/me_ports_and_interfaces_cli.html -->
   <COMMAND name="interface" help="Show interface info, default an overview of all">
     <SWITCH name="optional" min="0" max="1">
-      <PARAM name="ifname" ptype="/IFACES" help="Interface name" />
+      <PARAM name="ifname" ptype="/IFACES" help="Interface name">
+        <SWITCH name="optional" min="0" max="1">
+          <COMMAND name="counters" help="Every counter an Ethernet port keeps, under the port's names"/>
+        </SWITCH>
+      </PARAM>
     </SWITCH>
     <ACTION sym="script" in="tty" out="tty" interrupt="true">
-      show interface "$KLISH_PARAM_ifname" |pager
+      show interface "$KLISH_PARAM_ifname" ${KLISH_PARAM_counters:+counters} |pager
     </ACTION>
   </COMMAND>
 

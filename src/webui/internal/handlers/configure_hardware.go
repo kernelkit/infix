@@ -261,7 +261,10 @@ func (h *ConfigureHardwareHandler) SaveWiFiRadio(w http.ResponseWriter, r *http.
 		renderSaveError(w, err)
 		return
 	}
-	if err := h.putWiFiRadio(r.Context(), name, radio); err != nil {
+	target := hwComponentTarget(name) + "/infix-hardware:wifi-radio"
+	p := restconf.NewYangPatch(candidatePath).Merge(target, map[string]any{"infix-hardware:wifi-radio": radio})
+	removeUnset(p, target, radio, "band", "channel")
+	if err := h.RC.YangPatch(r.Context(), p); err != nil {
 		log.Printf("configure hardware wifi %s: %v", name, err)
 		renderSaveError(w, err)
 		return
@@ -353,11 +356,6 @@ func (h *ConfigureHardwareHandler) putAdminState(ctx context.Context, name, stat
 		map[string]any{"ietf-hardware:admin-state": state})
 }
 
-func (h *ConfigureHardwareHandler) putWiFiRadio(ctx context.Context, name string, radio map[string]any) error {
-	return h.RC.Put(ctx, hwComponentPath(name)+"/infix-hardware:wifi-radio",
-		map[string]any{"infix-hardware:wifi-radio": radio})
-}
-
 // parseWiFiRadio builds the wifi-radio body from form fields. Band and
 // channel are optional and only included when non-empty so we don't
 // clobber YANG defaults with empty strings; the result may be empty,
@@ -398,7 +396,13 @@ func (h *ConfigureHardwareHandler) DeleteComponent(w http.ResponseWriter, r *htt
 }
 
 func hwComponentPath(name string) string {
-	return hwCandPath + "/component=" + restconf.EscapeKey(name)
+	return candidatePath + hwComponentTarget(name)
+}
+
+// hwComponentTarget is the component's path relative to the datastore, the
+// form a YANG patch edit takes.
+func hwComponentTarget(name string) string {
+	return hwRoot + "/component=" + restconf.EscapeKey(name)
 }
 
 func isConfigurableClass(class string) bool {

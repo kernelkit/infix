@@ -26,6 +26,12 @@ module infix-ethernet-interface {
   contact      "kernelkit@googlegroups.com";
   description  "Extensions and deviations to ieee802-ethernet-interface.yang";
 
+  revision 2026-12-11 {
+    description "The get-statistics action also lists every counter the port
+                 keeps, under the name the port gives it.";
+    reference "internal";
+  }
+
   revision 2026-10-31 {
     description "The frame counters are no longer operational data, the new
                  get-statistics action reads them from the port on request.";
@@ -214,6 +220,25 @@ module infix-ethernet-interface {
             type yang:counter64;
             units octets;
             description "Data and padding octets of frames transmitted without error.";
+          }
+        }
+
+        list counter {
+          description
+            "Every counter the port keeps, under the name the port gives it.
+
+             The names and what they count differ between kinds of ports
+             and may change between releases.  Use the frame counters
+             above where they cover the need.";
+
+          leaf name {
+            type string;
+            description "Name of the counter.";
+          }
+
+          leaf value {
+            type yang:counter64;
+            description "Value of the counter.";
           }
         }
       }

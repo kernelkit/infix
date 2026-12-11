@@ -154,6 +154,21 @@ A few things to keep in mind:
   (`TypeInfo.Range`).  Never copy a value, a default, a name or a
   description from a YANG file into Go or a template.  If the schema
   lacks a description or a default, fix the model
+- Saving a form never stores a default that nobody chose.  For a
+  setting that is not set, a form shows the YANG default
+  (`shownLeaf`), and may say so with a muted `(default)` beside it
+  (class `yt-default-hint`).  On save, a value equal to that default is
+  not written: leave the leaf out of the body (`pruneDefaults`), and
+  when the body is merged, remove the leaves it left out
+  (`removeUnset`).  The leaf then stays unset and the pending
+  changes list only what the user changed.  A form writes the settings
+  it shows and no others, so it merges into a container that holds
+  more.  Mind a presence container whose presence means something,
+  e.g., multicast snooping on a bridge: there the unset form shows the
+  feature off, whatever default the leaf has.  A reset button removes
+  the leaf and never writes the default.  Keep the plain checkbox,
+  select or text field: the reset button is the way back to the
+  default, a control needs no third state for it
 - No keywords in a text field.  When the model takes a word in place
   of a value, e.g., `auto` for an address, show a checkbox for the
   word, with the label and help of the schema, and the text field only
@@ -164,6 +179,15 @@ A few things to keep in mind:
   field that filters the options as the user types.  Sort the options
   by name in the handler, except when their order in the model means
   something, e.g., severities or priorities
+- A new field that takes several values is a `<select multiple>` in
+  the template, and `app.js` replaces it with one checkbox per option,
+  so a click changes that value and no other.  With more than ten
+  options it lists the chosen ones only, and a search field adds
+  another.  Never show the browser's own multiple select: a plain
+  click there drops every other choice, and keeping them takes a Ctrl
+  or Shift click that nobody finds.  Give the select an `aria-label`
+  when its `name` is not the label on the page, screen readers
+  announce it for the group
 - Status pages show operational data only.  When a value is missing
   there, collect it from the live system, or leave it on the configure
   page.  Never fill the gap from the running configuration

@@ -168,7 +168,7 @@
                   <tr>
                     <th>Username{{template "field-info" (index $.Desc "username")}}</th>
                     <td><input class="cfg-input" type="text" name="username" required autocomplete="off"
-                               pattern="[a-zA-Z0-9_][a-zA-Z0-9_.-]*" placeholder="Username"></td>
+                               pattern="[a-zA-Z0-9_][a-zA-Z0-9_.\-]*" placeholder="Username"></td>
                   </tr>
                   <tr>
                     <th>Password{{template "field-info" (index $.Desc "password")}}</th>
@@ -276,7 +276,7 @@
                       style="margin-top:0.75rem">
                   <div class="section-subtitle">Add Members</div>
                   <p style="color:var(--text-muted);font-size:0.85rem">A user is in one group at a time, adding it here moves it out of the group shown.</p>
-                  <select class="cfg-input" name="members" multiple size="4">
+                  <select class="cfg-input" name="members" aria-label="Members to add" multiple>
                     {{range .Available}}<option value="{{.Name}}">{{.Name}}{{if .Group}} (in {{.Group}}){{end}}</option>{{end}}
                   </select>
                   <div class="cfg-card-footer" style="padding-left:0">

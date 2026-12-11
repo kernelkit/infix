@@ -727,7 +727,9 @@ int firewall_change(sr_session_ctx_t *session, struct lyd_node *config, struct l
 	struct lyd_node *tree, *global;
 	struct lyd_node *clist, *cnode;
 	sr_error_t err = SR_ERR_OK;
+	const char *default_zone;
 	char **ifaces = NULL;
+	int priority = -14999;
 
 	/*
 	 * Trigger firewall regeneration if:
@@ -819,81 +821,58 @@ int firewall_change(sr_session_ctx_t *session, struct lyd_node *config, struct l
 	generate_firewalld_conf(global);
 
 	/*
-	 * Regenerate everything if anything in firewall changed, firewalld
-	 * handles the 'diff' for us.  Starting priority for policies are at
-	 * -14999 because at -15000 is the first "Allow host IPv6" immutable
-	 * (default/built-in) policy from firewalld.  We want the user rules
-	 * to be between that and the default 'drop-all' implicit rule.
+	 * Regenerate everything, firewalld handles the 'diff' for us.
+	 * Starting priority for policies are at -14999 because at -15000
+	 * is the first "Allow host IPv6" immutable (default/built-in)
+	 * policy from firewalld.  We want the user rules to be between
+	 * that and the default 'drop-all' implicit rule.
 	 */
-	if (lydx_get_descendant(diff, "firewall", NULL)) {
-		const char *default_zone = lydx_get_cattr(global, "default");
-		struct lyd_node *list, *node;
-		int priority = -14999;
+	default_zone = lydx_get_cattr(global, "default");
 
-		/* First, handle explicit deletions by removing files */
-		list = lydx_get_descendant(diff, "firewall", "zone", NULL);
-		LYX_LIST_FOR_EACH(list, node, "zone") {
-			if (lydx_get_op(node) == LYDX_OP_DELETE)
-				delete_file(FIREWALLD_ZONES_DIR, lydx_get_cattr(node, "name"));
-		}
+	/* Regenerate all non-default zones first */
+	clist = lydx_get_descendant(tree, "firewall", "zone", NULL);
+	LYX_LIST_FOR_EACH(clist, cnode, "zone") {
+		const char *name = lydx_get_cattr(cnode, "name");
 
-		list = lydx_get_descendant(diff, "firewall", "service", NULL);
-		LYX_LIST_FOR_EACH(list, node, "service") {
-			if (lydx_get_op(node) == LYDX_OP_DELETE)
-				delete_file(FIREWALLD_SERVICES_DIR, lydx_get_cattr(node, "name"));
-		}
+		/* Skip default zone - we'll do it last */
+		if (!strcmp(name, default_zone))
+			continue;
 
-		list = lydx_get_descendant(diff, "firewall", "policy", NULL);
-		LYX_LIST_FOR_EACH(list, node, "policy") {
-			if (lydx_get_op(node) == LYDX_OP_DELETE)
-				delete_file(FIREWALLD_POLICIES_DIR, lydx_get_cattr(node, "name"));
-		}
+		mark_interfaces_used(cnode, ifaces);
+		generate_zone(cnode, name, NULL);
+	}
 
-		/* Regenerate all non-default zones first */
-		clist = lydx_get_descendant(tree, "firewall", "zone", NULL);
-		LYX_LIST_FOR_EACH(clist, cnode, "zone") {
-			const char *name = lydx_get_cattr(cnode, "name");
+	/* Generate default zone last with any unzoned interfaces */
+	clist = lydx_get_descendant(tree, "firewall", "zone", NULL);
+	LYX_LIST_FOR_EACH(clist, cnode, "zone") {
+		const char *name = lydx_get_cattr(cnode, "name");
 
-			/* Skip default zone - we'll do it last */
-			if (!strcmp(name, default_zone))
-				continue;
+		if (strcmp(name, default_zone))
+			continue;
 
-			mark_interfaces_used(cnode, ifaces);
-			generate_zone(cnode, name, NULL);
-		}
+		mark_interfaces_used(cnode, ifaces);
+		generate_zone(cnode, name, ifaces);
+		break;
+	}
 
-		/* Generate default zone last with any unzoned interfaces */
-		clist = lydx_get_descendant(tree, "firewall", "zone", NULL);
-		LYX_LIST_FOR_EACH(clist, cnode, "zone") {
-			const char *name = lydx_get_cattr(cnode, "name");
+	/* Regenerate all services */
+	clist = lydx_get_descendant(tree, "firewall", "service", NULL);
+	LYX_LIST_FOR_EACH(clist, cnode, "service")
+		generate_service(cnode, lydx_get_cattr(cnode, "name"));
 
-			if (strcmp(name, default_zone))
-				continue;
+	/* Regenerate all address-sets */
+	clist = lydx_get_descendant(tree, "firewall", "address-set", NULL);
+	LYX_LIST_FOR_EACH(clist, cnode, "address-set")
+		generate_ipset(cnode, lydx_get_cattr(cnode, "name"));
 
-			mark_interfaces_used(cnode, ifaces);
-			generate_zone(cnode, name, ifaces);
-			break;
-		}
+	/* Regenerate all policies with sequential priority allocation */
+	clist = lydx_get_descendant(tree, "firewall", "policy", NULL);
+	LYX_LIST_FOR_EACH(clist, cnode, "policy") {
+		const char *name = lydx_get_cattr(cnode, "name");
 
-		/* Regenerate all services */
-		clist = lydx_get_descendant(tree, "firewall", "service", NULL);
-		LYX_LIST_FOR_EACH(clist, cnode, "service")
-			generate_service(cnode, lydx_get_cattr(cnode, "name"));
-
-		/* Regenerate all address-sets */
-		clist = lydx_get_descendant(tree, "firewall", "address-set", NULL);
-		LYX_LIST_FOR_EACH(clist, cnode, "address-set")
-			generate_ipset(cnode, lydx_get_cattr(cnode, "name"));
-
-		/* Regenerate all policies with sequential priority allocation */
-		clist = lydx_get_descendant(tree, "firewall", "policy", NULL);
-		LYX_LIST_FOR_EACH(clist, cnode, "policy") {
-			const char *name = lydx_get_cattr(cnode, "name");
-
-			if (generate_policy(cnode, name, &priority)) {
-				ERROR("Failed to generate policy %s", name);
-				goto done;
-			}
+		if (generate_policy(cnode, name, &priority)) {
+			ERROR("Failed to generate policy %s", name);
+			goto done;
 		}
 	}
 
