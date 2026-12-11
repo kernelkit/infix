@@ -55,20 +55,78 @@ the CPU itself.  To analyze traffic going through the switch, you need
 something called *port mirroring*, or *port monitoring*, i.e., setting
 up the switch core to mirror traffic ingressing and/or egressing a set
 of ports to another port.  On this *monitor port* you can then run your
-tcpdump, which means you need an external device (laptop).
-
-----
-
-> A planned feature is to support mirroring traffic to the CPU port,
-> which would be an effective way to log and monitor traffic over a
-> longer period of time.  Highly effective for diagnosing intermittent
-> and other rare network issues.
-
-----
+tcpdump, which means you need an external device (laptop).  See [Port
+Mirroring](#port-mirroring) below.
 
 If only "proof of life" is required, then sometimes port counters, also
 called *RMON counters*, can be very useful too.  Seeing counters of a
 particular type increment means traffic is ingressing or egressing.
+
+
+## Port Mirroring
+
+A mirror copies the frames an interface receives, sends, or both, to
+another interface.  Connect the analyzer, e.g., a laptop running
+Wireshark, to that interface.
+
+Mirror interface `e1` to `e5`:
+
+    admin@example:/> configure
+    admin@example:/config/> edit interface e1 mirror
+    admin@example:/config/interface/e1/mirror/> set destination e5
+    admin@example:/config/interface/e1/mirror/> leave
+
+Copy only the frames `e1` receives:
+
+    admin@example:/config/interface/e1/mirror/> set direction ingress
+
+The direction is `ingress`, `egress` or `both`.  Without one you get
+`both`.  `show interface` lists the mirror while it is in effect:
+
+    admin@example:/> show interface e1
+    ...
+    mirrored to        : e5 (both)
+    ...
+
+Remove the mirror when you are done:
+
+    admin@example:/> configure
+    admin@example:/config/> delete interface e1 mirror
+    admin@example:/config/> leave
+
+A mirror is part of the configuration.  Save it to `startup-config` only
+if it should still be there after a reboot.
+
+On a switch port the switch does the copying, so the analyzer also sees
+the traffic that never reaches the CPU.  What a switch can mirror
+depends on the hardware, for example how many destination ports it
+allows.  A mirror the switch cannot do is refused when you leave
+configure mode, with a message that says why.
+
+A bridge or link aggregate made up of switch ports cannot be mirrored,
+since the switch forwards most of its traffic without the CPU seeing
+it.  Mirror its ports instead.
+
+> [!TIP]
+> Use a destination interface that carries no other traffic.  Take it
+> out of any bridge first, otherwise the analyzer sees the copies mixed
+> with the port's own traffic.
+
+### Capturing on the Device
+
+The destination does not have to be a port.  Mirror to a dummy interface
+to run `tcpdump` on the device itself, without an external analyzer:
+
+    admin@example:/> configure
+    admin@example:/config/> edit interface dummy0
+    admin@example:/config/interface/dummy0/> end
+    admin@example:/config/> set interface e1 mirror destination dummy0
+    admin@example:/config/> leave
+    admin@example:/> tcpdump dummy0
+
+On a switch port the switch then sends a copy of every frame to the
+CPU.  This loads the CPU, and at high rates it drops frames before
+`tcpdump` sees them, so use it for traffic the CPU can keep up with.
 
 
 ## Examples
