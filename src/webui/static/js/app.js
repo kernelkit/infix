@@ -59,8 +59,9 @@
     }
 
     function show() {
-      // The reboot page waits for the device itself.
-      if (document.querySelector('.reboot-overlay')) return;
+      // The reboot page waits for the device itself, and a bundle upload
+      // keeps the web server too busy to answer the poll.
+      if (document.querySelector('.reboot-overlay, #sw-progress-card[data-uploading]')) return;
       banner.hidden = false;
       if (tickerId !== null) return;
       firstFailureMs = Date.now();
@@ -936,11 +937,9 @@
     var autoReboot = !!document.querySelector('#sw-upload-auto-reboot:checked');
     var btn        = document.getElementById('sw-upload-btn');
 
-    var sseURL = new URL((btn && btn.getAttribute('data-sse-url')) || '/software/progress', window.location.origin);
-    if (autoReboot) sseURL.searchParams.set('auto-reboot', '1');
-
     if (btn) btn.disabled = true;
     var card = ensureProgressCard('Uploading Bundle', 'Uploading bundle… 0%');
+    card.dataset.uploading = 'true';
     var bar  = card.querySelector('.progress-bar');
     var text = card.querySelector('.progress-text');
 
@@ -955,21 +954,16 @@
 
     xhr.onload = function () {
       if (xhr.status !== 200) {
+        delete card.dataset.uploading;
         text.textContent = 'Upload failed: ' + (xhr.responseText.replace(/<[^>]*>/g, '').trim() || 'unknown error');
         if (btn) btn.disabled = false;
         return;
       }
-      // pushState lets a mid-install reload resume the progress card.
-      var target = xhr.responseText.trim() || '/software?installing=1';
-      if (window.history && window.history.pushState) {
-        window.history.pushState({}, '', target);
-      }
-      text.textContent = 'Starting installation\u2026';
-      card.setAttribute('data-sse-src', sseURL.pathname + sseURL.search);
-      initSoftwareProgress(document);
+      window.location.assign(xhr.responseText.trim() || '/software?installing=1');
     };
 
     xhr.onerror = function () {
+      delete card.dataset.uploading;
       text.textContent = 'Upload failed \u2014 network error.';
       if (btn) btn.disabled = false;
     };
