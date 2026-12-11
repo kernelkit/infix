@@ -24,6 +24,9 @@ module infix-interfaces {
   import infix-hardware {
     prefix ih;
   }
+  import ietf-netconf-acm {
+    prefix nacm;
+  }
 
   include infix-if-base;
   include infix-if-bridge;
@@ -49,7 +52,9 @@ module infix-interfaces {
                  Submodule infix-if-qos: the get-statistics action for
                  the traffic classes of a port.
                  Submodule infix-if-wifi: the get-mesh-paths action for
-                 the paths of a mesh point.";
+                 the paths of a mesh point.
+                 Port mirroring, started and stopped with actions in
+                 the mirror container of an interface.";
     reference "internal";
   }
 
@@ -329,6 +334,84 @@ module infix-interfaces {
             }
           }
         }
+      }
+    }
+  }
+
+  augment "/if:interfaces/if:interface" {
+    description "Port mirroring.
+
+       Copies the frames an interface receives, sends or both to another
+       interface, for a traffic analyzer connected there.  A mirror is
+       started and stopped with actions.  It is not configuration and
+       is gone after a reboot.";
+
+    container mirror {
+      config false;
+      description "Mirroring of the interface's traffic.";
+
+      leaf destination {
+        type if:interface-ref;
+        description "Interface the copies are sent to.";
+      }
+
+      leaf direction {
+        type enumeration {
+          enum ingress {
+            description "Frames the interface receives.";
+          }
+          enum egress {
+            description "Frames the interface sends.";
+          }
+          enum both {
+            description "Frames the interface receives and sends.";
+          }
+        }
+        description "Traffic that is copied.";
+      }
+
+      action start {
+        nacm:default-deny-all;
+        description
+          "Start mirroring the interface's traffic.
+
+           A mirror already running on the interface is replaced.  On
+           a switch port the switch does the copying, and the action
+           fails when the switch cannot mirror to the destination.  A
+           destination that is not a port of the same switch gets the
+           copies by way of the CPU.";
+
+        input {
+          leaf destination {
+            type if:interface-ref;
+            mandatory true;
+            must ". != ../../../if:name" {
+              error-message "An interface cannot mirror to itself.";
+            }
+            description "Interface to send the copies to.";
+          }
+
+          leaf direction {
+            type enumeration {
+              enum ingress {
+                description "Frames the interface receives.";
+              }
+              enum egress {
+                description "Frames the interface sends.";
+              }
+              enum both {
+                description "Frames the interface receives and sends.";
+              }
+            }
+            default both;
+            description "Traffic to copy.";
+          }
+        }
+      }
+
+      action stop {
+        nacm:default-deny-all;
+        description "Stop mirroring the interface's traffic.";
       }
     }
   }
