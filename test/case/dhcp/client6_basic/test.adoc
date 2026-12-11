@@ -24,6 +24,7 @@ image::topology.svg[DHCPv6 Basic topology, align=center, scaledwidth=75%]
 . Verify client lease for {CLIENT}
 . Verify client default route ::/0 is static with preference 5
 . Verify client domain name resolution
+. Verify the lease lists DNS server 2001:db8::1 and search domain example.com
 . Set DHCPv6 route preference 20
 . Verify client default route ::/0 has preference 20
 . Remove DHCPv6 client

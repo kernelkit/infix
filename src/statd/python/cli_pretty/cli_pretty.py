@@ -1717,6 +1717,33 @@ class Iface:
             reason = bearer.get('connection-failed-reason')
             print(f"{'bearer':<{19}}: disconnected" + (f" ({reason})" if reason else ""))
 
+    def pr_dhcp_lease(self, label, family, node):
+        """Print the lease of the interface's DHCP client, if it has one"""
+        lease = (self.data.get(family) or {}).get(node, {}).get('lease')
+        if not lease:
+            return
+
+        def when(leaf):
+            date = Date.from_yang(lease.get(leaf))
+            return date.strftime("%Y-%m-%d %H:%M:%S") if date else ""
+
+        rows = [("state", lease.get("state")), ("server", lease.get("server"))]
+        if "lease-time" in lease:
+            rows.append(("lease time", f"{lease['lease-time']} s"))
+        rows += [(leaf, when(leaf)) for leaf in ("acquired", "renewed", "expires", "updated")]
+        for prefix in lease.get("delegated-prefix", []):
+            date = Date.from_yang(prefix.get("valid-until"))
+            until = f", valid until {date.strftime('%Y-%m-%d %H:%M:%S')}" if date else ""
+            rows.append(("prefix", f"{prefix.get('prefix', '')}{until}"))
+        rows += [(name, ", ".join(lease.get(leaf, [])))
+                 for name, leaf in (("router", "router"), ("dns server", "dns-server"),
+                                    ("search", "search"), ("ntp server", "ntp-server"))]
+        rows.append(("hostname", lease.get("hostname")))
+
+        for name, value in rows:
+            if value:
+                print(f"{label + ' ' + name:<{19}}: {value}")
+
     def pr_iface(self):
         if self.is_in_container():
             print(Decore.gray_bg(f"{'owned by container':<{19}}: {', ' . join(self.containers)}"))
@@ -1800,6 +1827,8 @@ class Iface:
 
         self._pr_label_list('ipv4 addresses', list(_addr_lines(self.ipv4_addr)))
         self._pr_label_list('ipv6 addresses', list(_addr_lines(self.ipv6_addr)))
+        self.pr_dhcp_lease('dhcp', 'ietf-ip:ipv4', 'infix-dhcp-client:dhcp')
+        self.pr_dhcp_lease('dhcpv6', 'ietf-ip:ipv6', 'infix-dhcpv6-client:dhcp')
 
         if self.in_octets and self.out_octets:
             print(f"{'in-octets':<{19}}: {self.in_octets}")

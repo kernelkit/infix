@@ -86,6 +86,10 @@ with infamy.Test() as test:
                 # DNS configuration may take a moment, especially on ARM hardware
                 until(check_dns_resolution, attempts=20)
 
+            with test.step("Verify the lease lists DNS server 2001:db8::1 and search domain example.com"):
+                until(lambda: infamy.dhcp.client_lease_option(client, port, "dns-server", "ipv6") == [SERVER])
+                assert infamy.dhcp.client_lease_option(client, port, "search", "ipv6") == [DOMAIN]
+
             with test.step("Set DHCPv6 route preference 20"):
                 config["interfaces"]["interface"][0]["ipv6"]["infix-dhcpv6-client:dhcp"]["route-preference"] = 20
                 client.put_config_dicts({"ietf-interfaces": config})

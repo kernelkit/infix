@@ -39,6 +39,11 @@ All notable changes to the project are documented in this file.
   - DHCP server: every new /24 subnet gets an address pool, .100 to
     .250, not only the first one.  Removing the server no longer leaves
     its default options behind
+  - DHCP client: the state of the client and its lease, i.e., server,
+    lease time, when it expires, the options in use, and with DHCPv6 the
+    delegated prefixes, can now be read from the interface.  It is shown
+    by `show interface IFNAME` and on the page of the interface in the
+    WebUI, see [DHCP Client Status][dhcp-client]
 - WebUI: new DHCP Services page under Configuration.  For the DHCP
   server it has the subnets with their pool, options and static hosts.
   For the DHCP relay agent it has the interfaces to relay from, the
@@ -100,6 +105,7 @@ All notable changes to the project are documented in this file.
 [dhcp-relay]: https://www.kernelkit.org/infix/latest/dhcp-relay/
 [mesh-paths]: https://www.kernelkit.org/infix/latest/wifi/#mesh-paths
 [dhcp-port]: https://www.kernelkit.org/infix/latest/dhcp/#address-per-port
+[dhcp-client]: https://www.kernelkit.org/infix/latest/ip/#dhcp-client-status
 [bpi-r3-buttons]: https://github.com/kernelkit/infix/tree/main/board/aarch64/bananapi-bpi-r3#buttons
 
 [v26.11.0][] - 2026-11-30

@@ -24,6 +24,7 @@ import (
 	"github.com/kernelkit/infix/src/yangerd/internal/containermonitor"
 	"github.com/kernelkit/infix/src/yangerd/internal/ctrnet"
 	"github.com/kernelkit/infix/src/yangerd/internal/dbusmonitor"
+	"github.com/kernelkit/infix/src/yangerd/internal/dhcpmonitor"
 	"github.com/kernelkit/infix/src/yangerd/internal/ethmonitor"
 	"github.com/kernelkit/infix/src/yangerd/internal/frrvty"
 	"github.com/kernelkit/infix/src/yangerd/internal/fswatcher"
@@ -312,6 +313,11 @@ func main() {
 
 	relaymon := relaymonitor.New(t, slogLog)
 	spawn("relaymonitor", relaymon.Run)
+
+	dhcpmon := dhcpmonitor.New(slogLog)
+	dhcpmon.SetOnUpdate(nlmon.Rebuild)
+	nlmon.SetDHCPSource(dhcpmon.Leases)
+	spawn("dhcpmonitor", dhcpmon.Run)
 
 	alarmMon := alarmmonitor.New(t, slogLog)
 	spawn("alarmmonitor", alarmMon.Run)

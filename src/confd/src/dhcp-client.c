@@ -166,6 +166,7 @@ err:
 static void del(const char *ifname)
 {
 	finit_deletef("dhcp-client-%s", ifname);
+	erasef("/run/dhcp-client/%s-ipv4.json", ifname);
 }
 
 int dhcp_client_change(sr_session_ctx_t *session, struct lyd_node *config, struct lyd_node *diff,

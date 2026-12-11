@@ -127,6 +127,46 @@ Client Configuration](system.md#ntp-client-configuration) section.
 > ignore the latter.
 
 
+### DHCP Client Status
+
+The lease of a DHCP client is shown with the interface it runs on, in
+the lines that start with `dhcp`:
+
+<pre class="cli"><code>admin@example:/> <b>show interface e2</b>
+name               : e2
+type               : ethernet
+index              : 3
+mtu                : 1500
+operational status : up
+ip forwarding      : disabled
+physical address   : 00:a0:85:00:03:02
+ipv4 addresses     : 10.0.0.42/24 (dhcp)
+ipv6 addresses     : fe80::2a0:85ff:fe00:302/64 (link-layer)
+dhcp state         : bound
+dhcp server        : 10.0.0.1
+dhcp lease time    : 864000 s
+dhcp acquired      : 2026-12-10 22:08:38
+dhcp expires       : 2026-12-20 22:08:38
+dhcp router        : 10.0.0.1
+dhcp dns server    : 10.0.0.1
+dhcp search        : example.com
+dhcp ntp server    : 10.0.0.1
+in-octets          : 814
+out-octets         : 48011
+</code></pre>
+
+A client in state `no-lease` is still looking for a server, or its
+interface is down.  The lease of a DHCPv6 client is shown the same way,
+in lines that start with `dhcpv6`, including any prefix delegated to it.
+A DHCPv6 client in state `informed` has options from a server but no
+address, see [Use of DHCPv6](#use-of-dhcpv6-for-ipv6-address-assignment).
+
+Of the options from the server, the ones listed are those the client
+asked for, see [DHCP Client Options](#dhcp-client-options), and the
+system uses.  Times are in UTC.  The same information is in the operational data of
+the interface, in the `lease` container of `ipv4/dhcp` and `ipv6/dhcp`,
+and on the page of the interface in the web interface.
+
 ## IPv6 Address Assignment
 
 Multiple address assignment methods are available:

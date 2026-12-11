@@ -44,4 +44,7 @@ with infamy.Test() as test:
             with test.step("Verify DHCP client has default route via 192.168.0.254"):
                 until(lambda: route.ipv4_route_exist(client, "0.0.0.0/0", ROUTER), attempts=30)
 
+            with test.step("Verify the lease lists router 192.168.0.254"):
+                until(lambda: infamy.dhcp.client_lease_option(client, port, "router") == [ROUTER])
+
     test.succeed()

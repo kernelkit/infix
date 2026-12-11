@@ -5,6 +5,22 @@ import subprocess
 from .netns import NetnsService
 
 
+def client_lease(target, ifname, family="ipv4"):
+    """Lease container of the DHCP client on ifname, None when it has none"""
+    module = "infix-dhcp-client" if family == "ipv4" else "infix-dhcpv6-client"
+    iface = target.get_iface(ifname) or {}
+    ip = iface.get(family) or iface.get(f"ietf-ip:{family}") or {}
+    dhcp = ip.get("dhcp") or ip.get(f"{module}:dhcp") or {}
+    return dhcp.get("lease")
+
+
+def client_lease_option(target, ifname, option, family="ipv4"):
+    """Values of an option in the lease of the DHCP client on ifname, as a list"""
+    lease = client_lease(target, ifname, family) or {}
+    values = lease.get(option, [])
+    return list(values) if isinstance(values, (list, tuple)) else [values]
+
+
 class Server(NetnsService):
     config_file = '/tmp/udhcpd.conf'
     leases_file = '/tmp/udhcpd.leases'

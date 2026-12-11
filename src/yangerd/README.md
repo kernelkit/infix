@@ -101,6 +101,7 @@ build vendors them from `go.sum`.
 | | modem bearer | event | ModemManager D-Bus signals |
 | | bridge IGMP/MLD querier | on demand | mcd IPC socket, `show interfaces json` |
 | | interfaces in container network namespaces | event | podman events and netlink in each container netns, re-read with `podman ps` and `ip -n` |
+| | DHCP client lease per interface | event | inotify on the state files the client scripts write, times follow the clock on GET |
 | `ietf-routing:routing` | `ribs` | event | zebra ZAPI redistribution, or rtnetlink route events without FRR |
 | | `control-plane-protocols` | poll 10 s | ospfd, ripd, bfdd vty sockets; the route tables are the `get-routes` actions in confd |
 | | forwarding per interface | event | inotify on `/proc/sys/net/*/conf/*/forwarding` |

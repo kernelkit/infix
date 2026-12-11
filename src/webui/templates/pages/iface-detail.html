@@ -80,6 +80,13 @@
       {{end}}
     </table>
     {{end}}
+    {{range .Leases}}
+    <h3>{{.Title}}</h3>
+    <table class="info-table">
+      {{range .Rows}}<tr><th>{{.Label}}{{template "field-info" (index $.Desc .Key)}}</th><td>{{.Value}}</td></tr>
+      {{end}}
+    </table>
+    {{end}}
   </section>
 
   {{with .TSN}}

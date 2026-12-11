@@ -6,7 +6,7 @@ ifdef::topdoc[:imagesdir: {topdoc}../../test/case/dhcp/client_basic]
 
 This is a very basic DHCP test that requests an IPv4 lease
 from a DHCP server and checks that the lease is set on the
-interface.
+interface, and that the state of the lease can be read.
 
 ==== Topology
 
@@ -15,6 +15,10 @@ image::topology.svg[DHCP Basic topology, align=center, scaledwidth=75%]
 ==== Sequence
 
 . Initialize
+. Configure DHCP client
 . Verify client lease for 10.0.0.42
+. Verify lease is bound, from server 10.0.0.1 with lease time 864000 seconds
+. Remove DHCP client
+. Verify lease is gone
 
 

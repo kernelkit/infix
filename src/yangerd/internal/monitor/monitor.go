@@ -50,6 +50,7 @@ type NLMonitor struct {
 	linkSet    func()
 	queriers   func() []mcd.Querier
 	wwan       func() map[string]any
+	dhcp       func(time.Time) map[string]map[string]any
 	log        *slog.Logger
 	fc         iface.FileChecker
 
@@ -210,6 +211,19 @@ func (m *NLMonitor) SetQuerierSource(fn func() []mcd.Querier) {
 // of each modem interface, by name, on every GET.
 func (m *NLMonitor) SetWwanSource(fn func() map[string]any) {
 	m.wwan = fn
+}
+
+// SetDHCPSource sets an optional function asked for the lease of each
+// DHCP client, by interface name and then "ipv4" or "ipv6", with times
+// as of the given moment.  It is asked when the document is rebuilt,
+// and on every GET for the times to follow the clock.
+func (m *NLMonitor) SetDHCPSource(fn func(now time.Time) map[string]map[string]any) {
+	m.dhcp = fn
+}
+
+// Rebuild builds the document again, for a source that has changed.
+func (m *NLMonitor) Rebuild() {
+	m.rebuild()
 }
 
 // SetWifiStationSource sets an optional function asked for the kernel
@@ -931,6 +945,10 @@ func (m *NLMonitor) rebuild() {
 	ctr := copyStringMap(m.containers)
 	m.mu.Unlock()
 
+	if m.dhcp != nil {
+		aug.dhcp = m.dhcp(time.Now())
+	}
+
 	aug.bridges = iface.Bridges(linksCopy)
 	resolver := stpquery.NewLinksIfIndexResolver(linksCopy)
 	aug.bridgeSTP, aug.portSTP = stpquery.Query(linksCopy, resolver)
@@ -994,12 +1012,13 @@ type augments struct {
 	bridges     map[string]iface.BridgeInfo   // by bridge name, from the link dump
 	vlans       map[string][]iface.VLANEntry  // `bridge vlan show`, by interface
 	vlanGlobals map[string][]iface.VLANGlobal // `bridge vlan global show`, by bridge
+	dhcp        map[string]map[string]any     // DHCP client leases, by interface and family
 }
 
 func (a *augments) empty() bool {
 	return len(a.ethernet) == 0 && len(a.wifi) == 0 && len(a.mdb) == 0 &&
 		len(a.bridgeSTP) == 0 && len(a.portSTP) == 0 && len(a.wireguard) == 0 && len(a.qos) == 0 &&
-		len(a.bridges) == 0
+		len(a.bridges) == 0 && len(a.dhcp) == 0
 }
 
 // mergeAugments adds ethernet, wifi, and bridge data into the
@@ -1140,6 +1159,8 @@ func mergeAugments(doc json.RawMessage, a augments) json.RawMessage {
 			}
 		}
 
+		applyDHCP(ifaceObj, a.dhcp[name])
+
 		ifaceArr[i] = ifaceObj
 	}
 
@@ -1148,6 +1169,29 @@ func mergeAugments(doc json.RawMessage, a augments) json.RawMessage {
 		return doc
 	}
 	return json.RawMessage(out)
+}
+
+// dhcpModules are the modules of the DHCP client container, by the
+// address family container it augments.
+var dhcpModules = map[string]string{
+	"ipv4": "infix-dhcp-client",
+	"ipv6": "infix-dhcpv6-client",
+}
+
+// applyDHCP sets the lease of the DHCP clients of an interface.
+func applyDHCP(ifaceObj map[string]any, leases map[string]any) {
+	for family, lease := range leases {
+		module, ok := dhcpModules[family]
+		if !ok {
+			continue
+		}
+		ip, ok := ifaceObj["ietf-ip:"+family].(map[string]any)
+		if !ok {
+			ip = map[string]any{}
+			ifaceObj["ietf-ip:"+family] = ip
+		}
+		ip[module+":dhcp"] = map[string]any{"lease": lease}
+	}
 }
 
 // appendInterfaces adds the container network interfaces to the
@@ -1308,14 +1352,14 @@ func (m *NLMonitor) OnDemand() json.RawMessage {
 		stamps[k] = v
 	}
 	m.mu.Unlock()
-	if len(stamps) == 0 && m.fc == nil && m.queriers == nil && m.wwan == nil && m.wifiStations == nil {
+	if len(stamps) == 0 && m.fc == nil && m.queriers == nil && m.wwan == nil && m.wifiStations == nil && m.dhcp == nil {
 		return nil
 	}
 
-	return overlay(m.tree.GetCached(treeKey), stamps, time.Now(), m.fc, m.queriers, m.wwan, m.wifiStations)
+	return overlay(m.tree.GetCached(treeKey), stamps, time.Now(), m.fc, m.queriers, m.wwan, m.wifiStations, m.dhcp)
 }
 
-func overlay(doc json.RawMessage, stamps map[string]time.Time, now time.Time, fc iface.FileChecker, queriers func() []mcd.Querier, wwan func() map[string]any, wifiStations func([]string) map[string]map[string]map[string]any) json.RawMessage {
+func overlay(doc json.RawMessage, stamps map[string]time.Time, now time.Time, fc iface.FileChecker, queriers func() []mcd.Querier, wwan func() map[string]any, wifiStations func([]string) map[string]map[string]map[string]any, dhcp func(time.Time) map[string]map[string]any) json.RawMessage {
 	var root map[string]any
 	if err := json.Unmarshal(doc, &root); err != nil {
 		return nil
@@ -1329,6 +1373,10 @@ func overlay(doc json.RawMessage, stamps map[string]time.Time, now time.Time, fc
 	live := liveWifi(ifaceArr, wifiStations)
 	var qs []mcd.Querier
 	var modems map[string]any
+	var leases map[string]map[string]any
+	if dhcp != nil {
+		leases = dhcp(now)
+	}
 	for _, entry := range ifaceArr {
 		ifaceObj, ok := entry.(map[string]any)
 		if !ok {
@@ -1342,6 +1390,7 @@ func overlay(doc json.RawMessage, stamps map[string]time.Time, now time.Time, fc
 			when := now.Add(-now.Sub(at))
 			ifaceObj["last-change"] = when.UTC().Format("2006-01-02T15:04:05+00:00")
 		}
+		applyDHCP(ifaceObj, leases[name])
 		refreshDescription(ifaceObj, name, fc)
 		refreshStatistics(ifaceObj, name, fc)
 		refreshLACP(ifaceObj, name, fc)

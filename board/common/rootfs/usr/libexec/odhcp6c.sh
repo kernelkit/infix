@@ -10,6 +10,8 @@ RESOLV_CONF="/run/resolvconf/interfaces/${interface}-ipv6.conf"
 NTPFILE="/run/chrony/dhcp-sources.d/${interface}-ipv6.sources"
 NAME="/etc/net.d/${interface}-dhcpv6.conf"
 NEXT="/run/odhcp6c-${interface}.conf"   # outside of netd's watched dir
+SERVICE="/etc/finit.d/available/dhcpv6-client-${interface}.conf"
+LEASE="/run/dhcp-client/${interface}-ipv6.json"
 
 [ -n "$metric" ] || metric=5
 
@@ -210,6 +212,7 @@ handle_ntp()
 
 				dbg "got NTP server $ipv6"
 				echo "server $ipv6 iburst" >> "$NTPFILE"
+				lease_ntp="$lease_ntp $ipv6"
 				ntp_found=1
 			fi
 
@@ -223,6 +226,35 @@ handle_ntp()
 			dbg "option 56 received but no NTP server addresses found (consider using option 31/SNTP)"
 		fi
 	fi
+}
+
+# Lease state for operational data, times are in seconds since boot
+# and lifetimes in seconds from then.  The NTP servers handle_ntp found
+# are in lease_ntp.
+set_lease()
+{
+	mkdir -p "${LEASE%/*}"
+	jq -n --arg state "$1" --arg server "$SERVER" --arg prefixes "$PREFIXES" \
+	   --arg updated "$(cut -d. -f1 /proc/uptime)"				 \
+	   --arg dns "$RDNSS" --arg search "$DOMAINS" --arg ntp "$lease_ntp"	 \
+	   '{ state: $state, server: $server, updated: $updated,
+	      dns: $dns, search: $search, ntp: $ntp,
+	      prefixes: ($prefixes | split(" ") | map(split(",") |
+			 { prefix: .[0], preferred: .[1], valid: .[2] })) }' > "${LEASE}+"
+	mv "${LEASE}+" "$LEASE"
+}
+
+clr_lease()
+{
+	# Client removed from the configuration, this is its last action
+	if [ ! -f "$SERVICE" ]; then
+		rm -f "$LEASE"
+		return
+	fi
+
+	mkdir -p "${LEASE%/*}"
+	echo '{ "state": "no-lease" }' > "${LEASE}+"
+	mv "${LEASE}+" "$LEASE"
 }
 
 log "state: $state"
@@ -239,6 +271,7 @@ log "state: $state"
 			sysctl -w "net.ipv6.conf.$interface.accept_ra_defrtr=0" >/dev/null
 			ip -6 route flush dev "$interface" proto ra
 			teardown_interface
+			clr_lease
 			;;
 
 		bound)
@@ -248,6 +281,7 @@ log "state: $state"
 			handle_prefixes
 			handle_dns
 			handle_ntp
+			set_lease bound
 			;;
 
 		informed|updated|rebound|ra-updated)
@@ -256,6 +290,14 @@ log "state: $state"
 			[ -n "$PREFIXES" ] && handle_prefixes
 			handle_dns
 			handle_ntp
+			case "$state" in
+				informed)
+					set_lease informed
+					;;
+				updated|rebound)
+					[ -n "$ADDRESSES$PREFIXES" ] && set_lease bound
+					;;
+			esac
 			;;
 
 		unbound|stopped)
@@ -266,6 +308,7 @@ log "state: $state"
 			rm -f "$NTPFILE"
 			resolvconf -u
 			chronyc -m 'retries 0' 'reload sources' >/dev/null 2>&1
+			clr_lease
 			;;
 	esac
 ) 9>/tmp/odhcp6c.lock.${interface}

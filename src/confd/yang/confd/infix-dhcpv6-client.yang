@@ -3,11 +3,17 @@ module infix-dhcpv6-client {
   namespace "urn:infix:params:xml:ns:yang:dhcpv6-client";
   prefix dhcpv6-client;
 
+  import ietf-inet-types {
+    prefix inet;
+  }
   import ietf-interfaces {
     prefix if;
   }
   import ietf-ip {
     prefix ip;
+  }
+  import ietf-yang-types {
+    prefix yang;
   }
   import infix-dhcp-common {
     prefix dhcp;
@@ -16,6 +22,11 @@ module infix-dhcpv6-client {
   organization "KernelKit";
   contact      "kernelkit@googlegroups.com";
   description  "This module implements a DHCPv6 client";
+
+  revision 2026-12-10 {
+    description "Add lease, the state of the client and its current lease.";
+    reference   "internal";
+  }
 
   revision 2025-11-09 {
     description   "Initial revision:
@@ -134,6 +145,88 @@ module infix-dhcpv6-client {
            are installed with. The default preference (5) is higher (less worth)
            than static routes, but lower than those learned via dynamic routing
            protocols, like OSPF.";
+      }
+
+      container lease {
+        config false;
+        description "State of the client and its current lease.
+
+                     Of the options from the server, only those the client
+                     asked for and the system uses are listed.";
+
+        leaf state {
+          type enumeration {
+            enum no-lease {
+              description "The client has no lease.
+
+                           It is looking for a server, or waiting for the
+                           interface to come up.";
+            }
+            enum bound {
+              description "The client has an address, a delegated prefix, or both.";
+            }
+            enum informed {
+              description "The client has options from a server, but no lease.
+
+                           The state of an information-only client that has
+                           found a server.";
+            }
+          }
+          description "State of the client.";
+        }
+
+        leaf server {
+          type inet:ipv6-address;
+          description "Address of the server the lease is from.";
+        }
+
+        leaf updated {
+          type yang:date-and-time;
+          description "When the server last answered.
+
+                       The time the lease was acquired or last renewed, for
+                       an information-only client when it last got its
+                       options.";
+        }
+
+        list delegated-prefix {
+          key "prefix";
+          description "Prefixes delegated to the client, IA_PD, RFC 8415.";
+
+          leaf prefix {
+            type inet:ipv6-prefix;
+            description "The delegated prefix.";
+          }
+
+          leaf preferred-until {
+            type yang:date-and-time;
+            description "When the preferred lifetime of the prefix ends.
+
+                         Absent for a prefix with an infinite lifetime.";
+          }
+
+          leaf valid-until {
+            type yang:date-and-time;
+            description "When the valid lifetime of the prefix ends.
+
+                         Absent for a prefix with an infinite lifetime.";
+          }
+        }
+
+        leaf-list dns-server {
+          type inet:ipv6-address;
+          description "Name servers from the server, option 23, RFC 3646.";
+        }
+
+        leaf-list search {
+          type inet:domain-name;
+          description "Domain search list from the server, option 24, RFC 3646.";
+        }
+
+        leaf-list ntp-server {
+          type inet:ipv6-address;
+          description "NTP servers from the server, option 56, RFC 5908.";
+        }
       }
     }
   }
