@@ -37,6 +37,10 @@ All notable changes to the project are documented in this file.
   interface, lists the mesh nodes the device has a path to and the peer
   each is reached through.  `show interface NAME` and the interface
   page in the WebUI list them, see [Mesh Paths][mesh-paths]
+- New port mirroring: the `mirror start` and `mirror stop` commands copy
+  an interface's traffic to another interface for a traffic analyzer, or
+  to a dummy interface for `tcpdump` on the device.  A mirror is not
+  saved to the configuration, see [Port Mirroring][mirror]
 - `show interface NAME` now starts with a line that sums up the
   interface, its type, status and link speed, followed by titled groups:
   link, addresses, DHCP client, traffic, and so on.  Rows without a value
@@ -202,6 +206,7 @@ All notable changes to the project are documented in this file.
 [upgrade-upload]: https://www.kernelkit.org/infix/latest/upgrade/#uploading-a-bundle
 [dhcp-relay]: https://www.kernelkit.org/infix/latest/dhcp-relay/
 [mesh-paths]: https://www.kernelkit.org/infix/latest/wifi/#mesh-paths
+[mirror]: https://www.kernelkit.org/infix/latest/cli/tcpdump/#port-mirroring
 [dhcp-port]: https://www.kernelkit.org/infix/latest/dhcp/#address-per-port
 [dhcp-client]: https://www.kernelkit.org/infix/latest/ip/#dhcp-client-status
 [bpi-r3-buttons]: https://github.com/kernelkit/infix/tree/main/board/aarch64/bananapi-bpi-r3#buttons
