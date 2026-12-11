@@ -1,12 +1,12 @@
-name               : veth0a.20
-type               : vlan
-index              : 21
+[1mveth0a.20[0m: vlan, [32mup[39m
+────
+[1mLink[0m
+physical address   : 5e:1f:58:41:e5:1a
 mtu                : 1500
-operational status : up
 last change        : in 1392 days and 5 hours
-ip forwarding      : disabled
 lower-layer-if     : veth0a
 higher-layer-if    : br-D
-physical address   : 5e:1f:58:41:e5:1a
-ipv4 addresses     :
-ipv6 addresses     :
+index              : 21
+─────────
+[1mAddresses[0m
+ip forwarding      : disabled

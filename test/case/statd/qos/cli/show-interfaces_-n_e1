@@ -1,10 +1,10 @@
-name               : e1
-type               : ethernet
+[1me1[0m: ethernet, [32mup[39m
+────
+[1mLink[0m
 index              : 3
-operational status : up
+─────────
+[1mAddresses[0m
 ip forwarding      : disabled
-ipv4 addresses     :
-ipv6 addresses     :
 ──────────────────
 [1mQuality of Service[0m
 profile            : sr

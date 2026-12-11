@@ -1,11 +1,11 @@
-name               : veth0b
-type               : veth
-index              : 19
-mtu                : 1500
-operational status : up
-last change        : in 1392 days and 5 hours
-ip forwarding      : disabled
-higher-layer-if    : br-Q
+[1mveth0b[0m: veth, [32mup[39m
+────
+[1mLink[0m
 physical address   : 46:4b:6a:a0:d5:59
-ipv4 addresses     :
-ipv6 addresses     :
+mtu                : 1500
+last change        : in 1392 days and 5 hours
+higher-layer-if    : br-Q
+index              : 19
+─────────
+[1mAddresses[0m
+ip forwarding      : disabled
