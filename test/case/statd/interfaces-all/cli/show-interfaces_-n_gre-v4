@@ -1,11 +1,13 @@
-name               : gre-v4
-type               : gre
-index              : 29
+[1mgre-v4[0m: gre, [32mup[39m
+────
+[1mLink[0m
 mtu                : 1476
-operational status : up
 last change        : in 1392 days and 5 hours
+index              : 29
+─────────
+[1mAddresses[0m
 ip forwarding      : disabled
-ipv4 addresses     :
-ipv6 addresses     :
+──────
+[1mTunnel[0m
 local address      : 192.168.20.1
 remote address     : 192.168.20.2

@@ -1,0 +1,2131 @@
+{
+  "ietf-interfaces:interfaces": {
+    "interface": [
+      {
+        "admin-status": "up",
+        "ietf-ip:ipv4": {
+          "address": [
+            {
+              "ip": "10.0.0.12",
+              "origin": "static",
+              "prefix-length": 24
+            }
+          ],
+          "mtu": 1500,
+          "neighbor": [
+            {
+              "ip": "10.0.0.1",
+              "link-layer-address": "76:5b:6f:de:93:be",
+              "origin": "dynamic"
+            }
+          ]
+        },
+        "ietf-ip:ipv6": {
+          "mtu": 1500
+        },
+        "if-index": 21,
+        "infix-interfaces:bridge": {
+          "aging-time": 300,
+          "multicast": {
+            "querier": "off",
+            "snooping": false
+          }
+        },
+        "last-change": "2026-12-11T09:12:44+00:00",
+        "lower-layer-if": [
+          "wifi0",
+          "wifi1"
+        ],
+        "name": "br0",
+        "oper-status": "up",
+        "phys-address": "00:a0:85:00:01:00",
+        "statistics": {
+          "in-discards": 0,
+          "in-errors": 0,
+          "in-multicast-pkts": "46",
+          "in-octets": "24420",
+          "out-discards": 5,
+          "out-errors": 0,
+          "out-octets": "26481"
+        },
+        "type": "infix-if-type:bridge"
+      },
+      {
+        "admin-status": "up",
+        "ieee802-ethernet-interface:ethernet": {
+          "auto-negotiation": {
+            "enable": false
+          },
+          "duplex": "full"
+        },
+        "ietf-ip:ipv4": {
+          "mtu": 1500
+        },
+        "ietf-ip:ipv6": {
+          "address": [
+            {
+              "ip": "fe80::2a0:85ff:fe00:101",
+              "origin": "link-layer",
+              "prefix-length": 64
+            }
+          ],
+          "mtu": 1500,
+          "neighbor": [
+            {
+              "ip": "fe80::ec8d:b7ff:fe1f:9744",
+              "link-layer-address": "ee:8d:b7:1f:97:44",
+              "origin": "dynamic",
+              "state": "reachable"
+            }
+          ]
+        },
+        "if-index": 2,
+        "infix-interfaces:qos": {
+          "egress": {
+            "traffic-class": [
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 0
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 1
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 2
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 3
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 4
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 5
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 6
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 7
+              }
+            ],
+            "traffic-class-table": {
+              "priority0": 1,
+              "priority1": 0,
+              "priority2": 2,
+              "priority3": 3,
+              "priority4": 4,
+              "priority5": 5,
+              "priority6": 6,
+              "priority7": 7
+            }
+          },
+          "ingress": {
+            "default-priority": 0,
+            "pcp-map": {
+              "entry": [
+                {
+                  "dei": false,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": true,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": false,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": true,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": false,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": true,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": false,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": true,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": false,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": true,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": false,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": true,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": false,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": true,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": false,
+                  "pcp": 7,
+                  "priority": 7
+                },
+                {
+                  "dei": true,
+                  "pcp": 7,
+                  "priority": 7
+                }
+              ]
+            },
+            "trust": "pcp"
+          }
+        },
+        "name": "e1",
+        "oper-status": "up",
+        "phys-address": "00:a0:85:00:01:01",
+        "speed": "1000000000",
+        "statistics": {
+          "in-discards": 0,
+          "in-errors": 0,
+          "in-multicast-pkts": "0",
+          "in-octets": "105439",
+          "out-discards": 0,
+          "out-errors": 0,
+          "out-octets": "565120"
+        },
+        "type": "infix-if-type:ethernet"
+      },
+      {
+        "admin-status": "up",
+        "ieee802-ethernet-interface:ethernet": {
+          "auto-negotiation": {
+            "enable": false
+          },
+          "duplex": "full"
+        },
+        "ietf-ip:ipv4": {
+          "mtu": 1500
+        },
+        "ietf-ip:ipv6": {
+          "address": [
+            {
+              "ip": "fe80::2a0:85ff:fe00:102",
+              "origin": "link-layer",
+              "prefix-length": 64
+            }
+          ],
+          "mtu": 1500
+        },
+        "if-index": 3,
+        "infix-interfaces:qos": {
+          "egress": {
+            "traffic-class": [
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 0
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 1
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 2
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 3
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 4
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 5
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 6
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 7
+              }
+            ],
+            "traffic-class-table": {
+              "priority0": 1,
+              "priority1": 0,
+              "priority2": 2,
+              "priority3": 3,
+              "priority4": 4,
+              "priority5": 5,
+              "priority6": 6,
+              "priority7": 7
+            }
+          },
+          "ingress": {
+            "default-priority": 0,
+            "pcp-map": {
+              "entry": [
+                {
+                  "dei": false,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": true,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": false,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": true,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": false,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": true,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": false,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": true,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": false,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": true,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": false,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": true,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": false,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": true,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": false,
+                  "pcp": 7,
+                  "priority": 7
+                },
+                {
+                  "dei": true,
+                  "pcp": 7,
+                  "priority": 7
+                }
+              ]
+            },
+            "trust": "pcp"
+          }
+        },
+        "name": "e2",
+        "oper-status": "up",
+        "phys-address": "00:a0:85:00:01:02",
+        "speed": "1000000000",
+        "statistics": {
+          "in-discards": 0,
+          "in-errors": 0,
+          "in-multicast-pkts": "0",
+          "in-octets": "70",
+          "out-discards": 0,
+          "out-errors": 0,
+          "out-octets": "70214"
+        },
+        "type": "infix-if-type:ethernet"
+      },
+      {
+        "admin-status": "up",
+        "ieee802-ethernet-interface:ethernet": {
+          "auto-negotiation": {
+            "enable": false
+          },
+          "duplex": "full"
+        },
+        "ietf-ip:ipv4": {
+          "mtu": 1500
+        },
+        "ietf-ip:ipv6": {
+          "address": [
+            {
+              "ip": "fe80::2a0:85ff:fe00:103",
+              "origin": "link-layer",
+              "prefix-length": 64
+            }
+          ],
+          "mtu": 1500
+        },
+        "if-index": 4,
+        "infix-interfaces:qos": {
+          "egress": {
+            "traffic-class": [
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 0
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 1
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 2
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 3
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 4
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 5
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 6
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 7
+              }
+            ],
+            "traffic-class-table": {
+              "priority0": 1,
+              "priority1": 0,
+              "priority2": 2,
+              "priority3": 3,
+              "priority4": 4,
+              "priority5": 5,
+              "priority6": 6,
+              "priority7": 7
+            }
+          },
+          "ingress": {
+            "default-priority": 0,
+            "pcp-map": {
+              "entry": [
+                {
+                  "dei": false,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": true,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": false,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": true,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": false,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": true,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": false,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": true,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": false,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": true,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": false,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": true,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": false,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": true,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": false,
+                  "pcp": 7,
+                  "priority": 7
+                },
+                {
+                  "dei": true,
+                  "pcp": 7,
+                  "priority": 7
+                }
+              ]
+            },
+            "trust": "pcp"
+          }
+        },
+        "name": "e3",
+        "oper-status": "up",
+        "phys-address": "00:a0:85:00:01:03",
+        "speed": "1000000000",
+        "statistics": {
+          "in-discards": 0,
+          "in-errors": 0,
+          "in-multicast-pkts": "0",
+          "in-octets": "70",
+          "out-discards": 0,
+          "out-errors": 0,
+          "out-octets": "70192"
+        },
+        "type": "infix-if-type:ethernet"
+      },
+      {
+        "admin-status": "up",
+        "ieee802-ethernet-interface:ethernet": {
+          "auto-negotiation": {
+            "enable": false
+          },
+          "duplex": "full"
+        },
+        "ietf-ip:ipv4": {
+          "mtu": 1500
+        },
+        "ietf-ip:ipv6": {
+          "address": [
+            {
+              "ip": "fe80::2a0:85ff:fe00:104",
+              "origin": "link-layer",
+              "prefix-length": 64
+            }
+          ],
+          "mtu": 1500
+        },
+        "if-index": 5,
+        "infix-interfaces:qos": {
+          "egress": {
+            "traffic-class": [
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 0
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 1
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 2
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 3
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 4
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 5
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 6
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 7
+              }
+            ],
+            "traffic-class-table": {
+              "priority0": 1,
+              "priority1": 0,
+              "priority2": 2,
+              "priority3": 3,
+              "priority4": 4,
+              "priority5": 5,
+              "priority6": 6,
+              "priority7": 7
+            }
+          },
+          "ingress": {
+            "default-priority": 0,
+            "pcp-map": {
+              "entry": [
+                {
+                  "dei": false,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": true,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": false,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": true,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": false,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": true,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": false,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": true,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": false,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": true,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": false,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": true,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": false,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": true,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": false,
+                  "pcp": 7,
+                  "priority": 7
+                },
+                {
+                  "dei": true,
+                  "pcp": 7,
+                  "priority": 7
+                }
+              ]
+            },
+            "trust": "pcp"
+          }
+        },
+        "name": "e4",
+        "oper-status": "up",
+        "phys-address": "00:a0:85:00:01:04",
+        "speed": "1000000000",
+        "statistics": {
+          "in-discards": 0,
+          "in-errors": 0,
+          "in-multicast-pkts": "0",
+          "in-octets": "70",
+          "out-discards": 0,
+          "out-errors": 0,
+          "out-octets": "70122"
+        },
+        "type": "infix-if-type:ethernet"
+      },
+      {
+        "admin-status": "up",
+        "ieee802-ethernet-interface:ethernet": {
+          "auto-negotiation": {
+            "enable": false
+          },
+          "duplex": "full"
+        },
+        "ietf-ip:ipv4": {
+          "mtu": 1500
+        },
+        "ietf-ip:ipv6": {
+          "address": [
+            {
+              "ip": "fe80::2a0:85ff:fe00:105",
+              "origin": "link-layer",
+              "prefix-length": 64
+            }
+          ],
+          "mtu": 1500
+        },
+        "if-index": 6,
+        "infix-interfaces:qos": {
+          "egress": {
+            "traffic-class": [
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 0
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 1
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 2
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 3
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 4
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 5
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 6
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 7
+              }
+            ],
+            "traffic-class-table": {
+              "priority0": 1,
+              "priority1": 0,
+              "priority2": 2,
+              "priority3": 3,
+              "priority4": 4,
+              "priority5": 5,
+              "priority6": 6,
+              "priority7": 7
+            }
+          },
+          "ingress": {
+            "default-priority": 0,
+            "pcp-map": {
+              "entry": [
+                {
+                  "dei": false,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": true,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": false,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": true,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": false,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": true,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": false,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": true,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": false,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": true,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": false,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": true,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": false,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": true,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": false,
+                  "pcp": 7,
+                  "priority": 7
+                },
+                {
+                  "dei": true,
+                  "pcp": 7,
+                  "priority": 7
+                }
+              ]
+            },
+            "trust": "pcp"
+          }
+        },
+        "name": "e5",
+        "oper-status": "up",
+        "phys-address": "00:a0:85:00:01:05",
+        "speed": "1000000000",
+        "statistics": {
+          "in-discards": 7,
+          "in-errors": 0,
+          "in-multicast-pkts": "0",
+          "in-octets": "52595",
+          "out-discards": 0,
+          "out-errors": 0,
+          "out-octets": "73047"
+        },
+        "type": "infix-if-type:ethernet"
+      },
+      {
+        "admin-status": "up",
+        "ieee802-ethernet-interface:ethernet": {
+          "auto-negotiation": {
+            "enable": false
+          },
+          "duplex": "full"
+        },
+        "ietf-ip:ipv4": {
+          "mtu": 1500
+        },
+        "ietf-ip:ipv6": {
+          "address": [
+            {
+              "ip": "fe80::2a0:85ff:fe00:106",
+              "origin": "link-layer",
+              "prefix-length": 64
+            }
+          ],
+          "mtu": 1500
+        },
+        "if-index": 7,
+        "infix-interfaces:qos": {
+          "egress": {
+            "traffic-class": [
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 0
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 1
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 2
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 3
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 4
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 5
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 6
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 7
+              }
+            ],
+            "traffic-class-table": {
+              "priority0": 1,
+              "priority1": 0,
+              "priority2": 2,
+              "priority3": 3,
+              "priority4": 4,
+              "priority5": 5,
+              "priority6": 6,
+              "priority7": 7
+            }
+          },
+          "ingress": {
+            "default-priority": 0,
+            "pcp-map": {
+              "entry": [
+                {
+                  "dei": false,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": true,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": false,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": true,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": false,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": true,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": false,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": true,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": false,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": true,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": false,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": true,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": false,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": true,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": false,
+                  "pcp": 7,
+                  "priority": 7
+                },
+                {
+                  "dei": true,
+                  "pcp": 7,
+                  "priority": 7
+                }
+              ]
+            },
+            "trust": "pcp"
+          }
+        },
+        "name": "e6",
+        "oper-status": "up",
+        "phys-address": "00:a0:85:00:01:06",
+        "speed": "1000000000",
+        "statistics": {
+          "in-discards": 7,
+          "in-errors": 0,
+          "in-multicast-pkts": "0",
+          "in-octets": "84075",
+          "out-discards": 0,
+          "out-errors": 0,
+          "out-octets": "74097"
+        },
+        "type": "infix-if-type:ethernet"
+      },
+      {
+        "admin-status": "up",
+        "ieee802-ethernet-interface:ethernet": {
+          "auto-negotiation": {
+            "enable": false
+          },
+          "duplex": "full"
+        },
+        "ietf-ip:ipv4": {
+          "mtu": 1500
+        },
+        "ietf-ip:ipv6": {
+          "address": [
+            {
+              "ip": "fe80::2a0:85ff:fe00:107",
+              "origin": "link-layer",
+              "prefix-length": 64
+            }
+          ],
+          "mtu": 1500
+        },
+        "if-index": 8,
+        "infix-interfaces:qos": {
+          "egress": {
+            "traffic-class": [
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 0
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 1
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 2
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 3
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 4
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 5
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 6
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 7
+              }
+            ],
+            "traffic-class-table": {
+              "priority0": 1,
+              "priority1": 0,
+              "priority2": 2,
+              "priority3": 3,
+              "priority4": 4,
+              "priority5": 5,
+              "priority6": 6,
+              "priority7": 7
+            }
+          },
+          "ingress": {
+            "default-priority": 0,
+            "pcp-map": {
+              "entry": [
+                {
+                  "dei": false,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": true,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": false,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": true,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": false,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": true,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": false,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": true,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": false,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": true,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": false,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": true,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": false,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": true,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": false,
+                  "pcp": 7,
+                  "priority": 7
+                },
+                {
+                  "dei": true,
+                  "pcp": 7,
+                  "priority": 7
+                }
+              ]
+            },
+            "trust": "pcp"
+          }
+        },
+        "name": "e8",
+        "oper-status": "up",
+        "phys-address": "00:a0:85:00:01:07",
+        "speed": "1000000000",
+        "statistics": {
+          "in-discards": 7,
+          "in-errors": 0,
+          "in-multicast-pkts": "0",
+          "in-octets": "53863",
+          "out-discards": 0,
+          "out-errors": 0,
+          "out-octets": "73472"
+        },
+        "type": "infix-if-type:ethernet"
+      },
+      {
+        "admin-status": "up",
+        "ietf-ip:ipv4": {
+          "address": [
+            {
+              "ip": "127.0.0.1",
+              "origin": "static",
+              "prefix-length": 8
+            }
+          ]
+        },
+        "ietf-ip:ipv6": {
+          "address": [
+            {
+              "ip": "::1",
+              "origin": "static",
+              "prefix-length": 128
+            }
+          ],
+          "mtu": 65536
+        },
+        "if-index": 1,
+        "name": "lo",
+        "oper-status": "up",
+        "phys-address": "00:00:00:00:00:00",
+        "statistics": {
+          "in-discards": 0,
+          "in-errors": 0,
+          "in-multicast-pkts": "0",
+          "in-octets": "66005",
+          "out-discards": 0,
+          "out-errors": 0,
+          "out-octets": "66005"
+        },
+        "type": "infix-if-type:loopback"
+      },
+      {
+        "admin-status": "up",
+        "ieee802-ethernet-interface:ethernet": {
+          "auto-negotiation": {
+            "enable": false
+          },
+          "duplex": "full"
+        },
+        "ietf-ip:ipv4": {
+          "mtu": 9000
+        },
+        "ietf-ip:ipv6": {
+          "address": [
+            {
+              "ip": "fe80::2a0:85ff:fe00:108",
+              "origin": "link-layer",
+              "prefix-length": 64
+            }
+          ],
+          "mtu": 9000
+        },
+        "if-index": 9,
+        "infix-interfaces:qos": {
+          "egress": {
+            "traffic-class": [
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 0
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 1
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 2
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 3
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 4
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 5
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 6
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 7
+              }
+            ],
+            "traffic-class-table": {
+              "priority0": 1,
+              "priority1": 0,
+              "priority2": 2,
+              "priority3": 3,
+              "priority4": 4,
+              "priority5": 5,
+              "priority6": 6,
+              "priority7": 7
+            }
+          },
+          "ingress": {
+            "default-priority": 0,
+            "pcp-map": {
+              "entry": [
+                {
+                  "dei": false,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": true,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": false,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": true,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": false,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": true,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": false,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": true,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": false,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": true,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": false,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": true,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": false,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": true,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": false,
+                  "pcp": 7,
+                  "priority": 7
+                },
+                {
+                  "dei": true,
+                  "pcp": 7,
+                  "priority": 7
+                }
+              ]
+            },
+            "trust": "pcp"
+          }
+        },
+        "name": "radio0",
+        "oper-status": "up",
+        "phys-address": "00:a0:85:00:01:08",
+        "speed": "1000000000",
+        "statistics": {
+          "in-discards": 22,
+          "in-errors": 0,
+          "in-multicast-pkts": "0",
+          "in-octets": "797499",
+          "out-discards": 0,
+          "out-errors": 0,
+          "out-octets": "264679"
+        },
+        "type": "infix-if-type:ethernet"
+      },
+      {
+        "admin-status": "up",
+        "ieee802-ethernet-interface:ethernet": {
+          "auto-negotiation": {
+            "enable": false
+          },
+          "duplex": "full"
+        },
+        "ietf-ip:ipv4": {
+          "mtu": 9000
+        },
+        "ietf-ip:ipv6": {
+          "address": [
+            {
+              "ip": "fe80::2a0:85ff:fe00:109",
+              "origin": "link-layer",
+              "prefix-length": 64
+            }
+          ],
+          "mtu": 9000
+        },
+        "if-index": 10,
+        "infix-interfaces:qos": {
+          "egress": {
+            "traffic-class": [
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 0
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 1
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 2
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 3
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 4
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 5
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 6
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 7
+              }
+            ],
+            "traffic-class-table": {
+              "priority0": 1,
+              "priority1": 0,
+              "priority2": 2,
+              "priority3": 3,
+              "priority4": 4,
+              "priority5": 5,
+              "priority6": 6,
+              "priority7": 7
+            }
+          },
+          "ingress": {
+            "default-priority": 0,
+            "pcp-map": {
+              "entry": [
+                {
+                  "dei": false,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": true,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": false,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": true,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": false,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": true,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": false,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": true,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": false,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": true,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": false,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": true,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": false,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": true,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": false,
+                  "pcp": 7,
+                  "priority": 7
+                },
+                {
+                  "dei": true,
+                  "pcp": 7,
+                  "priority": 7
+                }
+              ]
+            },
+            "trust": "pcp"
+          }
+        },
+        "name": "radio1",
+        "oper-status": "up",
+        "phys-address": "00:a0:85:00:01:09",
+        "speed": "1000000000",
+        "statistics": {
+          "in-discards": 22,
+          "in-errors": 0,
+          "in-multicast-pkts": "0",
+          "in-octets": "942942",
+          "out-discards": 0,
+          "out-errors": 0,
+          "out-octets": "331449"
+        },
+        "type": "infix-if-type:ethernet"
+      },
+      {
+        "admin-status": "up",
+        "ieee802-ethernet-interface:ethernet": {
+          "auto-negotiation": {
+            "enable": false
+          },
+          "duplex": "full"
+        },
+        "ietf-ip:ipv4": {
+          "mtu": 9000
+        },
+        "ietf-ip:ipv6": {
+          "address": [
+            {
+              "ip": "fe80::2a0:85ff:fe00:10a",
+              "origin": "link-layer",
+              "prefix-length": 64
+            }
+          ],
+          "mtu": 9000
+        },
+        "if-index": 11,
+        "infix-interfaces:qos": {
+          "egress": {
+            "traffic-class": [
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 0
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 1
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 2
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 3
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 4
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 5
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 6
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 7
+              }
+            ],
+            "traffic-class-table": {
+              "priority0": 1,
+              "priority1": 0,
+              "priority2": 2,
+              "priority3": 3,
+              "priority4": 4,
+              "priority5": 5,
+              "priority6": 6,
+              "priority7": 7
+            }
+          },
+          "ingress": {
+            "default-priority": 0,
+            "pcp-map": {
+              "entry": [
+                {
+                  "dei": false,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": true,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": false,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": true,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": false,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": true,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": false,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": true,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": false,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": true,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": false,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": true,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": false,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": true,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": false,
+                  "pcp": 7,
+                  "priority": 7
+                },
+                {
+                  "dei": true,
+                  "pcp": 7,
+                  "priority": 7
+                }
+              ]
+            },
+            "trust": "pcp"
+          }
+        },
+        "name": "radio2",
+        "oper-status": "up",
+        "phys-address": "00:a0:85:00:01:0a",
+        "speed": "1000000000",
+        "statistics": {
+          "in-discards": 22,
+          "in-errors": 0,
+          "in-multicast-pkts": "0",
+          "in-octets": "191615",
+          "out-discards": 0,
+          "out-errors": 0,
+          "out-octets": "71182"
+        },
+        "type": "infix-if-type:ethernet"
+      },
+      {
+        "admin-status": "up",
+        "ieee802-ethernet-interface:ethernet": {
+          "auto-negotiation": {
+            "enable": false
+          },
+          "duplex": "full"
+        },
+        "ietf-ip:ipv4": {
+          "mtu": 9000
+        },
+        "ietf-ip:ipv6": {
+          "address": [
+            {
+              "ip": "fe80::2a0:85ff:fe00:10b",
+              "origin": "link-layer",
+              "prefix-length": 64
+            }
+          ],
+          "mtu": 9000
+        },
+        "if-index": 12,
+        "infix-interfaces:qos": {
+          "egress": {
+            "traffic-class": [
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 0
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 1
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 2
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 3
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 4
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 5
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 6
+              },
+              {
+                "algorithm": "infix-qos:strict-priority",
+                "id": 7
+              }
+            ],
+            "traffic-class-table": {
+              "priority0": 1,
+              "priority1": 0,
+              "priority2": 2,
+              "priority3": 3,
+              "priority4": 4,
+              "priority5": 5,
+              "priority6": 6,
+              "priority7": 7
+            }
+          },
+          "ingress": {
+            "default-priority": 0,
+            "pcp-map": {
+              "entry": [
+                {
+                  "dei": false,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": true,
+                  "pcp": 0,
+                  "priority": 0
+                },
+                {
+                  "dei": false,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": true,
+                  "pcp": 1,
+                  "priority": 1
+                },
+                {
+                  "dei": false,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": true,
+                  "pcp": 2,
+                  "priority": 2
+                },
+                {
+                  "dei": false,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": true,
+                  "pcp": 3,
+                  "priority": 3
+                },
+                {
+                  "dei": false,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": true,
+                  "pcp": 4,
+                  "priority": 4
+                },
+                {
+                  "dei": false,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": true,
+                  "pcp": 5,
+                  "priority": 5
+                },
+                {
+                  "dei": false,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": true,
+                  "pcp": 6,
+                  "priority": 6
+                },
+                {
+                  "dei": false,
+                  "pcp": 7,
+                  "priority": 7
+                },
+                {
+                  "dei": true,
+                  "pcp": 7,
+                  "priority": 7
+                }
+              ]
+            },
+            "trust": "pcp"
+          }
+        },
+        "name": "radio3",
+        "oper-status": "up",
+        "phys-address": "00:a0:85:00:01:0b",
+        "speed": "1000000000",
+        "statistics": {
+          "in-discards": 17,
+          "in-errors": 0,
+          "in-multicast-pkts": "0",
+          "in-octets": "188265",
+          "out-discards": 0,
+          "out-errors": 0,
+          "out-octets": "71543"
+        },
+        "type": "infix-if-type:ethernet"
+      },
+      {
+        "admin-status": "up",
+        "higher-layer-if": [
+          "br0"
+        ],
+        "ietf-ip:ipv4": {
+          "mtu": 1500
+        },
+        "ietf-ip:ipv6": {
+          "mtu": 1500
+        },
+        "if-index": 20,
+        "infix-interfaces:bridge-port": {
+          "bridge": "br0",
+          "flood": {
+            "broadcast": true,
+            "multicast": true,
+            "unicast": true
+          },
+          "multicast": {
+            "fast-leave": false,
+            "router": "auto"
+          },
+          "stp": {
+            "cist": {
+              "state": "forwarding"
+            }
+          }
+        },
+        "infix-interfaces:wifi": {
+          "mesh-point": {
+            "forwarding": true,
+            "mesh-id": "backhaul2",
+            "peers": {
+              "peer": [
+                {
+                  "connected-time": 2,
+                  "mac-address": "06:a0:85:00:04:00",
+                  "rx-bytes": "3633",
+                  "rx-packets": "17",
+                  "signal-strength": -30,
+                  "tx-bytes": "1016",
+                  "tx-failed": 0,
+                  "tx-packets": "6",
+                  "tx-retries": 56,
+                  "tx-speed": 130
+                },
+                {
+                  "connected-time": 1,
+                  "mac-address": "06:a0:85:00:03:00",
+                  "rx-bytes": "2452",
+                  "rx-packets": "14",
+                  "signal-strength": -30,
+                  "tx-bytes": "1016",
+                  "tx-failed": 0,
+                  "tx-packets": "6",
+                  "tx-retries": 56,
+                  "tx-speed": 130
+                }
+              ]
+            }
+          },
+          "radio": "radio0"
+        },
+        "last-change": "2026-12-11T09:14:12+00:00",
+        "name": "wifi0",
+        "oper-status": "up",
+        "phys-address": "06:a0:85:00:01:00",
+        "statistics": {
+          "in-discards": 14,
+          "in-errors": 0,
+          "in-multicast-pkts": "0",
+          "in-octets": "31744",
+          "out-discards": 0,
+          "out-errors": 0,
+          "out-octets": "21288"
+        },
+        "type": "infix-if-type:wifi"
+      },
+      {
+        "admin-status": "up",
+        "higher-layer-if": [
+          "br0"
+        ],
+        "ietf-ip:ipv4": {
+          "mtu": 1500
+        },
+        "ietf-ip:ipv6": {
+          "mtu": 1500
+        },
+        "if-index": 19,
+        "infix-interfaces:bridge-port": {
+          "bridge": "br0",
+          "flood": {
+            "broadcast": true,
+            "multicast": true,
+            "unicast": true
+          },
+          "multicast": {
+            "fast-leave": false,
+            "router": "auto"
+          },
+          "stp": {
+            "cist": {
+              "state": "forwarding"
+            }
+          }
+        },
+        "infix-interfaces:wifi": {
+          "access-point": {
+            "ssid": "campus"
+          },
+          "radio": "radio1"
+        },
+        "last-change": "2026-12-11T09:14:06+00:00",
+        "name": "wifi1",
+        "oper-status": "up",
+        "phys-address": "06:a1:85:00:01:00",
+        "statistics": {
+          "in-discards": 2,
+          "in-errors": 0,
+          "in-multicast-pkts": "0",
+          "in-octets": "1543",
+          "out-discards": 0,
+          "out-errors": 0,
+          "out-octets": "57751"
+        },
+        "type": "infix-if-type:wifi"
+      }
+    ]
+  }
+}

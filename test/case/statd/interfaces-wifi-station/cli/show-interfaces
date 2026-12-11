@@ -1,0 +1,29 @@
+[7m⚑  INTERFACE  PROTOCOL  STATE  DATA                                        [0m
+   lo         loopback  [32mUP[39m     
+              ipv4             127.0.0.1/8 (static)
+              ipv6             ::1/128 (static)
+   e1         ethernet  [32mUP[39m     00:a0:85:00:01:01
+              ipv6             fe80::2a0:85ff:fe00:101/64 (link-layer)
+   e2         ethernet  [32mUP[39m     00:a0:85:00:01:02
+              ipv6             fe80::2a0:85ff:fe00:102/64 (link-layer)
+   e3         ethernet  [32mUP[39m     00:a0:85:00:01:03
+              ipv6             fe80::2a0:85ff:fe00:103/64 (link-layer)
+   e4         ethernet  [32mUP[39m     00:a0:85:00:01:04
+              ipv6             fe80::2a0:85ff:fe00:104/64 (link-layer)
+   e5         ethernet  [32mUP[39m     00:a0:85:00:01:05
+              ipv6             fe80::2a0:85ff:fe00:105/64 (link-layer)
+   e6         ethernet  [32mUP[39m     00:a0:85:00:01:06
+              ipv6             fe80::2a0:85ff:fe00:106/64 (link-layer)
+   e8         ethernet  [32mUP[39m     00:a0:85:00:01:07
+              ipv6             fe80::2a0:85ff:fe00:107/64 (link-layer)
+   radio0     ethernet  [32mUP[39m     00:a0:85:00:01:08
+              ipv6             fe80::2a0:85ff:fe00:108/64 (link-layer)
+   radio1     ethernet  [32mUP[39m     00:a0:85:00:01:09
+              ipv6             fe80::2a0:85ff:fe00:109/64 (link-layer)
+   radio2     ethernet  [32mUP[39m     00:a0:85:00:01:0a
+              ipv6             fe80::2a0:85ff:fe00:10a/64 (link-layer)
+   radio3     ethernet  [32mUP[39m     00:a0:85:00:01:0b
+              ipv6             fe80::2a0:85ff:fe00:10b/64 (link-layer)
+   wifi0      wifi      [32mUP[39m     Station, ssid: infix-test, signal: [1;32mexcellent[0m
+              ethernet         06:a0:85:00:01:00
+              ipv4             192.168.20.100/24 (dhcp)

@@ -86,6 +86,6 @@ with infamy.Test() as test:
 
     with test.step("Show a bridge port in the CLI"):
         out = tssh.runsh(f'klish -c "show interface {tport1}"').stdout
-        assert f"name               : {tport1}" in out, out
+        assert tport1 in out and ": ethernet, " in out, out
 
     test.succeed()

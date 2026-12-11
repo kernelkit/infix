@@ -1,0 +1,38 @@
+[1me2[0m: ethernet, [32mup[39m, 1000 Mbps full duplex
+────
+[1mLink[0m
+physical address   : 00:a0:85:00:03:02
+mtu                : 1500
+auto-negotiation   : off
+last change        : in 1439 days and 21 hours
+index              : 3
+─────────
+[1mAddresses[0m
+ipv4               : 192.168.0.109/24 (dhcp)
+ipv6               : fe80::2a0:85ff:fe00:302/64 (link-layer)
+ip forwarding      : disabled
+─────────────────────────────────────────────────────
+[1mDHCP client: bound, expires in 1449 days and 21 hours[0m
+server             : 192.168.0.1
+lease time         : 864000 s
+acquired           : 2026-12-11 09:09:45 (in 1439 days and 21 hours)
+expires            : 2026-12-21 09:09:45 (in 1449 days and 21 hours)
+router             : 192.168.0.254
+───────
+[1mTraffic[0m
+in-octets          : 17488
+out-octets         : 237888
+──────────────────
+[1mQuality of Service[0m
+trust              : pcp
+default priority   : 0
+
+[7mCLASS  PRIORITIES  ALGORITHM        SHARE  RESERVED[0m
+    7  7           strict-priority                 
+    6  6           strict-priority                 
+    5  5           strict-priority                 
+    4  4           strict-priority                 
+    3  3           strict-priority                 
+    2  2           strict-priority                 
+    1  0           strict-priority                 
+    0  1           strict-priority                 

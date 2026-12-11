@@ -1,0 +1,23 @@
+[1mlag0[0m: lag, [32mup[39m
+────
+[1mLink[0m
+physical address   : 00:a0:85:00:03:05
+mtu                : 1500
+lower-layer-if     : e5
+                     e6
+higher-layer-if    : br0
+index              : 24
+────────────────
+[1mLink Aggregation[0m
+mode               : static
+type               : balance-xor
+hash               : layer2
+link debounce up   : 0 msec
+link debounce down : 0 msec
+─────────
+[1mAddresses[0m
+ip forwarding      : disabled
+───────
+[1mTraffic[0m
+in-octets          : 23638
+out-octets         : 4005

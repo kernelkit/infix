@@ -1,13 +1,16 @@
-name               : vxlan-v6
-type               : vxlan
-index              : 30
-mtu                : 1500
-operational status : up
-last change        : in 1392 days and 5 hours
-ip forwarding      : disabled
+[1mvxlan-v6[0m: vxlan, [32mup[39m
+────
+[1mLink[0m
 physical address   : 5a:de:40:77:a5:c4
-ipv4 addresses     : 192.168.40.2/24 (static)
-ipv6 addresses     :
+mtu                : 1500
+last change        : in 1392 days and 5 hours
+index              : 30
+─────────
+[1mAddresses[0m
+ipv4               : 192.168.40.2/24 (static)
+ip forwarding      : disabled
+──────
+[1mTunnel[0m
 local address      : 2001:db8::100
 remote address     : 2001:db8::200
 VxLAN id           : 6

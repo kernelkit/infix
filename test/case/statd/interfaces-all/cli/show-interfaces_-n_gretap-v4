@@ -1,12 +1,14 @@
-name               : gretap-v4
-type               : gretap
-index              : 27
-mtu                : 1462
-operational status : up
-last change        : in 1392 days and 5 hours
-ip forwarding      : disabled
+[1mgretap-v4[0m: gretap, [32mup[39m
+────
+[1mLink[0m
 physical address   : 56:47:9f:d0:bc:a5
-ipv4 addresses     :
-ipv6 addresses     :
+mtu                : 1462
+last change        : in 1392 days and 5 hours
+index              : 27
+─────────
+[1mAddresses[0m
+ip forwarding      : disabled
+──────
+[1mTunnel[0m
 local address      : 192.168.20.1
 remote address     : 192.168.20.2

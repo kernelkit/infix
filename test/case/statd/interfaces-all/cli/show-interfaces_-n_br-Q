@@ -1,13 +1,13 @@
-name               : br-Q
-type               : bridge
-index              : 24
+[1mbr-Q[0m: bridge, [32mup[39m
+────
+[1mLink[0m
+physical address   : 00:a0:85:00:03:00
 mtu                : 1500
-operational status : up
 last change        : in 1392 days and 5 hours
-ip forwarding      : disabled
 lower-layer-if     : e3
                      veth0b
 higher-layer-if    : br-Q.40
-physical address   : 00:a0:85:00:03:00
-ipv4 addresses     :
-ipv6 addresses     :
+index              : 24
+─────────
+[1mAddresses[0m
+ip forwarding      : disabled

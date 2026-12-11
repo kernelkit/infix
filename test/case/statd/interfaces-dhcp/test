@@ -1,0 +1,12 @@
+#!/bin/sh
+
+oper_xpaths="/ietf-interfaces:interfaces"
+
+gen_test="dhcp/client_default_gw/test.py"
+gen_iface=d3a
+
+cli_commands="show-interfaces"
+cli_commands="$cli_commands show-interfaces_-n_e2"
+
+. $(readlink -f $(dirname $0)/../test.sh)
+main "$@"

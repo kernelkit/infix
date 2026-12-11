@@ -1,0 +1,252 @@
+{
+  "ietf-hardware:hardware": {
+    "component": [
+      {
+        "class": "infix-hardware:modem",
+        "infix-hardware:modem-state": {
+          "cellular": {
+            "network-type": "lte",
+            "operator-name": "Example Mobile",
+            "registration-state": "roaming"
+          },
+          "manufacturer": "Quectel",
+          "model": "EM06-E",
+          "signal-quality": 64
+        },
+        "name": "modem0"
+      },
+      {
+        "class": "infix-hardware:modem",
+        "infix-hardware:modem-state": {
+          "manufacturer": "Quectel",
+          "model": "EM06-E"
+        },
+        "name": "modem1"
+      }
+    ]
+  },
+  "ietf-interfaces:interfaces": {
+    "interface": [
+      {
+        "ietf-ip:ipv4": {
+          "infix-dhcp-client:dhcp": {
+            "lease": {
+              "state": "no-lease"
+            }
+          },
+          "mtu": 1500
+        },
+        "if-index": 3,
+        "last-change": "2023-01-01T09:00:00+00:00",
+        "name": "dhcp1",
+        "oper-status": "down",
+        "phys-address": "02:00:00:00:00:03",
+        "statistics": {
+          "in-octets": "84213",
+          "out-octets": "31456"
+        },
+        "type": "infix-if-type:ethernet"
+      },
+      {
+        "ietf-ip:ipv4": {
+          "mtu": 1500
+        },
+        "if-index": 5,
+        "infix-interfaces:lag": {
+          "lacp": {
+            "actor-key": 9,
+            "aggregator-id": 1,
+            "hash": "layer2",
+            "mode": "active",
+            "partner-key": 9,
+            "partner-mac": "00:a0:85:00:03:00",
+            "rate": "fast",
+            "system-priority": 65535
+          },
+          "link-monitor": {
+            "debounce": {
+              "down": 0,
+              "up": 0
+            }
+          },
+          "mode": "lacp"
+        },
+        "last-change": "2023-01-01T09:00:00+00:00",
+        "lower-layer-if": [
+          "eth3"
+        ],
+        "name": "lag1",
+        "oper-status": "up",
+        "phys-address": "02:00:00:00:00:05",
+        "statistics": {
+          "in-octets": "84213",
+          "out-octets": "31456"
+        },
+        "type": "infix-if-type:lag"
+      },
+      {
+        "higher-layer-if": [
+          "lag1"
+        ],
+        "if-index": 8,
+        "infix-interfaces:lag-port": {
+          "lacp": {
+            "actor-state": [
+              "active",
+              "short_timeout",
+              "aggregating",
+              "in_sync",
+              "collecting",
+              "distributing"
+            ],
+            "aggregator-id": 1,
+            "partner-state": [
+              "active",
+              "short_timeout",
+              "aggregating",
+              "in_sync",
+              "collecting",
+              "distributing"
+            ]
+          },
+          "lag": "lag1",
+          "link-failures": 0,
+          "state": "active"
+        },
+        "last-change": "2023-01-01T09:00:00+00:00",
+        "name": "eth3",
+        "oper-status": "up",
+        "phys-address": "02:00:00:00:00:05",
+        "statistics": {
+          "in-octets": "84213",
+          "out-octets": "31456"
+        },
+        "type": "infix-if-type:ethernet"
+      },
+      {
+        "higher-layer-if": [
+          "br0"
+        ],
+        "if-index": 12,
+        "infix-interfaces:wifi": {
+          "mesh-point": {
+            "mesh-id": "backhaul",
+            "paths": {
+              "path": [
+                {
+                  "active": true,
+                  "destination": "f0:09:0d:aa:00:01",
+                  "expires": 4200,
+                  "hop-count": 1,
+                  "metric": 120,
+                  "next-hop": "f0:09:0d:aa:00:01"
+                },
+                {
+                  "active": true,
+                  "destination": "f0:09:0d:aa:00:03",
+                  "expires": 3100,
+                  "hop-count": 2,
+                  "metric": 410,
+                  "next-hop": "f0:09:0d:aa:00:02"
+                }
+              ]
+            },
+            "peers": {
+              "peer": [
+                {
+                  "connected-time": 3725,
+                  "mac-address": "f0:09:0d:aa:00:01",
+                  "rx-bytes": "204800",
+                  "rx-packets": 1520,
+                  "rx-speed": 8667,
+                  "signal-strength": -55,
+                  "standard": "11ax",
+                  "tx-bytes": "1048576",
+                  "tx-packets": 1811,
+                  "tx-speed": 12010
+                },
+                {
+                  "connected-time": 3725,
+                  "mac-address": "f0:09:0d:aa:00:02",
+                  "rx-bytes": "204800",
+                  "rx-packets": 1520,
+                  "rx-speed": 8667,
+                  "signal-strength": -67,
+                  "standard": "11ax",
+                  "tx-bytes": "1048576",
+                  "tx-packets": 1811,
+                  "tx-speed": 12010
+                }
+              ]
+            }
+          },
+          "radio": "radio1"
+        },
+        "last-change": "2023-01-01T09:00:00+00:00",
+        "name": "wifi-mesh",
+        "oper-status": "up",
+        "phys-address": "f0:09:0d:36:5f:88",
+        "statistics": {
+          "in-octets": "84213",
+          "out-octets": "31456"
+        },
+        "type": "infix-if-type:wifi"
+      },
+      {
+        "ietf-ip:ipv4": {
+          "address": [
+            {
+              "ip": "10.142.87.33",
+              "origin": "other",
+              "prefix-length": 30
+            }
+          ],
+          "mtu": 1500
+        },
+        "if-index": 14,
+        "infix-interfaces:wwan": {
+          "bearer-state": {
+            "connected": true,
+            "total-duration": 7325
+          },
+          "modem": "modem0"
+        },
+        "last-change": "2023-01-01T09:00:00+00:00",
+        "name": "wwan0",
+        "oper-status": "up",
+        "phys-address": "12:34:56:78:9a:bc",
+        "statistics": {
+          "in-octets": "84213",
+          "out-octets": "31456"
+        },
+        "type": "infix-if-type:modem"
+      },
+      {
+        "if-index": 15,
+        "infix-interfaces:wwan": {
+          "bearer-state": {
+            "connected": false,
+            "connection-failed-reason": "no-service"
+          },
+          "modem": "modem1"
+        },
+        "last-change": "2023-01-01T09:00:00+00:00",
+        "name": "wwan1",
+        "oper-status": "down",
+        "phys-address": "12:34:56:78:9a:bd",
+        "statistics": {
+          "in-octets": "84213",
+          "out-octets": "31456"
+        },
+        "type": "infix-if-type:modem"
+      }
+    ]
+  },
+  "ietf-routing:routing": {
+    "interfaces": {
+      "interface": [
+        "wwan0"
+      ]
+    }
+  }
+}

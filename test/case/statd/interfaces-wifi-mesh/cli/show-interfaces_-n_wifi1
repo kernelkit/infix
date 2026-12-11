@@ -1,0 +1,20 @@
+[1mwifi1[0m: wifi, [32mup[39m
+────
+[1mLink[0m
+physical address   : 06:a1:85:00:01:00
+mtu                : 1500
+last change        : in 1439 days and 21 hours
+higher-layer-if    : br0
+index              : 19
+─────────
+[1mAddresses[0m
+ip forwarding      : disabled
+─────
+[1mWi-Fi[0m
+mode               : access-point
+ssid               : campus
+connected stations : 0
+───────
+[1mTraffic[0m
+in-octets          : 1543
+out-octets         : 57751

@@ -1,0 +1,10 @@
+[7m⚑  INTERFACE  PROTOCOL  STATE   DATA                                                                 [0m
+   dhcp1      ethernet  [31mDOWN[39m    02:00:00:00:00:03
+   lag1       lag       [32mUP[39m      lacp: active, rate: fast (1s), hash: layer2
+   │          ethernet          02:00:00:00:00:05
+   └ eth3     lag       [32mACTIVE[39m  active, short_timeout, aggregating, in_sync, collecting, distributing
+   wifi-mesh  wifi      [32mUP[39m      Mesh, mesh-id: backhaul, peers: 2
+              ethernet          f0:09:0d:36:5f:88
+⇅  wwan0      modem     [32mUP[39m      lte, Example Mobile (roaming), signal: [32mgood[39m
+              ipv4              10.142.87.33/30 (other)
+   wwan1      modem     [31mDOWN[39m    not connected (no-service)

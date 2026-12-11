@@ -1,0 +1,26 @@
+[1mwg0[0m: wireguard, [32mup[39m
+────
+[1mLink[0m
+mtu                : 1420
+last change        : in 1439 days and 21 hours
+index              : 15
+─────────
+[1mAddresses[0m
+ipv4               : 10.0.0.1/24 (static)
+ipv6               : fd00::1/64 (static)
+ip forwarding      : disabled
+─────────
+[1mWireGuard[0m
+peers              : 1
+
+  Peer 1:
+    public key        : 2pytpunN+e3V9e5asMXP+UqKoerFm08KWzcFYoWP41k=
+    status            : [32mUP[39m
+    endpoint          : 192.168.50.2:51820
+    latest handshake  : 2026-12-11T09:15:40+00:00
+    transfer tx       : 452 bytes
+    transfer rx       : 364 bytes
+───────
+[1mTraffic[0m
+in-octets          : 364
+out-octets         : 452

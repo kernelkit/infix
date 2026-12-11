@@ -1,0 +1,22 @@
+[1mwwan0[0m: modem, [32mup[39m
+────
+[1mLink[0m
+physical address   : 12:34:56:78:9a:bc
+mtu                : 1500
+last change        : 3 hours and 0 minutes ago
+index              : 14
+─────────
+[1mAddresses[0m
+ipv4               : 10.142.87.33/30 (other)
+ip forwarding      : enabled
+─────
+[1mModem[0m
+modem              : modem0 (Quectel EM06-E)
+operator           : Example Mobile (roaming)
+network            : lte
+signal             : 64% [32mgood[39m
+bearer             : connected, for 2h
+───────
+[1mTraffic[0m
+in-octets          : 84213
+out-octets         : 31456

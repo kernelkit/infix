@@ -26,6 +26,10 @@ All notable changes to the project are documented in this file.
   interface, lists the mesh nodes the device has a path to and the peer
   each is reached through.  `show interface NAME` and the interface
   page in the WebUI list them, see [Mesh Paths][mesh-paths]
+- `show interface NAME` now starts with a line that sums up the
+  interface, its type, status and link speed, followed by titled groups:
+  link, addresses, DHCP client, traffic, and so on.  Rows without a value
+  are left out, and the description of the interface is shown
 - DHCP changes:
   - New DHCP relay agent, with support for option 82, the relay agent
     information option.  It relays per bridge port, to a server in the

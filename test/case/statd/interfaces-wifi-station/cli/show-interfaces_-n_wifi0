@@ -1,0 +1,30 @@
+[1mwifi0[0m: wifi, [32mup[39m
+────
+[1mLink[0m
+physical address   : 06:a0:85:00:01:00
+mtu                : 1500
+last change        : in 1439 days and 21 hours
+index              : 18
+─────────
+[1mAddresses[0m
+ipv4               : 192.168.20.100/24 (dhcp)
+ip forwarding      : disabled
+─────────────────────────────────────────────────────
+[1mDHCP client: bound, expires in 1439 days and 22 hours[0m
+server             : 192.168.20.1
+lease time         : 3600 s
+acquired           : 2026-12-11 09:12:32 (in 1439 days and 21 hours)
+expires            : 2026-12-11 10:12:32 (in 1439 days and 22 hours)
+─────
+[1mWi-Fi[0m
+mode               : station
+ssid               : infix-test
+bssid              : 06:a0:85:00:03:00
+standard           : 11ax
+signal             : -30 dBm ([1;32mexcellent[0m)
+rx bitrate         : 6.0 Mbps
+tx bitrate         : 26.0 Mbps
+───────
+[1mTraffic[0m
+in-octets          : 9999
+out-octets         : 18242

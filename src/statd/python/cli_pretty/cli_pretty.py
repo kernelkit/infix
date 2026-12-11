@@ -1689,35 +1689,7 @@ class Iface:
         name = (self.wwan or {}).get('modem')
         return Iface._modems.get(name, {}).get('infix-hardware:modem-state', {})
 
-    def pr_wwan(self):
-        """The modem of a modem interface, its network, and the bearer"""
-        name = self.wwan.get('modem')
-        if name:
-            ms = self._modem_state()
-            model = " ".join(v for v in (ms.get('manufacturer'), ms.get('model')) if v)
-            print(f"{'modem':<{19}}: {name}" + (f" ({model})" if model else ""))
-            cell = ms.get('cellular', {})
-            if cell.get('operator-name'):
-                roaming = " (roaming)" if cell.get('registration-state') == 'roaming' else ""
-                print(f"{'operator':<{19}}: {cell['operator-name']}{roaming}")
-            if cell.get('network-type'):
-                print(f"{'network':<{19}}: {cell['network-type']}")
-            quality = ms.get('signal-quality')
-            if quality is not None:
-                print(f"{'signal':<{19}}: {quality}% {signal_quality_to_status(quality)}")
-
-        bearer = self.wwan.get('bearer-state')
-        if not bearer:
-            return
-        if bearer.get('connected'):
-            secs = int(bearer.get('total-duration', 0) or 0)
-            since = f", for {format_uptime_seconds(secs)}" if secs else ""
-            print(f"{'bearer':<{19}}: connected{since}")
-        else:
-            reason = bearer.get('connection-failed-reason')
-            print(f"{'bearer':<{19}}: disconnected" + (f" ({reason})" if reason else ""))
-
-    def pr_dhcp_lease(self, label, family, node):
+    def pr_dhcp_lease(self, title, family, node):
         """Print the lease of the interface's DHCP client, if it has one"""
         lease = (self.data.get(family) or {}).get(node, {}).get('lease')
         if not lease:
@@ -1725,221 +1697,251 @@ class Iface:
 
         def when(leaf):
             date = Date.from_yang(lease.get(leaf))
-            return date.strftime("%Y-%m-%d %H:%M:%S") if date else ""
+            return f"{date.strftime('%Y-%m-%d %H:%M:%S')} ({date.pretty()})" if date else ""
 
-        rows = [("state", lease.get("state")), ("server", lease.get("server"))]
+        state = lease.get("state", "")
+        expires = Date.from_yang(lease.get("expires"))
+        if expires:
+            state += f", expires {expires.pretty()}"
+
+        rows = [("server", lease.get("server"))]
         if "lease-time" in lease:
             rows.append(("lease time", f"{lease['lease-time']} s"))
         rows += [(leaf, when(leaf)) for leaf in ("acquired", "renewed", "expires", "updated")]
         for prefix in lease.get("delegated-prefix", []):
             date = Date.from_yang(prefix.get("valid-until"))
             until = f", valid until {date.strftime('%Y-%m-%d %H:%M:%S')}" if date else ""
-            rows.append(("prefix", f"{prefix.get('prefix', '')}{until}"))
+            rows.append(("delegated prefix", f"{prefix.get('prefix', '')}{until}"))
         rows += [(name, ", ".join(lease.get(leaf, [])))
                  for name, leaf in (("router", "router"), ("dns server", "dns-server"),
                                     ("search", "search"), ("ntp server", "ntp-server"))]
         rows.append(("hostname", lease.get("hostname")))
 
-        for name, value in rows:
-            if value:
-                print(f"{label + ' ' + name:<{19}}: {value}")
+        if not self._pr_group(f"{title}: {state}", rows):
+            Decore.title(f"{title}: {state}")
+
+    @staticmethod
+    def _pr_group(title, rows):
+        """Print a titled group of (label, value) rows, a value may be a list.
+
+        Rows without a value are left out, and so is a group without rows.
+        """
+        rows = [(label, value) for label, value in rows if value not in (None, "", [])]
+        if not rows:
+            return False
+        Decore.title(title)
+        for label, value in rows:
+            Iface._pr_label_list(label, value if isinstance(value, list) else [value])
+        return True
+
+    def _summary(self):
+        """One line with name, type, status and, on a link, its speed"""
+        parts = [self.type.split(':')[1]]
+        if self.oper():
+            dec = Decore.green if self.oper() == "up" else Decore.red
+            parts.append(dec(self.oper(detail=True)))
+        if self.speed:
+            link = f"{int(self.speed) // 1_000_000} Mbps"
+            if self.duplex:
+                link += f" {self.duplex} duplex"
+            parts.append(link)
+        return f"{Decore.bold(self.name)}: {', '.join(parts)}"
+
+    def _rows_link(self):
+        # Older operational data only has the VLAN augment's lower-layer-if
+        lower = self.lower_layer or ([self.lower_if] if self.lower_if else [])
+        autoneg = "" if self.autoneg == 'unknown' else "on" if self.autoneg else "off"
+        last = Date.from_yang(self.last_change).pretty() if self.last_change else ""
+        return [
+            ("description", self.data.get('description')),
+            ("physical address", self.phys_address),
+            ("mtu", self.mtu),
+            ("link mode", self._phy_label()),
+            ("auto-negotiation", autoneg),
+            ("advertised", [self._pmd_label(pmd) for pmd in self.advertised or []]),
+            ("supported", [self._pmd_label(pmd) for pmd in self.supported or []]),
+            ("last change", last),
+            ("lower-layer-if", lower),
+            ("higher-layer-if", self.higher_layer),
+            ("index", self.index),
+        ]
+
+    def _rows_addresses(self):
+        def lines(addrs):
+            return [f"{addr['ip']}/{addr['prefix-length']}" +
+                    (f" ({addr['origin']})" if addr.get('origin') else "")
+                    for addr in addrs or []]
+
+        forwarding = "enabled" if self.name in Iface._routing_ifaces else "disabled"
+        return [
+            ("ipv4", lines(self.ipv4_addr)),
+            ("ipv6", lines(self.ipv6_addr)),
+            ("ip forwarding", forwarding),
+        ]
+
+    def _rows_lag(self):
+        rows = []
+        if self.lag_mode:
+            rows.append(("mode", self.lag_mode))
+            if self.lag_mode == "lacp":
+                rows += [
+                    ("hash", self.lag_hash),
+                    ("lacp mode", self.lacp_mode),
+                    ("lacp rate", self.lacp_rate),
+                    ("lacp aggregate id", self.lacp_id),
+                    ("lacp sys priority", self.lacp_sys_prio),
+                    ("lacp actor key", self.lacp_actor_key),
+                    ("lacp partner key", self.lacp_partner_key),
+                    ("lacp partner mac", self.lacp_partner_mac),
+                ]
+            else:
+                rows += [
+                    ("type", self.lag_type),
+                    ("hash", self.lag_hash),
+                    ("link debounce up", f"{self.link_updelay} msec"),
+                    ("link debounce down", f"{self.link_downdelay} msec"),
+                ]
+        if self.lag:
+            rows += [("member of", self.lag), ("member state", self.lag_state)]
+            if self.lacp_state:
+                rows += [
+                    ("lacp aggregate id", self.lacp_id),
+                    ("lacp actor state", ', '.join(self.lacp_state)),
+                    ("lacp partner state", ', '.join(self.lacp_pstate)),
+                ]
+            rows.append(("link failure count", str(self.link_failures)))
+        return rows
+
+    def _rows_wifi(self):
+        def rate(speed):
+            return f"{speed / 10:.1f} Mbps" if speed is not None else ""
+
+        def level(signal):
+            return f"{signal} dBm ({signal_to_status(signal)})" if signal is not None else ""
+
+        if "access-point" in self.wifi:
+            ap = self.wifi['access-point']
+            stations = ap.get("stations", {}).get("station", [])
+            return [("mode", "access-point"), ("ssid", ap.get('ssid', "----")),
+                    ("connected stations", str(len(stations)))]
+        if "mesh-point" in self.wifi:
+            mesh = self.wifi['mesh-point']
+            peers = mesh.get("peers", {}).get("peer", [])
+            return [("mode", "mesh-point"), ("mesh-id", mesh.get('mesh-id', "----")),
+                    ("connected peers", str(len(peers)))]
+        if "wds-link" in self.wifi:
+            wds = self.wifi['wds-link']
+            return [("mode", "wds-link"),
+                    ("connected", 'yes' if wds.get('connected') else 'no'),
+                    ("signal", level(wds.get('signal-strength'))),
+                    ("rx bitrate", rate(wds.get('rx-speed'))),
+                    ("tx bitrate", rate(wds.get('tx-speed')))]
+        station = self.wifi.get('station', {})
+        return [("mode", "station"), ("ssid", station.get('ssid', "----")),
+                ("bssid", station.get('bssid')),
+                ("standard", station.get('standard')),
+                ("signal", level(station.get('signal-strength'))),
+                ("rx bitrate", rate(station.get('rx-speed'))),
+                ("tx bitrate", rate(station.get('tx-speed')))]
+
+    def _rows_wwan(self):
+        """The modem of a modem interface, its network, and the bearer"""
+        rows = []
+        name = self.wwan.get('modem')
+        if name:
+            ms = self._modem_state()
+            model = " ".join(v for v in (ms.get('manufacturer'), ms.get('model')) if v)
+            rows.append(("modem", name + (f" ({model})" if model else "")))
+            cell = ms.get('cellular', {})
+            if cell.get('operator-name'):
+                roaming = " (roaming)" if cell.get('registration-state') == 'roaming' else ""
+                rows.append(("operator", f"{cell['operator-name']}{roaming}"))
+            rows.append(("network", cell.get('network-type')))
+            quality = ms.get('signal-quality')
+            if quality is not None:
+                rows.append(("signal", f"{quality}% {signal_quality_to_status(quality)}"))
+
+        bearer = self.wwan.get('bearer-state')
+        if not bearer:
+            return rows
+        if bearer.get('connected'):
+            secs = int(bearer.get('total-duration', 0) or 0)
+            since = f", for {format_uptime_seconds(secs)}" if secs else ""
+            rows.append(("bearer", f"connected{since}"))
+        else:
+            reason = bearer.get('connection-failed-reason')
+            rows.append(("bearer", "disconnected" + (f" ({reason})" if reason else "")))
+        return rows
+
+    def _rows_tunnel(self):
+        if self.gre:
+            return [("local address", self.gre['local']), ("remote address", self.gre['remote'])]
+        if self.vxlan:
+            return [("local address", self.vxlan['local']),
+                    ("remote address", self.vxlan['remote']),
+                    ("VxLAN id", str(self.vxlan['vni']))]
+        return []
+
+    def pr_wireguard(self):
+        peers = self.wireguard.get('peer-status', {}).get('peer', [])
+        if not peers:
+            return
+        Decore.title("WireGuard")
+        print(f"{'peers':<{19}}: {len(peers)}")
+        for idx, peer in enumerate(peers, 1):
+            print(f"\n  Peer {idx}:")
+
+            if pubkey := peer.get('public-key'):
+                print(f"    {'public key':<{18}}: {pubkey}")
+
+            status = peer.get('connection-status', 'unknown')
+            dec = Decore.green if status == 'up' else Decore.red
+            print(f"    {'status':<{18}}: {dec(status.upper())}")
+
+            if endpoint := peer.get('endpoint-address'):
+                port = peer.get('endpoint-port', '')
+                endpoint_str = f"{endpoint}:{port}" if port else endpoint
+                print(f"    {'endpoint':<{18}}: {endpoint_str}")
+
+            if handshake := peer.get('latest-handshake'):
+                print(f"    {'latest handshake':<{18}}: {handshake}")
+
+            if transfer := peer.get('transfer'):
+                tx = transfer.get('tx-bytes', '0')
+                rx = transfer.get('rx-bytes', '0')
+                print(f"    {'transfer tx':<{18}}: {tx} bytes")
+                print(f"    {'transfer rx':<{18}}: {rx} bytes")
 
     def pr_iface(self):
         if self.is_in_container():
             print(Decore.gray_bg(f"{'owned by container':<{19}}: {', ' . join(self.containers)}"))
 
-        print(f"{'name':<{19}}: {self.name}")
-        print(f"{'type':<{19}}: {self.type.split(':')[1]}")
-        print(f"{'index':<{19}}: {self.index}")
-
-        if self.mtu:
-            print(f"{'mtu':<{19}}: {self.mtu}")
-        if self.oper():
-            print(f"{'operational status':<{19}}: {self.oper(detail=True)}")
-        if self.last_change:
-            print(f"{'last change':<{19}}: {Date.from_yang(self.last_change).pretty()}")
-
-        forwarding = "enabled" if self.name in Iface._routing_ifaces else "disabled"
-        print(f"{'ip forwarding':<{19}}: {forwarding}")
-
-        # Older operational data only has the VLAN augment's lower-layer-if
-        lower = self.lower_layer or ([self.lower_if] if self.lower_if else [])
-        if lower:
-            self._pr_label_list('lower-layer-if', lower)
-        if self.higher_layer:
-            self._pr_label_list('higher-layer-if', self.higher_layer)
-
-        if label := self._phy_label():
-            print(f"{'link mode':<{19}}: {label}")
-
-        if self.speed:
-            mbps = int(self.speed) // 1_000_000
-            print(f"{'speed':<{19}}: {mbps}")
-
-        if self.duplex:
-            print(f"{'duplex':<{19}}: {self.duplex}")
-
-        if self.autoneg != 'unknown':
-            val = "on" if self.autoneg else "off"
-            print(f"{'auto-negotiation':<{19}}: {val}")
-
-        if self.advertised:
-            self._pr_label_list('advertised',
-                [self._pmd_label(pmd) for pmd in self.advertised])
-
-        if self.supported:
-            self._pr_label_list('supported',
-                [self._pmd_label(pmd) for pmd in self.supported])
-
-        if self.phys_address:
-            print(f"{'physical address':<{19}}: {self.phys_address}")
-
-        if self.lag_mode:
-            print(f"{'lag mode':<{19}}: {self.lag_mode}")
-            if self.lag_mode == "lacp":
-                print(f"{'lag hash':<{19}}: {self.lag_hash}")
-                print(f"{'lacp mode':<{19}}: {self.lacp_mode}")
-                print(f"{'lacp rate':<{19}}: {self.lacp_rate}")
-                print(f"{'lacp aggregate id':<{19}}: {self.lacp_id}")
-                print(f"{'lacp sys priority':<{19}}: {self.lacp_sys_prio}")
-                print(f"{'lacp actor key':<{19}}: {self.lacp_actor_key}")
-                print(f"{'lacp partner key':<{19}}: {self.lacp_partner_key}")
-                print(f"{'lacp partner mac':<{19}}: {self.lacp_partner_mac}")
-            else:
-                print(f"{'lag type':<{19}}: {self.lag_type}")
-                print(f"{'lag hash':<{19}}: {self.lag_hash}")
-                print(f"{'link debounce up':<{19}}: {self.link_updelay} msec")
-                print(f"{'link debounce down':<{19}}: {self.link_downdelay} msec")
-
-        if self.lag:
-            print(f"{'lag member':<{19}}: {self.lag}")
-            print(f"{'lag member state':<{19}}: {self.lag_state}")
-            if self.lacp_state:
-                print(f"{'lacp aggregate id':<{19}}: {self.lacp_id}")
-                print(f"{'lacp actor state':<{19}}: {', '.join(self.lacp_state)}")
-                print(f"{'lacp partner state':<{19}}: {', '.join(self.lacp_pstate)}")
-            print(f"{'link failure count':<{19}}: {self.link_failures}")
-
-        def _addr_lines(addrs):
-            for addr in addrs:
-                origin = f"({addr['origin']})" if addr.get('origin') else ""
-                yield f"{addr['ip']}/{addr['prefix-length']} {origin}"
-
-        self._pr_label_list('ipv4 addresses', list(_addr_lines(self.ipv4_addr)))
-        self._pr_label_list('ipv6 addresses', list(_addr_lines(self.ipv6_addr)))
-        self.pr_dhcp_lease('dhcp', 'ietf-ip:ipv4', 'infix-dhcp-client:dhcp')
-        self.pr_dhcp_lease('dhcpv6', 'ietf-ip:ipv6', 'infix-dhcpv6-client:dhcp')
-
-        if self.in_octets and self.out_octets:
-            print(f"{'in-octets':<{19}}: {self.in_octets}")
-            print(f"{'out-octets':<{19}}: {self.out_octets}")
+        print(self._summary())
+        self._pr_group("Link", self._rows_link())
+        self._pr_group("Link Aggregation", self._rows_lag())
+        self._pr_group("Addresses", self._rows_addresses())
+        self.pr_dhcp_lease("DHCP client", 'ietf-ip:ipv4', 'infix-dhcp-client:dhcp')
+        self.pr_dhcp_lease("DHCPv6 client", 'ietf-ip:ipv6', 'infix-dhcpv6-client:dhcp')
 
         if self.wifi:
+            self._pr_group("Wi-Fi", self._rows_wifi())
             if "access-point" in self.wifi:
-                ap = self.wifi['access-point']
-                mode = "access-point"
-                ssid = ap.get('ssid', "----")
-                stations_data = ap.get("stations", {})
-                stations = stations_data.get("station", [])
-                print(f"{'mode':<{19}}: {mode}")
-                print(f"{'ssid':<{19}}: {ssid}")
-                print(f"{'connected stations':<{19}}: {len(stations)}")
                 self.pr_wifi_stations()
             elif "mesh-point" in self.wifi:
-                mesh = self.wifi['mesh-point']
-                mode = "mesh-point"
-                mesh_id = mesh.get('mesh-id', "----")
-                peers_data = mesh.get("peers", {})
-                peers = peers_data.get("peer", [])
-                print(f"{'mode':<{19}}: {mode}")
-                print(f"{'mesh-id':<{19}}: {mesh_id}")
-                print(f"{'connected peers':<{19}}: {len(peers)}")
                 self.pr_wifi_peers()
                 self.pr_wifi_paths()
-            elif "wds-link" in self.wifi:
-                wds = self.wifi['wds-link']
-                signal = wds.get('signal-strength')
-                print(f"{'mode':<{19}}: wds-link")
-                print(f"{'connected':<{19}}: {'yes' if wds.get('connected') else 'no'}")
-                if signal is not None:
-                    print(f"{'signal':<{19}}: {signal} dBm ({signal_to_status(signal)})")
-                rx_speed = wds.get('rx-speed')
-                tx_speed = wds.get('tx-speed')
-                if rx_speed is not None:
-                    print(f"{'rx bitrate':<{19}}: {rx_speed / 10:.1f} Mbps")
-                if tx_speed is not None:
-                    print(f"{'tx bitrate':<{19}}: {tx_speed / 10:.1f} Mbps")
-            else:
-                mode = "station"
-                station = self.wifi.get('station', {})
-                signal = station.get('signal-strength')
-                ssid = station.get('ssid', "----")
-                bssid = station.get('bssid')
-                print(f"{'mode':<{19}}: {mode}")
-                print(f"{'ssid':<{19}}: {ssid}")
-                if bssid is not None:
-                    print(f"{'bssid':<{19}}: {bssid}")
-                if station.get('standard'):
-                    print(f"{'standard':<{19}}: {station['standard']}")
-                if signal is not None:
-                    signal_status = signal_to_status(signal)
-                    print(f"{'signal':<{19}}: {signal} dBm ({signal_status})")
-                rx_speed = station.get('rx-speed')
-                tx_speed = station.get('tx-speed')
-                if rx_speed is not None:
-                    print(f"{'rx bitrate':<{19}}: {rx_speed / 10:.1f} Mbps")
-                if tx_speed is not None:
-                    print(f"{'tx bitrate':<{19}}: {tx_speed / 10:.1f} Mbps")
 
         if self.wwan:
-            self.pr_wwan()
+            self._pr_group("Modem", self._rows_wwan())
 
-        if self.gre:
-            print(f"{'local address':<{19}}: {self.gre['local']}")
-            print(f"{'remote address':<{19}}: {self.gre['remote']}")
-
-        if self.vxlan:
-            print(f"{'local address':<{19}}: {self.vxlan['local']}")
-            print(f"{'remote address':<{19}}: {self.vxlan['remote']}")
-            print(f"{'VxLAN id':<{19}}: {self.vxlan['vni']}")
+        self._pr_group("Tunnel", self._rows_tunnel())
 
         if self.wireguard:
-            peer_status = self.wireguard.get('peer-status', {})
-            peers = peer_status.get('peer', [])
-            if peers:
-                print(f"{'peers':<{19}}: {len(peers)}")
-                for idx, peer in enumerate(peers, 1):
-                    print(f"\n  Peer {idx}:")
+            self.pr_wireguard()
 
-                    # Public key (always 44 chars: 43 + '=')
-                    if pubkey := peer.get('public-key'):
-                        print(f"    {'public key':<{18}}: {pubkey}")
-
-                    # Connection status with color
-                    status = peer.get('connection-status', 'unknown')
-                    if status == 'up':
-                        status_str = Decore.green(status.upper())
-                    else:
-                        status_str = Decore.red(status.upper())
-                    print(f"    {'status':<{18}}: {status_str}")
-
-                    # Endpoint information
-                    if endpoint := peer.get('endpoint-address'):
-                        port = peer.get('endpoint-port', '')
-                        endpoint_str = f"{endpoint}:{port}" if port else endpoint
-                        print(f"    {'endpoint':<{18}}: {endpoint_str}")
-
-                    # Latest handshake
-                    if handshake := peer.get('latest-handshake'):
-                        print(f"    {'latest handshake':<{18}}: {handshake}")
-
-                    # Transfer statistics
-                    if transfer := peer.get('transfer'):
-                        tx = transfer.get('tx-bytes', '0')
-                        rx = transfer.get('rx-bytes', '0')
-                        print(f"    {'transfer tx':<{18}}: {tx} bytes")
-                        print(f"    {'transfer rx':<{18}}: {rx} bytes")
-
+        if self.in_octets and self.out_octets:
+            self._pr_group("Traffic", [("in-octets", str(self.in_octets)),
+                                       ("out-octets", str(self.out_octets))])
 
         Qos(self.data).pr_detail()
 

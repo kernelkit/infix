@@ -1,0 +1,17 @@
+[1mwwan1[0m: modem, [31mdown[39m
+────
+[1mLink[0m
+physical address   : 12:34:56:78:9a:bd
+last change        : 3 hours and 0 minutes ago
+index              : 15
+─────────
+[1mAddresses[0m
+ip forwarding      : disabled
+─────
+[1mModem[0m
+modem              : modem1 (Quectel EM06-E)
+bearer             : disconnected (no-service)
+───────
+[1mTraffic[0m
+in-octets          : 84213
+out-octets         : 31456
