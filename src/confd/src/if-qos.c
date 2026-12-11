@@ -19,6 +19,9 @@
 #define MAX_GATE_ENTRIES 1024	/* where the port names no limit of its own */
 #define MAX_MBPS   1000000	/* 1 Tbps, bounds a speed read from the system */
 #define NSEC_PER_SEC 1000000000ULL
+#define MAX_TRUST   2		/* trusted fields, each a block of a hundred filter prefs */
+#define FILTER_VARIANTS 4	/* prefs a block uses, one per protocol matched */
+#define PREF_DEFAULT 900	/* catch-all after the trusted fields */
 
 /*
  * IEEE 802.1Q-2022 Table 8-5, recommended priority to traffic class
@@ -890,7 +893,7 @@ enum trust {
 struct qos_ingress {
 	const char *order;
 	int        nfields;
-	enum trust field[2];
+	enum trust field[MAX_TRUST];
 	int        dflt;
 	int8_t     pcp[NUM_PRIO][2];	/* [pcp][dei] to priority, -1 unset */
 	int8_t     dscp[64];		/* to priority, -1 untrusted */
@@ -999,7 +1002,7 @@ static void gen_ingress_dcb(FILE *fp, const char *ifname, const struct qos_ingre
  */
 static void gen_ingress_flower(FILE *fp, const char *ifname, const struct qos_ingress *in)
 {
-	static const char *ipproto[] = {
+	static const char *ipproto[FILTER_VARIANTS] = {
 		"protocol ip flower skip_hw",
 		"protocol ipv6 flower skip_hw",
 		"protocol 802.1Q flower skip_hw vlan_ethtype ip",
@@ -1008,7 +1011,7 @@ static void gen_ingress_flower(FILE *fp, const char *ifname, const struct qos_in
 	int f, i, p, pref = 100;
 
 	fputs("tc -force -batch - <<EOF\n", fp);
-	fprintf(fp, "qdisc add dev %s clsact\n", ifname);
+	fprintf(fp, "qdisc replace dev %s clsact\n", ifname);
 
 	for (f = 0; f < in->nfields; f++, pref += 100) {
 		if (in->field[f] == TRUST_PCP) {
@@ -1034,8 +1037,8 @@ static void gen_ingress_flower(FILE *fp, const char *ifname, const struct qos_in
 		}
 	}
 
-	fprintf(fp, "filter add dev %s ingress pref 900 matchall skip_hw action skbedit priority %d\n",
-		ifname, in->dflt);
+	fprintf(fp, "filter add dev %s ingress pref %d matchall skip_hw action skbedit priority %d\n",
+		ifname, PREF_DEFAULT, in->dflt);
 	fputs("EOF\n", fp);
 }
 
@@ -1066,7 +1069,7 @@ static void gen_remark_pedit(FILE *fp, const char *ifname)
 		const char *match;
 		const char *munge;
 		const char *csum;
-	} variants[] = {
+	} variants[FILTER_VARIANTS] = {
 		{ "cmp(u16 at 12 layer link eq 0x0800)", "ip dsfield", " pipe action csum ip" },
 		{ "cmp(u16 at 12 layer link eq 0x86dd)", "ip6 traffic_class", "" },
 		{ "cmp(u16 at 12 layer link eq 0x8100) and cmp(u16 at 16 layer link eq 0x0800)",
@@ -1077,7 +1080,7 @@ static void gen_remark_pedit(FILE *fp, const char *ifname)
 	int i, v;
 
 	fputs("tc -force -batch - <<EOF\n", fp);
-	fprintf(fp, "qdisc add dev %s clsact\n", ifname);
+	fprintf(fp, "qdisc replace dev %s clsact\n", ifname);
 	for (i = 0; i < NUM_PRIO; i++)
 		for (v = 0; v < (int)NELEMS(variants); v++)
 			fprintf(fp, "filter add dev %s egress pref %d protocol all basic match %s "
@@ -1371,6 +1374,24 @@ static void gen_egress(FILE *fp, const char *ifname, struct qos_egress *eg)
 		gen_shaper_log(fp, ifname, "credit-based-shaper");
 }
 
+/*
+ * Remove the filters of gen_ingress_flower() and gen_remark_pedit().
+ * The qdisc stays, it may hold filters that are not ours.
+ */
+static void gen_filter_flush(FILE *fp, const char *ifname)
+{
+	int f, p;
+
+	fputs("tc -force -batch - 2>/dev/null <<EOF\n", fp);
+	for (f = 1; f <= MAX_TRUST; f++)
+		for (p = 0; p < FILTER_VARIANTS; p++)
+			fprintf(fp, "filter del dev %s ingress pref %d\n", ifname, f * 100 + p);
+	fprintf(fp, "filter del dev %s ingress pref %d\n", ifname, PREF_DEFAULT);
+	for (p = 0; p < FILTER_VARIANTS; p++)
+		fprintf(fp, "filter del dev %s egress pref %d\n", ifname, 100 + p);
+	fputs("EOF\n", fp);
+}
+
 static int gen_reset(struct dagger *net, const char *ifname)
 {
 	FILE *fp;
@@ -1381,8 +1402,8 @@ static int gen_reset(struct dagger *net, const char *ifname)
 
 	fputs("tc -force -batch - 2>/dev/null <<EOF\n", fp);
 	fprintf(fp, "qdisc del dev %s root\n", ifname);
-	fprintf(fp, "qdisc del dev %s clsact\n", ifname);
 	fputs("EOF\n", fp);
+	gen_filter_flush(fp, ifname);
 	fputs("dcb -f -b - 2>/dev/null <<EOF\n", fp);
 	fprintf(fp, "app flush dev %s default-prio pcp-prio dscp-prio\n", ifname);
 	fprintf(fp, "rewr flush dev %s prio-pcp prio-dscp\n", ifname);
@@ -1510,7 +1531,7 @@ int netdag_gen_qos(sr_session_ctx_t *session, struct dagger *net, struct lyd_nod
 	ingress = lydx_get_child(src, "ingress");
 	remark  = lydx_get_descendant(lyd_child(src), "egress", "remark", NULL);
 
-	fprintf(fp, "tc qdisc del dev %s clsact 2>/dev/null\n", ifname);
+	gen_filter_flush(fp, ifname);
 	gen_ingress(fp, ifname, ingress, &eg);
 	gen_remark(fp, ifname, remark, &eg);
 	if (eg.ets_table)
