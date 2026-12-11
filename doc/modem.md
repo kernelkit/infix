@@ -308,17 +308,21 @@ Once connected, the `wwan0` interface receives an IP address from the
 carrier and the default route is installed automatically:
 
 <pre class="cli"><code>admin@example:/> <b>show interface wwan0</b>
-name                : wwan0
-type                : modem
-index               : 5
-mtu                 : 1500
-operational status  : up
-ip forwarding       : enabled
-physical address    : 12:34:56:78:9a:bc
-ipv4 addresses      : 10.142.87.33/30 (other)
-ipv6 addresses      : 2001:db8:1:2::1/64 (other)
-in-octets           : 84213
-out-octets          : 31456
+<b>wwan0</b>: modem, up
+────
+<b>Link</b>
+physical address   : 12:34:56:78:9a:bc
+mtu                : 1500
+index              : 5
+─────────
+<b>Addresses</b>
+ipv4               : 10.142.87.33/30 (other)
+ipv6               : 2001:db8:1:2::1/64 (other)
+ip forwarding      : enabled
+───────
+<b>Traffic</b>
+in-octets          : 84213
+out-octets         : 31456
 </code></pre>
 
 Check the full modem state including signal quality and registration:

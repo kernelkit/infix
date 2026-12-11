@@ -392,10 +392,15 @@ admin@example:/config/interface/wifi0/> <b>leave</b>
 The connection attempt will start immediately. You can verify the connection status:
 
 <pre class="cli"><code>admin@example:/> <b>show interface wifi0</b>
-name               : wifi0
-type               : wifi
-operational status : up
+<b>wifi0</b>: wifi, up
+────
+<b>Link</b>
 physical address   : f0:09:0d:36:5f:86
+─────────
+<b>Addresses</b>
+ip forwarding      : disabled
+─────
+<b>Wi-Fi</b>
 mode               : station
 ssid               : MyHomeNetwork
 bssid              : b4:fb:e4:17:b6:a7
@@ -1023,10 +1028,15 @@ connects, and goes down again when it leaves, or within about half a
 minute if the satellite disappears without notice:
 
 <pre class="cli"><code>admin@root:/> <b>show interface wds-garage</b>
-name               : wds-garage
-type               : wifi
-operational status : up
+<b>wds-garage</b>: wifi, up
+────
+<b>Link</b>
 higher-layer-if    : br0
+─────────
+<b>Addresses</b>
+ip forwarding      : disabled
+─────
+<b>Wi-Fi</b>
 mode               : wds-link
 connected          : yes
 signal             : -48 dBm (good)

@@ -92,9 +92,11 @@ The description is visible in the operational datastore and in `show`
 commands:
 
 <pre class="cli"><code>admin@example:/> <b>show interface eth0</b>
-name               : eth0
+<b>eth0</b>: ethernet, up, 1000 Mbps full duplex
+────
+<b>Link</b>
 description        : Uplink to core switch
-index              : 2
+physical address   : 00:53:00:06:11:01
 ...
 </code></pre>
 
@@ -195,26 +197,24 @@ current state, and how it is stacked with other interfaces.  Here a
 VLAN interface on top of a bridge port:
 
 <pre class="cli"><code>admin@example:/> <b>show interfaces name vlan10</b>
-name               : vlan10
-type               : vlan
-index              : 14
+<b>vlan10</b>: vlan, up
+────
+<b>Link</b>
 mtu                : 1500
-operational status : up
 last change        : 3 hours ago
-ip forwarding      : disabled
 lower-layer-if     : br0
+index              : 14
 …
 admin@example:/> <b>show interfaces name br0</b>
-name               : br0
-type               : bridge
-index              : 13
+<b>br0</b>: bridge, up
+────
+<b>Link</b>
 mtu                : 1500
-operational status : up
 last change        : 3 hours ago
-ip forwarding      : disabled
 lower-layer-if     : eth0
                      eth1
 higher-layer-if    : vlan10
+index              : 13
 …
 </code></pre>
 

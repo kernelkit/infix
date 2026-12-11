@@ -42,32 +42,36 @@ The detail view spells everything out, including auto-negotiation
 state and the speed in Mbps.
 
 <pre class="cli"><code>admin@example:/> <b>show interface eth1</b>
-name               : eth1
-index              : 2
+<b>eth1</b>: ethernet, up, 1000 Mbps full duplex
+────
+<b>Link</b>
+physical address   : 00:53:00:06:11:01
 mtu                : 1500
-operational status : up
 link mode          : 1000baseT
 auto-negotiation   : on
-duplex             : full
-speed              : 1000
-physical address   : 00:53:00:06:11:01
-ipv4 addresses     :
-ipv6 addresses     :
+index              : 2
+─────────
+<b>Addresses</b>
+ip forwarding      : disabled
+───────
+<b>Traffic</b>
 in-octets          : 75581
 out-octets         : 43130
 ...
 admin@example:/> <b>show interface eth4</b>
-name               : eth4
-index              : 5
+<b>eth4</b>: ethernet, up, 100 Mbps full duplex
+────
+<b>Link</b>
+physical address   : 00:53:00:06:11:04
 mtu                : 1500
-operational status : up
 link mode          : 100baseTX
 auto-negotiation   : on
-duplex             : full
-speed              : 100
-physical address   : 00:53:00:06:11:04
-ipv4 addresses     :
-ipv6 addresses     :
+index              : 5
+─────────
+<b>Addresses</b>
+ip forwarding      : disabled
+───────
+<b>Traffic</b>
 in-octets          : 75439
 out-octets         : 550704
 ...
@@ -184,14 +188,12 @@ to confirm what an unknown transceiver actually is — no `ethtool -m`
 round-trip needed.
 
 <pre class="cli"><code>admin@example:/> <b>show interface eth13</b>
-name               : eth13
-type               : ethernet
-operational status : up
+<b>eth13</b>: ethernet, up, 10000 Mbps full duplex
+────
+<b>Link</b>
 link mode          : 10GbaseLR
 auto-negotiation   : off
 supported          : 10GbaseLR
-duplex             : full
-speed              : 10000
 ...
 </code></pre>
 
@@ -205,17 +207,19 @@ the action for an Ethernet port and lists the result below the interface
 details, as shown below.
 
 <pre class="cli"><code>admin@example:/> <b>show interface eth1</b>
-name               : eth1
-index              : 2
+<b>eth1</b>: ethernet, up, 1000 Mbps full duplex
+────
+<b>Link</b>
+physical address   : 00:53:00:06:11:0a
 mtu                : 1500
-operational status : up
 link mode          : 1000baseT
 auto-negotiation   : on
-duplex             : full
-speed              : 1000
-physical address   : 00:53:00:06:11:0a
-ipv4 addresses     :
-ipv6 addresses     :
+index              : 2
+─────────
+<b>Addresses</b>
+ip forwarding      : disabled
+───────
+<b>Traffic</b>
 in-octets          : 75581
 out-octets         : 43130
 ───────────────────

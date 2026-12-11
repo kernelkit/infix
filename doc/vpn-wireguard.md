@@ -360,10 +360,17 @@ wg0             wireguard  UP          2 peers (1 up)
                 ipv6                   fd00::1/64 (static)
 
 admin@example:/> <b>show interface wg0</b>
-name               : wg0
-type               : wireguard
+<b>wg0</b>: wireguard, up
+────
+<b>Link</b>
 index              : 12
-operational status : up
+─────────
+<b>Addresses</b>
+ipv4               : 10.0.0.1/24 (static)
+ipv6               : fd00::1/64 (static)
+ip forwarding      : disabled
+─────────
+<b>WireGuard</b>
 peers              : 2
 
   Peer 1:
