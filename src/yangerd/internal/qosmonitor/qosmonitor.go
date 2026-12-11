@@ -1,6 +1,7 @@
 // Package qosmonitor keeps the QoS operational state of each port: its
 // capabilities, the profile it runs, its classification, traffic classes
-// and remarking, the egress shaper and the other shapers in effect.  The
+// and remarking, the egress shaper and the other shapers in effect, and
+// where it mirrors its traffic to, a filter like the classification.  The
 // qdisc tree and filters are read through a long-lived `tc` batch
 // process and the DCB tables over rtnetlink, one query per port, on
 // rtnetlink TC and DCB events, on link events and on changes to
@@ -362,6 +363,8 @@ func (m *Monitor) read(l link) port {
 		p.Ingress, _ = m.tc.Query(dev + " ingress")
 		egress, _ := m.tc.Query(dev + " egress")
 		p.Remarks = remarksInSoftware(egress)
+		p.MirrorIn = mirrorTo(p.Ingress)
+		p.MirrorOut = mirrorTo(egress)
 	}
 	if data, err := os.ReadFile(filepath.Join(m.runDir, l.Name)); err == nil {
 		p.Profile = string(bytes.TrimSpace(data))
