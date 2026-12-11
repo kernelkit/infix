@@ -1,0 +1,60 @@
+# Nightly build of main for bitVakt: the SBOM and the paths of the
+# build's object files, nothing else.  bitVakt then shows which CVEs
+# exposed in a release are already fixed on main.
+#
+# Only the targets listed are built: bitVakt pairs a nightly build with
+# the releases of its own flavor.  A failure to send is a warning,
+# never a failed build.
+name: Nightly Build
+
+on:
+  schedule:
+    - cron: '5 2 * * *'  # Every night at 02:05 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Infix nightly [${{ matrix.target }}]
+    if: github.repository == 'kernelkit/infix'
+    runs-on: [self-hosted, latest]
+    strategy:
+      matrix:
+        target: [aarch64, x86_64]
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          clean: true
+          submodules: recursive
+
+      - uses: kernelkit/actions/podman-cleanup@v1
+
+      - uses: kernelkit/actions/cache-restore@v1
+        with:
+          target: ${{ matrix.target }}
+
+      # WebUI images bundle the mkdocs User's Guide via post-build.sh.
+      - uses: kernelkit/actions/setup-mkdocs@v1.2
+
+      - name: Configure & Build
+        run: |
+          target=${{ matrix.target }}_defconfig
+          echo "Building $target ..."
+          make $target apply-mirror
+          make
+
+      - name: Generate CycloneDX SBOM
+        run: |
+          make cyclonedx
+
+      - name: Send nightly build to bitVakt
+        uses: bit42-se/bitvakt-workflows/nightly@v1
+        with:
+          project: kernelkit/infix
+          flavor: ${{ matrix.target }}
+          sbom: output/cyclonedx-sbom.json
+          objects: output/build
+          key: ${{ secrets.BITVAKT_KEY }}
