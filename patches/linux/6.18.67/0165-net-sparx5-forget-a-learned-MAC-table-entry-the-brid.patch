@@ -1,0 +1,42 @@
+From ef165b19de166d0a5825bfebf4cc5b722e67040b Mon Sep 17 00:00:00 2001
+From: Joachim Wiberg <troglobit@gmail.com>
+Date: Fri, 11 Dec 2026 14:32:12 +0100
+Subject: [PATCH 165/165] net: sparx5: forget a learned MAC table entry the
+ bridge flushes
+Organization: Wires
+
+A bridge flushes the addresses learned on a port when the topology
+changes, with RSTP on every change of a port's role.  The driver
+ignored the removal of an entry the hardware had learned, so the MAC
+table kept forwarding to the old port.  The bridge no longer had the
+entry, and the driver, which still did, never reported it again.  The
+address was unreachable until its owner sent a frame of its own and
+the hardware learned the new port, or until the entry aged out.
+
+Only ignore the add of a learned entry, which is in the MAC table
+already, and let its removal reach the hardware.
+
+Signed-off-by: Joachim Wiberg <troglobit@gmail.com>
+---
+ drivers/net/ethernet/microchip/sparx5/sparx5_switchdev.c | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/net/ethernet/microchip/sparx5/sparx5_switchdev.c b/drivers/net/ethernet/microchip/sparx5/sparx5_switchdev.c
+index 6f5a47ae0c7a..132b94c7525b 100644
+--- a/drivers/net/ethernet/microchip/sparx5/sparx5_switchdev.c
++++ b/drivers/net/ethernet/microchip/sparx5/sparx5_switchdev.c
+@@ -558,11 +558,12 @@ __sparx5_switchdev_handle_fdb(struct sparx5 *sparx5, struct net_device *dev,
+ 
+ 	switch (event) {
+ 	case SWITCHDEV_FDB_ADD_TO_DEVICE:
+-		fallthrough;
+-	case SWITCHDEV_FDB_DEL_TO_DEVICE:
++		/* What a port learned is in the MAC table already */
+ 		if (sparx5_netdevice_check(orig_dev) &&
+ 		    !fdb_info->added_by_user)
+ 			break;
++		fallthrough;
++	case SWITCHDEV_FDB_DEL_TO_DEVICE:
+ 
+ 		switchdev_work = kzalloc(sizeof(*switchdev_work), GFP_ATOMIC);
+ 		if (!switchdev_work)

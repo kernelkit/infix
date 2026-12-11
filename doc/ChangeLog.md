@@ -89,6 +89,10 @@ All notable changes to the project are documented in this file.
   refused, e.g., 10 and 18 seconds from the defaults, and left the
   interfaces unconfigured.  A `max-age` above 2 × (`forward-delay` - 1)
   is now refused when the configuration is validated
+- Spanning tree on Microchip SparX-5 and LAN969x switches: after a
+  topology change, traffic to an address learned before the change was
+  still sent out the old port and lost, until the owner of the address
+  sent a frame of its own
 - Fix #1611: background traffic prioritized above best effort on devices
   with more than one switch chip
 - Fix #1855: member ports of a LAG in LACP mode were missing from
