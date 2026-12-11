@@ -1,0 +1,37 @@
+[1me2[0m: ethernet, [32mup[39m, 1000 Mbps full duplex
+────
+[1mLink[0m
+physical address   : 00:a0:85:00:03:02
+mtu                : 1500
+auto-negotiation   : off
+last change        : in 1439 days and 21 hours
+index              : 3
+─────────
+[1mAddresses[0m
+ipv6               : 2001:db8::200/128 (dhcp)
+                     fe80::2a0:85ff:fe00:302/64 (link-layer)
+ip forwarding      : disabled
+────────────────────
+[1mDHCPv6 client: bound[0m
+server             : fe80::5cf5:f8ff:fe46:8806
+updated            : 2026-12-11 09:10:03 (in 1439 days and 21 hours)
+delegated prefix   : 2001:eb7::/64, valid until 2026-12-11 10:09:53
+dns server         : 2001:db8::1
+───────
+[1mTraffic[0m
+in-octets          : 18074
+out-octets         : 267033
+──────────────────
+[1mQuality of Service[0m
+trust              : pcp
+default priority   : 0
+
+[7mCLASS  PRIORITIES  ALGORITHM        SHARE  RESERVED[0m
+    7  7           strict-priority                 
+    6  6           strict-priority                 
+    5  5           strict-priority                 
+    4  4           strict-priority                 
+    3  3           strict-priority                 
+    2  2           strict-priority                 
+    1  0           strict-priority                 
+    0  1           strict-priority                 

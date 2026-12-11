@@ -1,0 +1,16 @@
+#!/bin/sh
+# No test leaves these behind: an LACP aggregate, a connected modem, a
+# DHCP client without a lease, and mesh paths, which come from an action
+
+oper_xpaths="/ietf-interfaces:interfaces /ietf-hardware:hardware /ietf-routing:routing"
+
+cli_commands="show-interfaces"
+cli_commands="$cli_commands show-interfaces_-n_dhcp1"
+cli_commands="$cli_commands show-interfaces_-n_lag1"
+cli_commands="$cli_commands show-interfaces_-n_eth3"
+cli_commands="$cli_commands show-interfaces_-n_wifi-mesh"
+cli_commands="$cli_commands show-interfaces_-n_wwan0"
+cli_commands="$cli_commands show-interfaces_-n_wwan1"
+
+. $(readlink -f $(dirname $0)/../test.sh)
+main "$@"

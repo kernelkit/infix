@@ -1,0 +1,31 @@
+[7m⚑  INTERFACE  PROTOCOL   STATE  DATA                                   [0m
+   lo         loopback   [32mUP[39m     
+              ipv4              127.0.0.1/8 (static)
+              ipv6              ::1/128 (static)
+   e1         ethernet   [32mUP[39m     00:a0:85:00:03:01
+              ipv6              fe80::2a0:85ff:fe00:301/64 (link-layer)
+   e2         ethernet   [32mUP[39m     00:a0:85:00:03:02
+              ipv4              192.168.10.1/24 (static)
+              ipv6              2001:db8:3c4d:10::1/64 (static)
+              ipv6              fe80::2a0:85ff:fe00:302/64 (link-layer)
+   e3         ethernet   [32mUP[39m     00:a0:85:00:03:03
+              ipv6              fe80::2a0:85ff:fe00:303/64 (link-layer)
+   e4         ethernet   [32mUP[39m     00:a0:85:00:03:04
+              ipv6              fe80::2a0:85ff:fe00:304/64 (link-layer)
+   e5         ethernet   [32mUP[39m     00:a0:85:00:03:05
+              ipv6              fe80::2a0:85ff:fe00:305/64 (link-layer)
+   e6         ethernet   [32mUP[39m     00:a0:85:00:03:06
+              ipv6              fe80::2a0:85ff:fe00:306/64 (link-layer)
+   e7         ethernet   [32mUP[39m     00:a0:85:00:03:07
+              ipv4              192.168.50.1/24 (static)
+              ipv6              2001:db8:3c4d:50::1/64 (static)
+              ipv6              fe80::2a0:85ff:fe00:307/64 (link-layer)
+   e8         ethernet   [32mUP[39m     00:a0:85:00:03:08
+              ipv6              fe80::2a0:85ff:fe00:308/64 (link-layer)
+   radio0     ethernet   [32mUP[39m     00:a0:85:00:03:09
+              ipv6              fe80::2a0:85ff:fe00:309/64 (link-layer)
+   radio1     ethernet   [32mUP[39m     00:a0:85:00:03:0a
+              ipv6              fe80::2a0:85ff:fe00:30a/64 (link-layer)
+   wg0        wireguard  [32mUP[39m     1 peer (1 up)
+              ipv4              10.0.0.1/24 (static)
+              ipv6              fd00::1/64 (static)

@@ -7,6 +7,24 @@
   name: "containers"
 - case: interfaces-all/test
   name: "interfaces-all"
+- case: interfaces-dhcp/test
+  name: "interfaces-dhcp"
+- case: interfaces-dhcp6/test
+  name: "interfaces-dhcp6"
+- case: interfaces-handwritten/test
+  name: "interfaces-handwritten"
+- case: interfaces-lag/test
+  name: "interfaces-lag"
+- case: interfaces-wifi-ap/test
+  name: "interfaces-wifi-ap"
+- case: interfaces-wifi-mesh/test
+  name: "interfaces-wifi-mesh"
+- case: interfaces-wifi-station/test
+  name: "interfaces-wifi-station"
+- case: interfaces-wifi-wds/test
+  name: "interfaces-wifi-wds"
+- case: interfaces-wireguard/test
+  name: "interfaces-wireguard"
 - case: journal-retention/test.py
   name: "journal-retention"
 - case: qos/test

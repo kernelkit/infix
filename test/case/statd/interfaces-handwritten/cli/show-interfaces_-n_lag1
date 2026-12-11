@@ -1,0 +1,26 @@
+[1mlag1[0m: lag, [32mup[39m
+────
+[1mLink[0m
+physical address   : 02:00:00:00:00:05
+mtu                : 1500
+last change        : 3 hours and 0 minutes ago
+lower-layer-if     : eth3
+index              : 5
+────────────────
+[1mLink Aggregation[0m
+mode               : lacp
+hash               : layer2
+lacp mode          : active
+lacp rate          : fast (1s)
+lacp aggregate id  : 1
+lacp sys priority  : 65535
+lacp actor key     : 9
+lacp partner key   : 9
+lacp partner mac   : 00:a0:85:00:03:00
+─────────
+[1mAddresses[0m
+ip forwarding      : disabled
+───────
+[1mTraffic[0m
+in-octets          : 84213
+out-octets         : 31456

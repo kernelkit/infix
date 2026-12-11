@@ -1,0 +1,12 @@
+#!/bin/sh
+
+oper_xpaths="/ietf-interfaces:interfaces"
+
+gen_test="interfaces/wifi_ap_station_2dut/test.py --band 5GHz"
+gen_iface=d1a
+
+cli_commands="show-interfaces"
+cli_commands="$cli_commands show-interfaces_-n_wifi0"
+
+. $(readlink -f $(dirname $0)/../test.sh)
+main "$@"

@@ -1,0 +1,35 @@
+[1me5[0m: ethernet, [32mup[39m, 1000 Mbps full duplex
+────
+[1mLink[0m
+physical address   : 00:a0:85:00:03:05
+mtu                : 1500
+auto-negotiation   : off
+last change        : in 1439 days and 21 hours
+higher-layer-if    : lag0
+index              : 6
+────────────────
+[1mLink Aggregation[0m
+member of          : lag0
+member state       : active
+link failure count : 1
+─────────
+[1mAddresses[0m
+ip forwarding      : disabled
+───────
+[1mTraffic[0m
+in-octets          : 68966
+out-octets         : 101060
+──────────────────
+[1mQuality of Service[0m
+trust              : pcp
+default priority   : 0
+
+[7mCLASS  PRIORITIES  ALGORITHM        SHARE  RESERVED[0m
+    7  7           strict-priority                 
+    6  6           strict-priority                 
+    5  5           strict-priority                 
+    4  4           strict-priority                 
+    3  3           strict-priority                 
+    2  2           strict-priority                 
+    1  0           strict-priority                 
+    0  1           strict-priority                 

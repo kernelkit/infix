@@ -1,0 +1,24 @@
+[1mwifi0[0m: wifi, [32mup[39m
+────
+[1mLink[0m
+physical address   : 06:a0:85:00:03:00
+mtu                : 1500
+last change        : in 1439 days and 21 hours
+index              : 15
+─────────
+[1mAddresses[0m
+ipv4               : 192.168.20.1/24 (static)
+ip forwarding      : disabled
+─────
+[1mWi-Fi[0m
+mode               : access-point
+ssid               : infix-test
+connected stations : 1
+
+CONNECTED STATIONS:
+[7mMAC                STD   SIGNAL     TIME  RX PKT  TX PKT  RX BYTES  TX BYTES  RX SPEED  TX SPEED[0m
+06:a0:85:00:01:00  11ax  [1;32mexcellent[0m  9s    45      11      23661     1703      6.0       19.5
+───────
+[1mTraffic[0m
+in-octets          : 21991
+out-octets         : 46469

@@ -1,0 +1,13 @@
+#!/bin/sh
+
+oper_xpaths="/ietf-interfaces:interfaces"
+
+gen_test="interfaces/wifi_mesh_roaming/test.py"
+gen_iface=d1a
+
+cli_commands="show-interfaces"
+cli_commands="$cli_commands show-interfaces_-n_wifi0"
+cli_commands="$cli_commands show-interfaces_-n_wifi1"
+
+. $(readlink -f $(dirname $0)/../test.sh)
+main "$@"

@@ -1,0 +1,29 @@
+[1mwifi-mesh[0m: wifi, [32mup[39m
+────
+[1mLink[0m
+physical address   : f0:09:0d:36:5f:88
+last change        : 3 hours and 0 minutes ago
+higher-layer-if    : br0
+index              : 12
+─────────
+[1mAddresses[0m
+ip forwarding      : disabled
+─────
+[1mWi-Fi[0m
+mode               : mesh-point
+mesh-id            : backhaul
+connected peers    : 2
+
+CONNECTED PEERS:
+[7mMAC                SIGNAL  TIME   RX PKT  TX PKT  RX BYTES  TX BYTES  RX SPEED  TX SPEED[0m
+f0:09:0d:aa:00:01  [32mgood[39m    3725s  1520    1811    204800    1048576   866.7     1201.0
+f0:09:0d:aa:00:02  [33mpoor[39m    3725s  1520    1811    204800    1048576   866.7     1201.0
+
+MESH PATHS:
+[7mDESTINATION        NEXT HOP           HOPS  METRIC  ACTIVE  EXPIRES[0m
+f0:09:0d:aa:00:01  f0:09:0d:aa:00:01     1     120  yes        4.2s
+f0:09:0d:aa:00:03  f0:09:0d:aa:00:02     2     410  yes        3.1s
+───────
+[1mTraffic[0m
+in-octets          : 84213
+out-octets         : 31456
