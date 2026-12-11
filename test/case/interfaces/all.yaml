@@ -44,6 +44,9 @@
 - name: PPPoE Client
   case: pppoe_client/test.py
 
+- name: Port Mirroring
+  case: port_mirror/test.py
+
 - name: Bridge Interface Tests
   suite: bridge.yaml
 
