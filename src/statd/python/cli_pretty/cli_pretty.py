@@ -1752,6 +1752,11 @@ class Iface:
         lower = self.lower_layer or ([self.lower_if] if self.lower_if else [])
         autoneg = "" if self.autoneg == 'unknown' else "on" if self.autoneg else "off"
         last = Date.from_yang(self.last_change).pretty() if self.last_change else ""
+        mirror = self.data.get('infix-interfaces:mirror', {})
+        if mirror.get('destination'):
+            mirror = f"{mirror['destination']} ({mirror.get('direction', 'both')})"
+        else:
+            mirror = ""
         return [
             ("description", self.data.get('description')),
             ("physical address", self.phys_address),
@@ -1761,6 +1766,7 @@ class Iface:
             ("advertised", [self._pmd_label(pmd) for pmd in self.advertised or []]),
             ("supported", [self._pmd_label(pmd) for pmd in self.supported or []]),
             ("last change", last),
+            ("mirrored to", mirror),
             ("lower-layer-if", lower),
             ("higher-layer-if", self.higher_layer),
             ("index", self.index),

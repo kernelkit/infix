@@ -577,6 +577,32 @@ echo "Public:  $pub"
   </COMMAND>
 </COMMAND>
 
+<COMMAND name="mirror" help="Copy an interface's traffic to another interface" mode="switch">
+  <COMMAND name="start" help="Start mirroring an interface, not saved to configuration">
+    <PARAM name="ifname" ptype="/IFACES" help="Interface to mirror"/>
+    <PARAM name="dest" ptype="/IFACES" help="Interface to send the copies to"/>
+    <PARAM name="direction" ptype="/STRING" min="0" help="Traffic to copy, default: both">
+      <COMPL>
+        <ACTION sym="printl">ingress</ACTION>
+        <ACTION sym="printl">egress</ACTION>
+        <ACTION sym="printl">both</ACTION>
+      </COMPL>
+    </PARAM>
+    <ACTION sym="script">
+      set -- "/ietf-interfaces:interfaces/interface[name='$KLISH_PARAM_ifname']/infix-interfaces:mirror/start" \
+          destination "$KLISH_PARAM_dest"
+      [ -n "$KLISH_PARAM_direction" ] &amp;&amp; set -- "$@" direction "$KLISH_PARAM_direction"
+      doas -u "$KLISH_USER" rpc "$@"
+    </ACTION>
+  </COMMAND>
+  <COMMAND name="stop" help="Stop mirroring an interface">
+    <PARAM name="ifname" ptype="/IFACES" help="Mirrored interface"/>
+    <ACTION sym="script">
+      doas -u "$KLISH_USER" rpc "/ietf-interfaces:interfaces/interface[name='$KLISH_PARAM_ifname']/infix-interfaces:mirror/stop"
+    </ACTION>
+  </COMMAND>
+</COMMAND>
+
 <COMMAND name="modem" help="Cellular modem management" mode="switch">
   <COMMAND name="restart" help="Restart modem connection (disconnect and reconnect bearers)">
     <PARAM name="ref" ptype="/MODEMS" help="Modem name (e.g. modem0)"/>

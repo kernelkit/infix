@@ -1,6 +1,7 @@
 // Package qosmonitor keeps the QoS operational state of each port: its
 // capabilities, the profile it runs, its classification, traffic classes
-// and remarking, the egress shaper and the other shapers in effect.  The
+// and remarking, the egress shaper and the other shapers in effect, and
+// where it mirrors its traffic to, a filter like the classification.  The
 // qdisc tree and filters are read through a long-lived `tc` batch
 // process and the DCB tables over rtnetlink, one query per port, on
 // rtnetlink TC and DCB events, on link events and on changes to
@@ -74,7 +75,8 @@ type Monitor struct {
 	mu         sync.Mutex
 	pending    map[string]struct{}
 	pendingIdx map[int]struct{}
-	last       map[string]string // what onUpdate was last given, by port
+	last       map[string]string    // what onUpdate was last given, by port
+	mirrors    map[string][2]string // where a port mirrors to, ingress and egress
 	kick       chan struct{}
 }
 
@@ -94,6 +96,7 @@ func New(tc Querier, dcb DCBReader, mods Modules, q quirks.Quirks, links func() 
 		pending:    make(map[string]struct{}),
 		pendingIdx: make(map[int]struct{}),
 		last:       make(map[string]string),
+		mirrors:    make(map[string][2]string),
 		kick:       make(chan struct{}, 1),
 	}
 }
@@ -290,13 +293,25 @@ func (m *Monitor) drain() {
 		}
 	}
 	m.pendingIdx = make(map[int]struct{})
+	// A destination that went away takes the mirror with it, without
+	// an event for the mirroring port.
+	for name, dsts := range m.mirrors {
+		for _, dst := range dsts {
+			if _, ok := names[dst]; ok && dst != "" {
+				names[name] = struct{}{}
+			}
+		}
+	}
 	m.mu.Unlock()
 
 	changed := make(map[string]json.RawMessage)
 	for name := range names {
 		var raw json.RawMessage
+		var dsts [2]string
 		if l, ok := links[name]; ok {
-			if members := build(m.read(l), m.mods); members != nil {
+			p := m.read(l, links)
+			dsts = [2]string{p.MirrorIn, p.MirrorOut}
+			if members := build(p, m.mods); members != nil {
 				var err error
 				if raw, err = json.Marshal(members); err != nil {
 					m.log.Warn("qosmonitor: marshal", "ifname", name, "err", err)
@@ -311,6 +326,11 @@ func (m *Monitor) drain() {
 			delete(m.last, name)
 		} else {
 			m.last[name] = string(raw)
+		}
+		if dsts == [2]string{} {
+			delete(m.mirrors, name)
+		} else {
+			m.mirrors[name] = dsts
 		}
 		m.mu.Unlock()
 
@@ -331,7 +351,7 @@ func (m *Monitor) linkTable() []link {
 }
 
 // read asks the kernel about one port.
-func (m *Monitor) read(l link) port {
+func (m *Monitor) read(l link, links map[string]link) port {
 	q := m.quirks.For(l.Name, m.driver(l.Name))
 	p := port{
 		TxQueues:  l.TxQueues,
@@ -362,6 +382,12 @@ func (m *Monitor) read(l link) port {
 		p.Ingress, _ = m.tc.Query(dev + " ingress")
 		egress, _ := m.tc.Query(dev + " egress")
 		p.Remarks = remarksInSoftware(egress)
+		if dst := mirrorTo(p.Ingress); links[dst].Name != "" {
+			p.MirrorIn = dst
+		}
+		if dst := mirrorTo(egress); links[dst].Name != "" {
+			p.MirrorOut = dst
+		}
 	}
 	if data, err := os.ReadFile(filepath.Join(m.runDir, l.Name)); err == nil {
 		p.Profile = string(bytes.TrimSpace(data))

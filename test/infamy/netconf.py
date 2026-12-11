@@ -549,7 +549,7 @@ class Device(Transport):
         action = {}
         module = xpath.split(":", 1)[0].lstrip("/")
         libyang.xpath_set(action, xpath, input_data or {})
-        return self.ly.get_module(module).parse_data_dict(action, rpc=True)
+        return self.ly.get_module(module).parse_data_dict(action, rpc=True, validate=False)
 
     def call_action_output(self, xpath, input_data=None):
         """Call NETCONF action, returning the output as a nested dict"""

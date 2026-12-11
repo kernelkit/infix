@@ -38,6 +38,8 @@ type port struct {
 	Ingress   json.RawMessage // tc filter show ingress, of a port classifying in software
 	Remarks   bool            // the port remarks the DSCP in software
 	Profile   string          // the profile confd applied, from /run/qos
+	MirrorIn  string          // interface the received frames are mirrored to
+	MirrorOut string          // interface the sent frames are mirrored to
 }
 
 type qdisc struct {
@@ -101,6 +103,9 @@ func build(p port, mods Modules) map[string]any {
 	out := shapers(qdiscs, mods, p.Sched)
 	if len(qos) > 0 {
 		out["infix-interfaces:qos"] = qos
+	}
+	if mir := mirror(p); mir != nil {
+		out["infix-interfaces:mirror"] = mir
 	}
 	if len(out) == 0 {
 		return nil

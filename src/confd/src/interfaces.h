@@ -199,6 +199,9 @@ static inline int ppp_add_deps(struct lyd_node *cif) { return 0; }
 int modem_add_iface(struct lyd_node *cif, struct dagger *net);
 int modem_del_iface(struct lyd_node *dif, struct dagger *net);
 
+/* if-mirror.c */
+int mirror_rpc_init(struct confd *confd);
+
 /* if-qos.c */
 int qos_rpc_init(struct confd *confd);
 int netdag_gen_qos(sr_session_ctx_t *session, struct dagger *net, struct lyd_node *cif,
