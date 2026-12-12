@@ -39,6 +39,7 @@ PKGPATH = os.path.join(
 STARTUP = "/cfg/startup-config.cfg"
 BACKUP = "/cfg/startup-config.cfg.orig"
 SAVED = "/cfg/startup-config.cfg.saved"
+CLEAN = "/tmp/startup-config.cfg.clean"
 
 
 def default_source():
@@ -195,7 +196,8 @@ with infamy.Test() as test, contextlib.ExitStack() as stack:
         target.copy("running", "startup")
 
     with test.step("Add the unknown leaf 'bogus' to ietf-system:system in startup-config"):
-        rc = tgtssh.runsh(f"jq '.\"ietf-system:system\".bogus = 1' {STARTUP} >/tmp/bogus.cfg"
+        rc = tgtssh.runsh(f"cp {STARTUP} {CLEAN}"
+                          f" && jq '.\"ietf-system:system\".bogus = 1' {STARTUP} >/tmp/bogus.cfg"
                           f" && cat /tmp/bogus.cfg >{STARTUP}")
         assert rc.returncode == 0, rc.stdout
 
@@ -211,8 +213,9 @@ with infamy.Test() as test, contextlib.ExitStack() as stack:
         until(lambda: idle(target), attempts=30)
         assert get_boot_order(target) == old_bootorder
 
-    with test.step("Restore startup-config"):
-        restore_startup(tgtssh)
+    with test.step("Remove the leaf 'bogus' from startup-config"):
+        rc = tgtssh.runsh(f"cat {CLEAN} >{STARTUP}")
+        assert rc.returncode == 0, rc.stdout
 
     if source == "url":
         with test.step("URL: install the bundle from http://192.168.0.1:8008/package"):
