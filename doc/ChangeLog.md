@@ -86,6 +86,9 @@ All notable changes to the project are documented in this file.
 
 ### Fixes
 
+- WebUI: "Reboot after successful upgrade" had no effect when the
+  bundle was uploaded from the browser, and the progress of the
+  installation was not shown
 - Firewall: a change to a bridge port or LAG member, with nothing changed
   in the firewall, left the firewall without zones and policies.  All
   traffic to the device was then rejected until the firewall was
