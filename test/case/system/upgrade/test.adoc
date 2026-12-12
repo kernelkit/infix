@@ -33,7 +33,7 @@ image::topology.svg[System Upgrade topology, align=center, scaledwidth=75%]
 . Install the bundle
 . Verify the install fails with 'startup-config does not load'
 . Verify the boot order is unchanged
-. Restore startup-config
+. Save running-config to startup-config again
 . URL: install the bundle from http://192.168.0.1:8008/package
 . Upload: request an upload token
 . Upload: send the bundle with a PUT to /upload/ followed by the token
