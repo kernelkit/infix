@@ -11,42 +11,34 @@ The host verifies connectivity with dut2 via dut1 over the aggregate for
 each test step using the `mon` interface.
 
 """
-from time import sleep, time
+from time import time
 from datetime import datetime
 import infamy
+import infamy.iface as iface
 import infamy.lag
 from infamy.util import parallel, until
 
 class DumbLinkBreaker:
-    """Encapsulates basic, dumb link-breaking ops over SSH."""
+    """Encapsulates basic, dumb link-breaking ops."""
 
-    def __init__(self, sys, dut, netns):
-        self.env = sys
+    def __init__(self, dut, netns):
         self.dut = dut
         self.net = netns
-        self.tgt = dict(zip(dut.keys(),
-                            parallel(*(lambda n=name: env.attach(n, "mgmt", "ssh")
-                                       for name, _ in dut.values()))))
 
     def set_link(self, link, updown):
         """Set link up or down, verify before returning."""
         def set_and_verify(i):
-            name, dut = self.dut[i]
+            _, dut = self.dut[i]
 
-            cmd = self.tgt[i].runsh(f"sudo ip link set {dut[link]} {updown}")
-            if cmd.returncode:
-                for out in [cmd.stdout, cmd.stderr]:
-                    if out:
-                        print(f"{name}: {out.rstrip()}")
-                raise RuntimeError(f"{name}: failed setting {link} {updown}")
-
-            for _ in range(10):
-                sleep(0.1)
-                check = self.tgt[i].runsh(f"ip link show {dut[link]}")
-                if f"state {updown.upper()}" in check.stdout:
-                    break
-            else:
-                raise RuntimeError(f"{name}: {dut[link]} did not go {updown}")
+            dut.put_config_dicts({"ietf-interfaces": {
+                "interfaces": {
+                    "interface": [{
+                        "name": dut[link],
+                        "enabled": updown == "up"
+                    }]
+                }
+            }})
+            until(lambda: iface.get_oper_status(dut, dut[link]) == updown)
 
         parallel(*[lambda i=i: set_and_verify(i) for i in self.dut])
 
@@ -145,7 +137,7 @@ with infamy.Test() as test:
             '1': ("dut1", dut1),
             '2': ("dut2", dut2)
         }
-        lb = DumbLinkBreaker(env, dm, ns)
+        lb = DumbLinkBreaker(dm, ns)
         ns.addip("192.168.2.1")
 
         with test.step("Set up LACP link aggregate, lag0, on dut1 and dut2"):

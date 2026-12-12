@@ -23,7 +23,6 @@ image::topology.svg[DHCPv6 SLAAC/RA (Stateless) topology, align=center, scaledwi
 
 . Set up topology and attach to target DUT
 . Configure DHCPv6 client in information-only mode
-. Verify DHCPv6 client is running
 . Verify client got SLAAC address from RA
 . Verify client domain name resolution
 

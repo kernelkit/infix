@@ -45,7 +45,7 @@ image::topology.svg[Alarms topology, align=center, scaledwidth=75%]
 . Verify the login banner leaves the closed 'eth9' out
 . Remove marker /run/alarm/active/link-down/eth9 on target
 . Set update source to the unreachable http://192.0.2.1/releases.atom
-. Run the update check on target
+. Verify the check-update operation fails on target
 . Verify alarm 'software' of type update-check-failed is listed, minor
 . Remove marker /run/alarm/active/update-check-failed/software on target
 . Shelve alarms for resource 'disk-full'

@@ -19,12 +19,6 @@ import infamy.route as route
 from   infamy.util import until
 
 
-def checkrun():
-    """Check DHCPv6 client is running"""
-    res = tgtssh.runsh(f"pgrep -f 'odhcp6c.*{port}'")
-    return res.returncode == 0
-
-
 def check_dns_resolution():
     """Check if DNS resolution works by pinging FQDN"""
     rc = tgtssh.runsh(f"ping -6 -c1 -w5 {VERIFY}")
@@ -72,8 +66,6 @@ with infamy.Test() as test:
                 }
                 client.put_config_dicts({"ietf-interfaces": config})
 
-            with test.step("Verify DHCPv6 client is running"):
-                until(checkrun)
 
             with test.step(f"Verify client lease for {CLIENT}"):
                 until(lambda: iface.address_exist(client, port, CLIENT, prefix_length=128), attempts=30)

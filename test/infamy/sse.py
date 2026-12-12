@@ -32,7 +32,6 @@ class Stream(Events):
                     data.append(line[5:])
                 elif not line and data:
                     event = json.loads("\n".join(data))
-                    print(json.dumps(event))
                     self.events.put(event["ietf-restconf:notification"])
                     data = []
         except Exception as err:

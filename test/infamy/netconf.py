@@ -138,7 +138,6 @@ class Subscription(Events):
                 if not notification:
                     continue
                 event = self._event(notification.notification_ele)
-                print(json.dumps(event))
                 self.events.put(event)
         except Exception as err:
             print(f"Notification read failed: {err}")

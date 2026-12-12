@@ -58,14 +58,7 @@ with infamy.Test() as test:
         until(lambda: MESG in curl(URL))
 
     with test.step("Upgrade container"):
-        out = tgtssh.runsh(f"sudo container upgrade {NAME}")
-        if f">> Container {NAME} upgraded successfully." not in out.stdout:
-            msg = f"Failed upgrading container {NAME}:\n" \
-                f"STDOUT:\n{out.stdout}\n" \
-                f"STDERR:\n{out.stderr}"
-            test.fail(msg)
-        # else:
-        #     print(f"Container {NAME} upgraded: {out.stdout}")
+        c.action(NAME, "upgrade")
 
     with test.step("Verify container volume content survived upgrade"):
         until(lambda: MESG in curl(URL))

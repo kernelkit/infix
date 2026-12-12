@@ -10,6 +10,7 @@ import json
 import subprocess
 import time
 
+import infamy.iface as iface
 from infamy.util import until
 
 # IEEE 802.1Q-2022 Table 8-5 and Table 34-1, priority to traffic class,
@@ -260,9 +261,7 @@ def slow_port(port, until):
         }})
 
         def linked():
-            out = port.ssh.runsh(f"ip -j link show {port.name}").stdout
-            link = json.loads(out or "[]")
-            return (link and "LOWER_UP" in link[0].get("flags", [])
+            return (iface.is_oper_up(port.target, port.name)
                     and scheduler(port.ssh, port.name))
 
         until(linked)

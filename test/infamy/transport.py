@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+import json
 import queue
 import threading
 import time
@@ -22,6 +23,7 @@ class Events:
                 event = self.events.get(timeout=max(end - time.time(), 0.01))
             except queue.Empty:
                 return None
+            print(json.dumps(event))
             if match(event):
                 return event
             if time.time() >= end:
