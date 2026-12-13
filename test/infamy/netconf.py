@@ -316,7 +316,7 @@ class Device(Transport):
         if len(response.data_ele) == 0:
             return None
 
-        cfg = lxml.etree.tostring(response.data_ele[0])
+        cfg = b"".join(lxml.etree.tostring(node) for node in response.data_ele)
         parsed_data = self.ly.parse_data_mem(cfg, "xml", parse_only=True)
 
         return parsed_data
@@ -358,7 +358,7 @@ class Device(Transport):
         if not data:
             return None
 
-        return data.print_dict()
+        return data.print_dict(with_siblings=True)
 
     def get_data(self, xpath=None, parse=True):
         coverage.track_xpath(xpath)
@@ -367,7 +367,7 @@ class Device(Transport):
         parsed_data = self._parse_response(response, parse)
 
         if parse and parsed_data:
-            return parsed_data.print_dict()
+            return parsed_data.print_dict(with_siblings=True)
 
         return parsed_data
 
@@ -390,7 +390,7 @@ class Device(Transport):
     def get_config_dict(self, xpath):
         """Get Python dictionary version of XML configuration"""
         cfg = self.get_config(xpath)
-        return cfg.print_dict() if cfg else None
+        return cfg.print_dict(with_siblings=True) if cfg else None
 
     def put_config(self, edit, retries=3):
         """Send XML configuration over NETCONF"""
