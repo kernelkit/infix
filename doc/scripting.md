@@ -260,7 +260,7 @@ where RAUC can fetch the upgrade from.  In this example we use an FTP
 server to upgrade the currently inactive "slot":
 
 ```
-~$ ssh admin@infix.local%eth0 rauc install ftp://server.local/infix-aarch64-24.06.0.pkg
+~$ ssh admin@infix.local%eth0 sudo rauc install ftp://server.local/infix-aarch64-24.06.0.pkg
 admin@infix.local%eth0's password: *****
 installing
   0% Installing
@@ -317,7 +317,7 @@ infix-aarch64-24.06.0.pkg                              100%  296   601.4KB/s   0
 And the upgrade command itself:
 
 ```
-~$ ssh admin@infix.local%eth0 rauc install /var/tmp/upload/infix-aarch64-24.06.0.pkg
+~$ ssh admin@infix.local%eth0 sudo rauc install /var/tmp/upload/infix-aarch64-24.06.0.pkg
 admin@infix.local%eth0's password: *****
 .
 .
