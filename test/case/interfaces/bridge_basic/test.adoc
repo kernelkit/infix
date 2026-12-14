@@ -4,7 +4,8 @@ ifdef::topdoc[:imagesdir: {topdoc}../../test/case/interfaces/bridge_basic]
 
 ==== Description
 
-Test basic connectivity to a bridge
+Test basic connectivity to a bridge, also after a change of its
+physical address
 
 ....
 
@@ -23,5 +24,7 @@ image::topology.svg[Bridge Basic topology, align=center, scaledwidth=75%]
 . Set up topology and attach to target DUT
 . Configure single bridge with a single physical port, bridge @ IP 10.0.0.2
 . Verify ping 10.0.0.2 is possible from host:data
+. Set physical address 02:00:00:00:00:01 on target:br0
+. Verify ping 10.0.0.2 is still possible from host:data
 
 
