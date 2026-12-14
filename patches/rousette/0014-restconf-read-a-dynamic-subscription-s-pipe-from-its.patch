@@ -1,7 +1,7 @@
 From 0eb759eda748cbbdd48588c8fd3fe90c0445e380 Mon Sep 17 00:00:00 2001
 From: Mattias Walström <lazzer@gmail.com>
 Date: Mon, 14 Dec 2026 12:43:35 +0100
-Subject: [PATCH 14/14] restconf: read a dynamic subscription's pipe from its
+Subject: [PATCH 14/15] restconf: read a dynamic subscription's pipe from its
  own thread
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

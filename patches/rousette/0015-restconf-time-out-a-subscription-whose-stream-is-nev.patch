@@ -1,0 +1,76 @@
+From 09daf7efa8a79183fe6872251439a624dc85e380 Mon Sep 17 00:00:00 2001
+From: Mattias Walström <lazzer@gmail.com>
+Date: Mon, 14 Dec 2026 13:03:26 +0100
+Subject: [PATCH 15/15] restconf: time out a subscription whose stream is never
+ fetched
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+Organization: Wires
+
+The inactivity timer was started in the constructor, where
+weak_from_this() is still empty, so its handler never found the
+subscription.  Only a client that connected and left started a timer
+that worked.  Each establish-subscription without a GET of the stream
+left a sysrepo subscription, a thread and three descriptors behind for
+good.
+
+Signed-off-by: Mattias Walström <lazzer@gmail.com>
+---
+ src/restconf/DynamicSubscriptions.cpp | 14 +++++++++++---
+ src/restconf/DynamicSubscriptions.h   |  1 +
+ 2 files changed, 12 insertions(+), 3 deletions(-)
+
+diff --git a/src/restconf/DynamicSubscriptions.cpp b/src/restconf/DynamicSubscriptions.cpp
+index 1ddc38f..204e8d3 100644
+--- a/src/restconf/DynamicSubscriptions.cpp
++++ b/src/restconf/DynamicSubscriptions.cpp
+@@ -136,8 +136,7 @@ void DynamicSubscriptions::establishSubscription(sysrepo::Session& session, cons
+         rpcOutput.newPath("id", std::to_string(subId), libyang::CreationOptions::Output);
+         rpcOutput.newPath("ietf-restconf-subscribed-notifications:uri", *requestSchemeAndHost + m_restconfStreamUri + "subscribed/" + boost::uuids::to_string(uuid), libyang::CreationOptions::Output);
+ 
+-        std::lock_guard lock(m_mutex);
+-        m_subscriptions[uuid] = std::make_shared<SubscriptionData>(
++        auto subscriptionData = std::make_shared<SubscriptionData>(
+             std::move(sub),
+             dataFormat,
+             uuid,
+@@ -146,6 +145,10 @@ void DynamicSubscriptions::establishSubscription(sysrepo::Session& session, cons
+             *m_server.io_services().at(0),
+             m_inactivityTimeout,
+             [this, subId]() { terminateSubscription(subId); });
++        subscriptionData->waitForClient();
++
++        std::lock_guard lock(m_mutex);
++        m_subscriptions[uuid] = std::move(subscriptionData);
+     } catch (const sysrepo::ErrorWithCode& e) {
+         throw ErrorResponse(400, "application", "invalid-attribute", e.what());
+     }
+@@ -377,9 +380,14 @@ DynamicSubscriptions::SubscriptionData::SubscriptionData(
+ {
+     spdlog::debug("{}: created", fmt::streamed(*this));
+ 
++    reader = std::thread([this]() { readPipe(); });
++}
++
++/** @brief Starts the inactivity timer of a new subscription, it needs the object to be owned by a shared_ptr. */
++void DynamicSubscriptions::SubscriptionData::waitForClient()
++{
+     std::lock_guard lock(mutex);
+     inactivityStart();
+-    reader = std::thread([this]() { readPipe(); });
+ }
+ 
+ DynamicSubscriptions::SubscriptionData::~SubscriptionData()
+diff --git a/src/restconf/DynamicSubscriptions.h b/src/restconf/DynamicSubscriptions.h
+index 4fe74dd..00038f5 100644
+--- a/src/restconf/DynamicSubscriptions.h
++++ b/src/restconf/DynamicSubscriptions.h
+@@ -68,6 +68,7 @@ public:
+             std::chrono::seconds inactivityTimeout,
+             std::function<void()> onClientInactiveCallback);
+         ~SubscriptionData();
++        void waitForClient();
+         void clientDisconnected();
+         void clientConnected(const std::shared_ptr<http::EventStream::EventSignal>& notificationSink);
+         void terminate(const std::optional<std::string>& reason = std::nullopt);
