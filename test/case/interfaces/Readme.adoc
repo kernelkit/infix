@@ -42,6 +42,10 @@ include::port_mirror/Readme.adoc[]
 
 <<<
 
+include::port_mirror_capture/Readme.adoc[]
+
+<<<
+
 include::ifalias/Readme.adoc[]
 
 <<<

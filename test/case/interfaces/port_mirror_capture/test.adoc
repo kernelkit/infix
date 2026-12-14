@@ -1,0 +1,92 @@
+=== Port Mirroring to a Capture Interface
+
+ifdef::topdoc[:imagesdir: {topdoc}../../test/case/interfaces/port_mirror_capture]
+
+==== Description
+
+Test that an interface's traffic can be mirrored to a dummy interface
+and captured there on the device itself, in one direction or both, and
+that the copy ends when the mirror is removed.  This needs a single
+data port, the traffic is a ping to the device's own address.
+
+Also test that a mirror keeps copying when its source or destination
+interface is changed or recreated, when the QoS settings of its source
+change, and after a reboot with the mirror in the startup configuration.
+Its destination cannot be removed, and a user that is not an
+administrator can read a mirror but not change it.
+
+....
+    ,--------------------------------,
+    |            target              |
+    |                      dummy1    |
+    |             ,------ [10.0.1.1] |
+    |   dummy0  <-+ mirror           |
+    |  (capture)  `------  data      |
+    |                     [10.0.0.2] |
+    '--------------------------------'
+                              |
+                              |
+    ,--------------------------------,
+    |                     host:data  |
+    |                     [10.0.0.1] |
+    |           [ HOST ]             |
+    '--------------------------------'
+....
+
+==== Topology
+
+image::topology.svg[Port Mirroring to a Capture Interface topology, align=center, scaledwidth=75%]
+
+==== Sequence
+
+. Set up topology and attach to target DUT
+. Configure 10.0.0.2/24 on target:data, 10.0.1.1/24 on dummy1, and dummy0
+. Verify ping 10.0.0.2 from host:data
+. Start a continuous ping to 10.0.0.2 from host:data
+. Verify no echo request is captured on target:dummy0
+. Mirror target:data to target:dummy0
+. Verify target:data reports the mirror, direction both
+. Verify an echo request is captured on target:dummy0
+. Verify an echo reply is captured on target:dummy0
+. Mirror target:data to target:dummy0, direction ingress
+. Verify target:data reports the mirror, direction ingress
+. Verify an echo request is captured on target:dummy0
+. Verify no echo reply is captured on target:dummy0
+. Mirror target:data to target:dummy0, direction egress
+. Verify target:data reports the mirror, direction egress
+. Verify an echo reply is captured on target:dummy0
+. Verify no echo request is captured on target:dummy0
+. Remove the mirror of target:data
+. Verify target:data reports no mirror
+. Verify no echo request is captured on target:dummy0
+. Mirror target:data to target:dummy0
+. Mirror target:dummy1 to target:dummy0
+. Verify an echo request from 10.0.0.1 is captured on target:dummy0
+. Verify an echo request to 10.0.1.2 is captured on target:dummy0
+. Set physical address 02:00:00:00:00:01 on target:dummy1
+. Verify target:dummy1 reports the mirror, direction both
+. Verify an echo request to 10.0.1.2 is captured on target:dummy0
+. Set physical address 02:00:00:00:00:02 on target:dummy0
+. Verify target:data reports the mirror, direction both
+. Verify target:dummy1 reports the mirror, direction both
+. Verify an echo request from 10.0.0.1 is captured on target:dummy0
+. Verify an echo request to 10.0.1.2 is captured on target:dummy0
+. Set description capture on target:dummy0
+. Verify an echo request from 10.0.0.1 is captured on target:dummy0
+. Configure trust dscp-pcp and default priority 2 on target:data
+. Verify target:data reports the mirror, direction both
+. Verify an echo request from 10.0.0.1 is captured on target:dummy0
+. Remove the QoS settings of target:data
+. Verify an echo request from 10.0.0.1 is captured on target:dummy0
+. Verify target:dummy0 cannot be removed
+. Add user oper to the operator group
+. Verify user oper can set a description on target:data
+. Verify user oper can read the mirror of target:data
+. Verify user oper cannot change the mirror of target:data
+. Verify target:data reports the mirror, direction both
+. Save the configuration and reboot target
+. Verify target:data reports the mirror, direction both
+. Verify an echo request from 10.0.0.1 is captured on target:dummy0
+. Verify ping 10.0.0.2 from host:data
+
+

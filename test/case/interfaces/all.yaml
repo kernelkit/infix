@@ -47,6 +47,9 @@
 - name: Port Mirroring
   case: port_mirror/test.py
 
+- name: Port Mirroring to a Capture Interface
+  case: port_mirror_capture/test.py
+
 - name: Bridge Interface Tests
   suite: bridge.yaml
 
