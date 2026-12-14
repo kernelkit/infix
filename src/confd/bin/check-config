@@ -3,7 +3,7 @@
 # validate it against the installed YANG modules.
 #
 # Exit 0 if it loads, 1 if not, 2 if the check itself could not run.
-# The reason is the last line on stderr.
+# The reason is the first line on stderr.
 
 yangdir=/etc/sysrepo/yang
 modules=/usr/share/confd/modules.list

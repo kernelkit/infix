@@ -29,5 +29,5 @@ umount "$new/tmp"
 [ $rc -eq 1 ] || skip "check-config exited with $rc"
 
 echo "$err" | sed 's|^/tmp/||' | logger -p user.err -t config-check
-echo "startup-config does not load on $RAUC_MF_VERSION: $(echo "$err" | tail -n1 | sed 's|^/tmp/startup-config.cfg: ||')" >&2
+echo "startup-config does not load on $RAUC_MF_VERSION: $(echo "$err" | head -n1 | sed 's|^/tmp/startup-config.cfg: ||')" >&2
 exit 10
