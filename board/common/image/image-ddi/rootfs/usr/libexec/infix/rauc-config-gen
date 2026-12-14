@@ -85,5 +85,7 @@ installed.count=1
 activated.timestamp=$unixepoch
 activated.count=1
 EOF
-done >/var/lib/rauc/central.raucs
+done >/var/lib/rauc/central.raucs.tmp
+
+mv /var/lib/rauc/central.raucs.tmp /var/lib/rauc/central.raucs
 

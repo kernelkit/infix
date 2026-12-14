@@ -1581,7 +1581,7 @@ static bool qos_stats_ethtool(const char *ifname, const char *prefix, json_int_t
 
 	while (fgets(line, sizeof(line), pp)) {
 		char *name = line + strspn(line, " \t");
-		int n;
+		unsigned int n;
 
 		if (strncmp(name, prefix, len) || !isdigit(name[len]) || name[len + 1] != ':')
 			continue;

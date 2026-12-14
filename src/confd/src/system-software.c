@@ -240,7 +240,7 @@ static void upload_cleanup(void)
 static int upload_take(const char *token)
 {
 	struct stat st, moved;
-	int dir, fd, rc = -1;
+	int dir, fd, moved_fd, rc = -1;
 
 	if (!upload_token[0] || strcasecmp(token, upload_token))
 		return -1;
@@ -260,11 +260,15 @@ static int upload_take(const char *token)
 	if (renameat(dir, upload_token, AT_FDCWD, UPLOAD_PATH))
 		goto done;
 
-	if (lstat(UPLOAD_PATH, &moved) || moved.st_dev != st.st_dev || moved.st_ino != st.st_ino ||
+	moved_fd = open(UPLOAD_PATH, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+	if (moved_fd < 0 || fstat(moved_fd, &moved) ||
+	    moved.st_dev != st.st_dev || moved.st_ino != st.st_ino ||
 	    fchown(fd, 0, 0) || fchmod(fd, 0600))
 		unlink(UPLOAD_PATH);
 	else
 		rc = 0;
+	if (moved_fd >= 0)
+		close(moved_fd);
 done:
 	close(fd);
 	close(dir);
