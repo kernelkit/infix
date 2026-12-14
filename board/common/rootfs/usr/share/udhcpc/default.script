@@ -38,6 +38,24 @@ err()
     logger -I $$ -t udhcpc -p user.err "${interface}: $*"
 }
 
+# Names from the server, keep only what can be a domain name
+valid_domains()
+{
+	(
+		set -f
+		for name in $1; do
+			case "$name" in
+				*[!A-Za-z0-9._-]*)
+					err "dropping invalid search domain"
+					;;
+				*)
+					printf '%s ' "$name"
+					;;
+			esac
+		done
+	) | sed 's/ $//'
+}
+
 wait_for_ipv6_default_route()
 {
     dbg "waiting for IPv6 default route to be installed."
@@ -253,6 +271,7 @@ case "$ACTION" in
 	    fi
 	fi
 
+	search_list=$(valid_domains "$search_list")
 	if [ -n "$search_list" ]; then
 	    dbg "adding search $search_list"
 	    echo "search $search_list # $interface" >> $RESOLV_CONF

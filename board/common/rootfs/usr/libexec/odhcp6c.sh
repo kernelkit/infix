@@ -30,6 +30,26 @@ err()
 	logger -I $$ -t odhcp6c -p user.err "${interface}: $*"
 }
 
+# Names from the server, keep only what can be a domain name
+valid_domains()
+{
+	(
+		set -f
+		for name in $1; do
+			case "$name" in
+				*[!A-Za-z0-9._-]*)
+					err "dropping invalid search domain"
+					;;
+				*)
+					printf '%s ' "$name"
+					;;
+			esac
+		done
+	) | sed 's/ $//'
+}
+
+DOMAINS=$(valid_domains "$DOMAINS")
+
 teardown_interface()
 {
 	ip -6 address flush dev "$interface" scope global
