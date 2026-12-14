@@ -430,6 +430,37 @@ func (c *Client) GetYANG(ctx context.Context, name, revision string) ([]byte, er
 	return io.ReadAll(resp.Body)
 }
 
+// Upload sends a software bundle to the path a request-upload token
+// names, next to the RESTCONF tree on the device.  The token is the
+// permission, no credentials are sent.  Only the context bounds the call.
+func (c *Client) Upload(ctx context.Context, token string, body io.Reader, size int64) error {
+	base := c.baseURL
+	if i := strings.LastIndex(base, "/restconf"); i >= 0 {
+		base = base[:i]
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPut, base+"/upload/"+url.PathEscape(token), body)
+	if err != nil {
+		return err
+	}
+	req.ContentLength = size
+	req.Header.Set("Content-Type", "application/octet-stream")
+
+	hc := *c.httpClient
+	hc.Timeout = 0
+	resp, err := hc.Do(req)
+	if err != nil {
+		return fmt.Errorf("upload failed: %w", err)
+	}
+	defer resp.Body.Close()
+	io.Copy(io.Discard, io.LimitReader(resp.Body, 8192))
+
+	if resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusNoContent {
+		return &Error{StatusCode: resp.StatusCode, Message: http.StatusText(resp.StatusCode)}
+	}
+	return nil
+}
+
 // GetRaw fetches a RESTCONF resource and returns the raw JSON bytes.
 func (c *Client) GetRaw(ctx context.Context, path string) ([]byte, error) {
 	return c.getRawQuery(ctx, path, nil)
