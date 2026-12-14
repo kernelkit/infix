@@ -69,6 +69,21 @@ static bool is_changed_bridge_port(struct dep *d, struct lyd_node *iface)
 			       lydx_get_cattr(iface, "name")) != NULL;
 }
 
+/* A bridge that netdag recreates, which leaves its ports without one */
+static bool is_recreated_bridge(struct dep *d, struct lyd_node *iface)
+{
+	struct lyd_node *cif;
+	const char *type;
+
+	if (lydx_get_op(iface) != LYDX_OP_NONE || !lydx_get_child(iface, "custom-phys-address"))
+		return false;
+
+	cif = lydx_get_xpathf(d->config, IFACE "[name='%s']", lydx_get_cattr(iface, "name"));
+	type = cif ? lydx_get_cattr(cif, "type") : NULL;
+
+	return type && !strcmp(type, "infix-if-type:bridge");
+}
+
 /* A description edit changes nothing on the ports */
 static bool is_qos_settings(struct dep *d, struct lyd_node *profile)
 {
@@ -94,6 +109,9 @@ static const struct dep_ref dep_refs[] = {
 
 	{ IFACE,    is_changed_bridge_port, VLAN "/tagged[.='%s']" },
 	{ IFACE,    is_changed_bridge_port, VLAN "/untagged[.='%s']" },
+
+	{ IFACE,    is_recreated_bridge,    IFACE "/infix-interfaces:bridge-port/bridge[.='%s']" },
+	{ IFACE,    is_recreated_bridge,    IFACE "/infix-interfaces:bridge-port[bridge='%s']/pvid" },
 
 	{ IFACE,    NULL,                   IFACE "/infix-interfaces:mirror/destination[.='%s']" },
 
