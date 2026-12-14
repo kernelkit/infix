@@ -1,4 +1,4 @@
-[![License Badge][]][License] [![Release Badge][]][Release] [![GitHub Status][]][GitHub] [![Coverity Status][]][Coverity Scan] [![Discord][discord-badge]][discord-url]
+[![License Badge][]][License] [![Release Badge][]][Release] [![GitHub Status][]][GitHub] [![Coverity Status][]][Coverity Scan] [![bitVakt Status][]][bitVakt] [![Discord][discord-badge]][discord-url]
 
 <a href="#our-values"><img align="right" src="doc/logo.png" alt="Jacky, a penguin living in an RJ45 jack, next to the Infix logo: Immutable. Friendly. Secure." width=380 padding=10></a>
 
@@ -189,5 +189,7 @@ goes into a patch release?  See [releases & support][releases].
 [GitHub Status]:   https://github.com/kernelkit/infix/actions/workflows/trigger.yml/badge.svg
 [Coverity Scan]:   https://scan.coverity.com/projects/29393
 [Coverity Status]: https://scan.coverity.com/projects/29393/badge.svg
+[bitVakt]:         https://bitvakt.com/kernelkit/infix
+[bitVakt Status]:  https://raw.githubusercontent.com/bit42-se/bitvakt-workflows/main/badge.svg
 [discord-badge]:   https://img.shields.io/discord/1182652155618918411.svg?logo=discord
 [discord-url]:     https://discord.gg/6bHJWQNVxN
