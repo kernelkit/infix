@@ -70,6 +70,7 @@ confd_plugin_la_SOURCES =			\
 	diag-reachability.c			\
 	diag-path.c				\
 	diag-lookup.c				\
+	diag-scan.c				\
 	schedule.c				\
 	ntp.c					\
 	ptp.c					\
