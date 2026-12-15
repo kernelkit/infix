@@ -309,6 +309,8 @@ def upgrade(name, reset_volumes=False):
 # --- admin CLI ------------------------------------------------------------
 
 def exec_(name, cmd, tty):
+    if not running(name):
+        raise ContainerError(f"{name}: container is not running")
     args = ["crun", "exec"] + (["-t"] if tty else []) + [name] + cmd
     os.execvp("crun", args)
 
