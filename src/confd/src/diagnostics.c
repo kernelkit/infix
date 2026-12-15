@@ -322,6 +322,8 @@ int diagnostics_rpc_init(struct confd *confd)
 	rc = diag_reachability_init(confd);
 	if (!rc)
 		rc = diag_path_init(confd);
+	if (!rc)
+		rc = diag_lookup_init(confd);
 	if (rc)
 		return rc;
 

@@ -55,5 +55,6 @@ void             diag_addr (char *addr, size_t size, const char *str, size_t len
 
 int diag_reachability_init(struct confd *confd);
 int diag_path_init        (struct confd *confd);
+int diag_lookup_init      (struct confd *confd);
 
 #endif /* CONFD_DIAGNOSTICS_H_ */
