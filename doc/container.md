@@ -404,10 +404,9 @@ admin@example:/config/container/system/> <b>set image ghcr.io/kernelkit/curios:v
 admin@example:/config/container/system/> <b>leave</b>
 admin@example:/> <b>show log</b>
 ...
-Dec 13 14:32:15 example container[1523]: Pulling ghcr.io/kernelkit/curios:v24.12.0...
-Dec 13 14:32:18 example container[1523]: Stopping old container instance...
-Dec 13 14:32:19 example container[1523]: Creating new container with updated image...
-Dec 13 14:32:20 example container[1523]: Container system started successfully
+Dec 13 14:32:15 example container[1523]: Pulling docker://ghcr.io/kernelkit/curios:v24.12.0
+Dec 13 14:32:18 example container[1523]: Converting docker://ghcr.io/kernelkit/curios:v24.12.0 to /var/lib/containers/images/curios-v24.12.0-b4bb5fcfc499.sif
+Dec 13 14:32:20 example container[1523]: system: created from /var/lib/containers/images/curios-v24.12.0-b4bb5fcfc499.sif
 </code></pre>
 
 ### Method 2: Upgrading Mutable Tags
