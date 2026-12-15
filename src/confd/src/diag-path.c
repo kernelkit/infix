@@ -154,7 +154,7 @@ static int rpc_start(sr_session_ctx_t *session, uint32_t sub_id, const char *pat
 	if (p)
 		p->last = MAX_HOPS;
 
-	return diag_start(session, &ops, p, dst, argv, output);
+	return diag_start(session, &ops, p, dst, argv, 0, output);
 }
 
 int diag_path_init(struct confd *confd)

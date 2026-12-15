@@ -27,15 +27,16 @@ module infix-diagnostics {
                 notifications before starting a session, results from
                 before the subscription are not repeated.
 
-                Only an administrator can start a session or receive
-                its notifications, unless the access control rules say
-                otherwise.
+                Only an administrator can start a path discovery, a
+                port scan or a capture, or receive their results,
+                unless the access control rules say otherwise.
 
                 The operations are named after what they test, as in
                 RFC 8533, not after the commands an operator may know
                 them by: reachability is ping, path discovery is
-                traceroute, lookup resolves a host name and a port scan
-                finds the open ports of a host.";
+                traceroute, lookup resolves a host name, a port scan
+                finds the open ports of a host and a capture lists the
+                packets on an interface, as tcpdump does.";
 
   revision 2026-11-23 {
     description "Initial revision.";
@@ -437,6 +438,95 @@ module infix-diagnostics {
     }
   }
 
+  rpc start-capture {
+    nacm:default-deny-all;
+    description "List the packets on an interface, as tcpdump does.
+
+                 Returns the id of the new session.  Every packet is
+                 reported in a packet notification, and session-ended
+                 follows when the count or the duration is reached, or
+                 the session is stopped.
+
+                 A capture also sees the traffic of other users.  On the
+                 interface its own results are sent over it sees them
+                 too, use a filter to leave them out.";
+
+    input {
+      leaf interface {
+        type if:interface-ref;
+        mandatory true;
+        description "The interface to capture on.";
+      }
+
+      leaf count {
+        type uint32 {
+          range "1..max";
+        }
+        description "Stop after this many packets.
+
+                     Without it the number of packets is not limited.";
+      }
+
+      leaf duration {
+        type yang:seconds32 {
+          range "1..max";
+        }
+        description "Stop after this time, also with fewer packets.
+
+                     Without it the time is not limited.";
+      }
+
+      leaf snap-length {
+        type uint32 {
+          range "64..262144";
+        }
+        units "bytes";
+        description "Look at no more than this much of each packet.
+
+                     Without it the whole packet is decoded.";
+      }
+
+      leaf filter {
+        type string {
+          length "1..1024";
+        }
+        description "Only capture the packets that match.
+
+                     A pcap filter expression, e.g. 'tcp port 80' or
+                     'icmp and host 192.0.2.1'.";
+      }
+
+      leaf verbose {
+        type boolean;
+        default false;
+        description "Decode more of each packet.
+                     Only for the text format.";
+      }
+      leaf format {
+        type enumeration {
+          enum text {
+            description "Each packet decoded as text.";
+          }
+          enum raw {
+            description "The bytes of each packet.";
+          }
+        }
+        default text;
+        description "How each packet is reported.
+                     Raw packets can be written to a pcap file and
+                     opened in a protocol analyzer.";
+      }
+    }
+
+    output {
+      leaf id {
+        type session-id;
+        mandatory true;
+        description "The new session.";
+      }
+    }
+  }
+
   rpc stop {
     description "Stop a running session.
 
@@ -600,6 +690,55 @@ module infix-diagnostics {
     }
   }
 
+  notification packet {
+    nacm:default-deny-all;
+    description "One packet of a capture session.";
+
+    leaf id {
+      type session-id;
+      mandatory true;
+      description "The session the packet belongs to.";
+    }
+
+    leaf time {
+      type yang:date-and-time;
+      mandatory true;
+      description "When the packet was seen.";
+    }
+
+    choice format {
+      mandatory true;
+      description "The packet, in the format the session was started with.";
+      case text {
+        leaf text {
+          type string;
+          mandatory true;
+          description "The decoded packet, more than one line when verbose.";
+        }
+      }
+      case raw {
+        leaf data {
+          type binary;
+          mandatory true;
+          description "The bytes of the packet, from its link layer header.
+                       Cut off at the snap length.";
+        }
+        leaf length {
+          type uint32;
+          units "bytes";
+          mandatory true;
+          description "The length of the packet on the interface.";
+        }
+        leaf link-type {
+          type uint32;
+          mandatory true;
+          description "The link layer header the packet starts with.
+                       A pcap link type, 1 is Ethernet.";
+        }
+      }
+    }
+  }
+
   notification session-ended {
     description "A session is over.
 
@@ -615,7 +754,7 @@ module infix-diagnostics {
     leaf reason {
       type enumeration {
         enum completed {
-          description "All probes were sent.";
+          description "The session ran to its end.";
         }
         enum stopped {
           description "The session was stopped before it was done.";
@@ -637,6 +776,21 @@ module infix-diagnostics {
     container summary {
       description "The totals of a reachability session.";
       uses summary;
+    }
+
+    container capture {
+      description "The totals of a capture session.";
+
+      leaf packets {
+        type uint32;
+        description "Packets captured.";
+      }
+
+      leaf dropped {
+        type uint32;
+        description "Packets that matched but came faster than they
+                     could be captured.";
+      }
     }
   }
 }

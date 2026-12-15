@@ -17,11 +17,15 @@ struct session_ops {
 	const char *what;
 
 	void (*parse)  (struct session *s, char *line);
+	void (*raw)    (struct session *s, const uint8_t *buf, size_t len);
 	void (*finish) (struct session *s);
 	void (*summary)(struct session *s, struct lyd_node *notif);
 };
 
-/* A session without ok set that has err ends as failed */
+/*
+ * With raw set the output of the tool goes there, and only its errors to parse.
+ * A session without ok set that has err ends as failed.
+ */
 struct session {
 	TAILQ_ENTRY(session) link;
 
@@ -32,7 +36,9 @@ struct session {
 	char      user[64];
 	pid_t     pid;
 	int       fd;
-	ev_io     watcher;
+	int       rawfd;
+	ev_io     watcher, raw_watcher;
+	ev_timer  timer;
 	bool      stopped;
 	bool      ok;
 	char      err[128];
@@ -42,7 +48,8 @@ struct session {
 };
 
 int              diag_start(sr_session_ctx_t *session, const struct session_ops *ops, void *data,
-			    const char *target, char *argv[], struct lyd_node *output);
+			    const char *target, char *argv[], unsigned int limit,
+			    struct lyd_node *output);
 
 struct lyd_node *diag_notif(struct session *s, const char *name);
 void             diag_term (struct lyd_node *parent, const char *name, const char *fmt, ...)
@@ -57,5 +64,6 @@ int diag_reachability_init(struct confd *confd);
 int diag_path_init        (struct confd *confd);
 int diag_lookup_init      (struct confd *confd);
 int diag_scan_init        (struct confd *confd);
+int diag_capture_init     (struct confd *confd);
 
 #endif /* CONFD_DIAGNOSTICS_H_ */

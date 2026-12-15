@@ -203,7 +203,7 @@ static int rpc_start(sr_session_ctx_t *session, uint32_t sub_id, const char *pat
 	argv[i++] = (char *)dst;
 	argv[i] = NULL;
 
-	return diag_start(session, &ops, calloc(1, sizeof(struct ping)), dst, argv, output);
+	return diag_start(session, &ops, calloc(1, sizeof(struct ping)), dst, argv, 0, output);
 }
 
 int diag_reachability_init(struct confd *confd)

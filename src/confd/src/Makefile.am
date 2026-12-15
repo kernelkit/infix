@@ -71,6 +71,7 @@ confd_plugin_la_SOURCES =			\
 	diag-path.c				\
 	diag-lookup.c				\
 	diag-scan.c				\
+	diag-capture.c				\
 	schedule.c				\
 	ntp.c					\
 	ptp.c					\

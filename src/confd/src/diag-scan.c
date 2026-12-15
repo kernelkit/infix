@@ -130,7 +130,7 @@ static int rpc_start(sr_session_ctx_t *session, uint32_t sub_id, const char *pat
 	argv[i++] = (char *)dst;
 	argv[i] = NULL;
 
-	return diag_start(session, &ops, NULL, dst, argv, output);
+	return diag_start(session, &ops, NULL, dst, argv, 0, output);
 }
 
 int diag_scan_init(struct confd *confd)
