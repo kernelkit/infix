@@ -16,3 +16,7 @@ include::support_collect/Readme.adoc[]
 <<<
 
 include::on_change/Readme.adoc[]
+
+<<<
+
+include::lookup/Readme.adoc[]
