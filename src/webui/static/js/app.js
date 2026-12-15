@@ -3488,7 +3488,7 @@ function renderCfgLog() {
   function diagRunStream(card) {
     var tool = card.dataset.active;
     var target = card.querySelector('.diag-target').value.trim();
-    if (!target) {
+    if (!target && tool !== 'capture') {
       diagSetStatus(card, 'enter a target', 'err');
       return;
     }
