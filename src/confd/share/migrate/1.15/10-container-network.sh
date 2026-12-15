@@ -7,7 +7,7 @@
 #  - a container bridge is removed, with the references to it from
 #    containers, bridge ports and firewall zones
 #  - an interface that was moved into a container keeps the marker,
-#    only the type and subnet leaves are dropped
+#    and its type, now deprecated, only the subnet list is dropped
 #  - published ports and the ip, ip6 and mac options are dropped
 
 file=$1
@@ -30,7 +30,7 @@ jq '
             del(.["infix-interfaces:bridge-port"])
           else . end
         | if .["infix-interfaces:container-network"] then
-            .["infix-interfaces:container-network"] |= del(.type, .subnet)
+            .["infix-interfaces:container-network"] |= del(.subnet)
           else . end)
     else . end
 

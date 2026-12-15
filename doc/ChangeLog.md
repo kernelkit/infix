@@ -120,7 +120,9 @@ All notable changes to the project are documented in this file.
   pairs, handed out addresses and masqueraded on its own is gone, as
   are published ports: use a regular bridge with VETH pairs, IP
   forwarding on the interfaces, and port forwarding and masquerading in
-  the firewall, see [Container Behind a Bridge][ctrbridge]
+  the firewall, see [Container Behind a Bridge][ctrbridge].  The `type`
+  of a `container-network` is deprecated: `host` is still accepted,
+  also in a factory-config, `bridge` is refused
 
 ### Fixes
 

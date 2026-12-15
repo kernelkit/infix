@@ -24,7 +24,7 @@ submodule infix-if-container {
   revision 2026-11-16 {
     description "An interface is handed to a container as it is, the network
                  outside the container is set up like any other:
-                   - Drop the container-network type and its identities
+                   - Deprecate the container-network type, a bridge is refused
                    - Drop the subnet list of the masquerading container bridge";
     reference "internal";
   }
@@ -53,6 +53,27 @@ submodule infix-if-container {
   }
 
   /*
+   * Identities
+   */
+
+  identity container-network {
+    status deprecated;
+    description "Container network type.";
+  }
+
+  identity bridge {
+    status deprecated;
+    base container-network;
+    description "Container bridge, no longer supported.";
+  }
+
+  identity host {
+    status deprecated;
+    base container-network;
+    description "Host device, e.g., one end of a VETH pair or other host interface.";
+  }
+
+  /*
    * Data Nodes
    */
 
@@ -70,6 +91,21 @@ submodule infix-if-container {
                      Anything outside the container, e.g., the other end of a
                      VETH pair, a bridge, routing and firewall, is set up as for
                      any other interface.";
+
+	leaf type {
+	  status deprecated;
+	  description "Type of container network, no longer needed.
+
+                       Kept for existing configurations, where 'host' is what
+                       the container-network itself now means.";
+	  type identityref {
+	    base container-network;
+	  }
+	  must "derived-from-or-self(., 'infix-if:host')" {
+	    error-message "Container bridges are gone, use a regular bridge "
+	                + "with a VETH pair, see the manual.";
+	  }
+	}
 
 	leaf-list containers {
 	  type string;
