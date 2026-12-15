@@ -85,7 +85,7 @@ static int start(sr_session_ctx_t *session, const struct lyd_node *input, struct
 	diag_arg(argv, &i, "--", host);
 	argv[i] = NULL;
 
-	return diag_start(session, &diag_lookup_ops, l, host, argv, output);
+	return diag_start(session, &diag_lookup_ops, l, host, argv, 0, output);
 }
 
 const struct session_ops diag_lookup_ops = {
