@@ -1,0 +1,32 @@
+=== Lookup
+
+ifdef::topdoc[:imagesdir: {topdoc}../../test/case/misc/lookup]
+
+==== Description
+
+Verify the lookup operation of infix-diagnostics.  A session returns
+an id at once, reports each address of a name, or each name of an
+address, in a notification and ends with a session-ended notification.
+A lookup without an answer ends as failed.  The device only answers
+for an address family it has an address of its own in, so it is given
+an IPv4 address first.
+
+==== Topology
+
+image::topology.svg[Lookup topology, align=center, scaledwidth=75%]
+
+==== Sequence
+
+. Set up topology and attach to target DUT
+. Set IPv4 address 192.0.2.1/32 on lo
+. Subscribe to the lookup-answer and session-ended notifications
+. Start a lookup of the IPv4 addresses of the name localhost
+. Verify the address 127.0.0.1 is reported
+. Verify the session ends completed
+. Start a lookup of the address 127.0.0.1
+. Verify the name localhost is reported
+. Verify the session ends completed
+. Start a lookup of the name no-such-host.invalid
+. Verify the session ends failed, with a text that says why
+
+
