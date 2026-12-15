@@ -10,20 +10,51 @@
 
 #include <libyang/libyang.h>
 #include <sysrepo.h>
+#include <srx/lyx.h>
 
 #include "session.h"
 #include "util.h"
 
 #define MODULE "infix-diagnostics"
 
+#define MAX_HOPS 64
+
+struct opt {
+	int         c;
+	const char *name;
+	const char *val;
+	const char *arg;
+	const char *help;
+};
+
+struct tool {
+	const char       *name;
+	const char       *rpc;
+	const struct opt *opts;
+	const char       *banner;
+	const char       *usage;
+	const char       *event;
+	void            (*result)(const struct lyd_node *notif);
+	void            (*end)(const struct lyd_node *notif);
+};
+
 struct early {
 	struct early    *next;
 	struct lyd_node *notif;
 };
 
+struct hop {
+	char     addr[64];
+	unsigned sent, recv;
+	double   last, best, worst, sum;
+};
+
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static volatile sig_atomic_t interrupted;
+static const struct tool *tool;
 static const char *destination;
+static struct hop hops[MAX_HOPS];
+static int rounds, printed, drawn;
 static struct early *early, **early_end = &early;
 static uint32_t id;
 static int done, failed, received;
@@ -64,16 +95,25 @@ static void probe(const struct lyd_node *notif)
 	}
 }
 
-static void ended(const struct lyd_node *notif)
+static int failure(const struct lyd_node *notif)
 {
 	const char *reason = leaf(notif, "reason") ?: "";
+
+	if (strcmp(reason, "failed"))
+		return 0;
+
+	fprintf(stderr, ERRMSG "%s\n", leaf(notif, "text") ?: "the session failed");
+	failed = 1;
+
+	return 1;
+}
+
+static void ping_end(const struct lyd_node *notif)
+{
 	const char *rx = leaf(notif, "summary/received");
 
-	if (!strcmp(reason, "failed")) {
-		fprintf(stderr, ERRMSG "%s\n", leaf(notif, "text") ?: "ping failed");
-		failed = 1;
+	if (failure(notif))
 		return;
-	}
 
 	received = rx ? atoi(rx) : 0;
 	printf("\n--- %s ping statistics ---\n", destination);
@@ -84,6 +124,104 @@ static void ended(const struct lyd_node *notif)
 		       msec(notif, "summary/avg"), msec(notif, "summary/max"));
 }
 
+static int last_hop(void)
+{
+	int last = 0;
+
+	for (int i = 0; i < MAX_HOPS; i++) {
+		if (hops[i].sent)
+			last = i + 1;
+	}
+
+	return last;
+}
+
+/* One round is listed hop by hop, in order, as the answers come in */
+static void path_list(int all)
+{
+	int last = last_hop();
+
+	for (; printed < last; printed++) {
+		struct hop *hop = &hops[printed];
+
+		if (!hop->sent && !all)
+			break;
+
+		if (hop->recv)
+			printf("%2d  %s  %.3f ms\n", printed + 1, hop->addr, hop->last);
+		else
+			printf("%2d  *\n", printed + 1);
+	}
+}
+
+/* Several rounds are a table, drawn over the last one on a terminal */
+static void path_table(void)
+{
+	int last = last_hop();
+
+	if (drawn)
+		printf("\033[%dA", drawn);
+
+	printf("%-3s  %-40s %6s %5s %9s %9s %9s %9s\033[K\n", "Hop", "Host", "Loss%", "Sent",
+	       "Last", "Avg", "Best", "Worst");
+	for (int i = 0; i < last; i++) {
+		struct hop *hop = &hops[i];
+
+		printf("%3d  %-40s %5.1f%% %5u", i + 1, hop->recv ? hop->addr : "???",
+		       hop->sent ? 100.0 * (hop->sent - hop->recv) / hop->sent : 0.0, hop->sent);
+		if (hop->recv)
+			printf(" %9.3f %9.3f %9.3f %9.3f", hop->last, hop->sum / hop->recv,
+			       hop->best, hop->worst);
+		printf("\033[K\n");
+	}
+
+	drawn = last + 1;
+}
+
+static void path_probe(const struct lyd_node *notif)
+{
+	const char *result = leaf(notif, "result") ?: "";
+	const char *addr = leaf(notif, "address");
+	const char *rtt = leaf(notif, "round-trip-time");
+	int idx = atoi(leaf(notif, "hop") ?: "0") - 1;
+	struct hop *hop;
+
+	if (idx < 0 || idx >= MAX_HOPS)
+		return;
+	hop = &hops[idx];
+
+	hop->sent++;
+	if (!strcmp(result, "reply") && rtt) {
+		hop->last = msec(notif, "round-trip-time");
+		if (!hop->recv || hop->last < hop->best)
+			hop->best = hop->last;
+		if (!hop->recv || hop->last > hop->worst)
+			hop->worst = hop->last;
+		hop->sum += hop->last;
+		hop->recv++;
+		if (addr)
+			snprintf(hop->addr, sizeof(hop->addr), "%s", addr);
+	}
+
+	if (rounds == 1)
+		path_list(0);
+	else if (isatty(STDOUT_FILENO))
+		path_table();
+}
+
+static void path_end(const struct lyd_node *notif)
+{
+	if (failure(notif))
+		return;
+
+	if (rounds == 1)
+		path_list(1);
+	else if (!isatty(STDOUT_FILENO))
+		path_table();
+
+	received = last_hop();
+}
+
 static void handle(const struct lyd_node *notif)
 {
 	const char *val = leaf(notif, "id");
@@ -91,10 +229,10 @@ static void handle(const struct lyd_node *notif)
 	if (done || !val || strtoul(val, NULL, 10) != id)
 		return;
 
-	if (!strcmp(LYD_NAME(notif), "probe")) {
-		probe(notif);
+	if (!strcmp(LYD_NAME(notif), tool->event)) {
+		tool->result(notif);
 	} else if (!strcmp(LYD_NAME(notif), "session-ended")) {
-		ended(notif);
+		tool->end(notif);
 		done = 1;
 	}
 	fflush(stdout);
@@ -180,25 +318,63 @@ static void sigcb(int signo)
 	interrupted++;
 }
 
+static const struct opt ping_opts[] = {
+	{ '4', "address-family",   "ipv4", NULL,     "Use IPv4 only" },
+	{ '6', "address-family",   "ipv6", NULL,     "Use IPv6 only" },
+	{ 'c', "count",            NULL,   "COUNT",  "Number of probes to send, default: no limit" },
+	{ 'i', "interval",         NULL,   "MSEC",   "Time between two probes, default: 1000" },
+	{ 'I', "source-interface", NULL,   "IFNAME", "Send the probes out of this interface" },
+	{ 's', "size",             NULL,   "SIZE",   "Payload carried by each probe, default: 56" },
+	{ 't', "ttl",              NULL,   "TTL",    "Time to live, or hop limit, set in each probe" },
+	{ 'W', "timeout",          NULL,   "SEC",    "How long to wait for an answer, default: 1" },
+	{ 0 }
+};
+
+static const struct opt path_opts[] = {
+	{ '4', "address-family",   "ipv4", NULL,     "Use IPv4 only" },
+	{ '6', "address-family",   "ipv6", NULL,     "Use IPv6 only" },
+	{ 'c', "rounds",           NULL,   "ROUNDS", "Number of times to probe the path, default: 1" },
+	{ 'i', "interval",         NULL,   "MSEC",   "Time between two rounds, default: 1000" },
+	{ 'I', "source-interface", NULL,   "IFNAME", "Send the probes out of this interface" },
+	{ 'm', "max-hops",         NULL,   "HOPS",   "Give up on a destination further away, default: 30" },
+	{ 'W', "timeout",          NULL,   "SEC",    "How long to wait for an answer, default: 1" },
+	{ 0 }
+};
+
+static const struct tool tools[] = {
+	{
+		.name      = "ping",
+		.rpc       = "start-reachability",
+		.opts      = ping_opts,
+		.banner    = "PING %s, press Ctrl-C to stop\n",
+		.usage     = "[-46] [-c COUNT] [-i MSEC] [-I IFNAME] [-s SIZE] [-t TTL] [-W SEC] HOST",
+		.event     = "probe",
+		.result    = probe,
+		.end       = ping_end,
+	},
+	{
+		.name      = "traceroute",
+		.rpc       = "start-path-discovery",
+		.opts      = path_opts,
+		.banner    = "Path to %s, press Ctrl-C to stop\n",
+		.usage     = "[-46] [-c ROUNDS] [-i MSEC] [-I IFNAME] [-m HOPS] [-W SEC] HOST",
+		.event     = "hop-probe",
+		.result    = path_probe,
+		.end       = path_end,
+	},
+};
+
 static int usage(int rc)
 {
-	printf("Usage: %s [-46] [-c COUNT] [-i MSEC] [-I IFNAME] [-s SIZE] [-t TTL] [-W SEC] HOST\n"
-	       "\n"
-	       "Options:\n"
-	       "  -4                 Use IPv4 only\n"
-	       "  -6                 Use IPv6 only\n"
-	       "  -c COUNT           Number of probes to send, default: no limit\n"
-	       "  -i MSEC            Time between two probes, default: 1000\n"
-	       "  -I IFNAME          Send the probes out of this interface\n"
-	       "  -s SIZE            Payload carried by each probe, default: 56\n"
-	       "  -t TTL             Time to live, or hop limit, set in each probe\n"
-	       "  -W SEC             How long to wait for an answer, default: 1\n"
-	       "  -h                 This help text\n", prognm);
+	printf("Usage: %s %s\n\nOptions:\n", prognm, tool->usage);
+	for (const struct opt *opt = tool->opts; opt->c; opt++)
+		printf("  -%c %-15s %s\n", opt->c, opt->arg ?: "", opt->help);
+	printf("  -h                 This help text\n");
 
 	return rc;
 }
 
-static int ping(int argc, char *argv[])
+static int run(int argc, char *argv[])
 {
 	struct lyd_node *input = NULL, *node;
 	sr_subscription_ctx_t *nacm = NULL, *sub = NULL;
@@ -206,56 +382,40 @@ static int ping(int argc, char *argv[])
 	sr_session_ctx_t *sess = NULL;
 	sr_data_t *output = NULL;
 	const struct ly_ctx *ctx;
-	const char *count = NULL;
+	char optstr[32] = "h";
+	char events[128];
 	sr_conn_ctx_t *conn;
 	int stopped = 0;
 	int rc = 1;
 	int c;
+
+	for (const struct opt *opt = tool->opts; opt->c; opt++) {
+		size_t len = strlen(optstr);
+
+		snprintf(&optstr[len], sizeof(optstr) - len, "%c%s", opt->c, opt->val ? "" : ":");
+	}
 
 	if (sysrepo_init(&conn, &sess, &nacm))
 		return 1;
 
 	ctx = sr_acquire_context(conn);
 
-	while ((c = getopt(argc, argv, "46c:hi:I:s:t:W:")) != EOF) {
-		const char *name = NULL, *val = optarg;
+	while ((c = getopt(argc, argv, optstr)) != EOF) {
+		const struct opt *opt;
 
-		switch (c) {
-		case '4':
-			name = "address-family";
-			val = "ipv4";
-			break;
-		case '6':
-			name = "address-family";
-			val = "ipv6";
-			break;
-		case 'c':
-			count = optarg;
-			break;
-		case 'h':
+		if (c == 'h') {
 			rc = usage(0);
 			goto done;
-		case 'i':
-			name = "interval";
-			break;
-		case 'I':
-			name = "source-interface";
-			break;
-		case 's':
-			name = "size";
-			break;
-		case 't':
-			name = "ttl";
-			break;
-		case 'W':
-			name = "timeout";
-			break;
-		default:
+		}
+
+		for (opt = tool->opts; opt->c && opt->c != c; opt++)
+			;
+		if (!opt->c) {
 			usage(1);
 			goto done;
 		}
 
-		if (name && add(ctx, &input, "start-reachability", name, val))
+		if (add(ctx, &input, tool->rpc, opt->name, opt->val ?: optarg))
 			goto done;
 	}
 
@@ -265,12 +425,13 @@ static int ping(int argc, char *argv[])
 	}
 	destination = argv[optind];
 
-	if (add(ctx, &input, "start-reachability", "destination", destination) ||
-	    (count && add(ctx, &input, "start-reachability", "count", count)))
+	if (add(ctx, &input, tool->rpc, "destination", destination))
 		goto done;
+	lyd_new_implicit_tree(input, 0, NULL);
+	rounds = atoi(lydx_get_cattr(input, "rounds") ?: "0");
 
-	if (sr_notif_subscribe_tree(sess, MODULE, "/" MODULE ":probe | /" MODULE ":session-ended",
-				    NULL, NULL, notif_cb, NULL, 0, &sub)) {
+	snprintf(events, sizeof(events), "/" MODULE ":%s | /" MODULE ":session-ended", tool->event);
+	if (sr_notif_subscribe_tree(sess, MODULE, events, NULL, NULL, notif_cb, NULL, 0, &sub)) {
 		sysrepo_print_error(sess);
 		goto done;
 	}
@@ -286,7 +447,7 @@ static int ping(int argc, char *argv[])
 	} else {
 		pthread_mutex_lock(&lock);
 		id = strtoul(lyd_get_value(node), NULL, 10);
-		printf("PING %s, press Ctrl-C to stop\n", destination);
+		printf(tool->banner, destination);
 		catch_up();
 		fflush(stdout);
 		pthread_mutex_unlock(&lock);
@@ -338,10 +499,18 @@ int main(int argc, char *argv[])
 {
 	setup(argv[0]);
 
-	if (strcmp(prognm, "diag-ping")) {
-		fprintf(stderr, "Run as diag-ping\n");
-		return 1;
+	for (size_t i = 0; i < NELEMS(tools); i++) {
+		if (strncmp(prognm, "diag-", 5) || strcmp(&prognm[5], tools[i].name))
+			continue;
+
+		tool = &tools[i];
+		return run(argc, argv);
 	}
 
-	return ping(argc, argv);
+	fprintf(stderr, "Run as one of:");
+	for (size_t i = 0; i < NELEMS(tools); i++)
+		fprintf(stderr, " diag-%s", tools[i].name);
+	fprintf(stderr, "\n");
+
+	return 1;
 }
