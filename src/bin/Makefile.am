@@ -18,8 +18,8 @@ copy_LDADD       = $(libite_LIBS)   $(libyang_LIBS)   $(sysrepo_LIBS)   $(libsrx
 diag_SOURCES     = diag.c session.c session.h util.c util.h
 diag_CPPFLAGS    = -D_DEFAULT_SOURCE -D_GNU_SOURCE
 diag_CFLAGS      = -W -Wall -Wextra
-diag_CFLAGS     += $(libite_CFLAGS) $(libyang_CFLAGS) $(sysrepo_CFLAGS)
-diag_LDADD       = $(libite_LIBS)   $(libyang_LIBS)   $(sysrepo_LIBS)
+diag_CFLAGS     += $(libite_CFLAGS) $(libyang_CFLAGS) $(sysrepo_CFLAGS) $(libsrx_CFLAGS)
+diag_LDADD       = $(libite_LIBS)   $(libyang_LIBS)   $(sysrepo_LIBS)   $(libsrx_LIBS)
 
 erase_SOURCES    = erase.c util.c util.h
 erase_CPPFLAGS   = -D_DEFAULT_SOURCE -D_GNU_SOURCE
@@ -42,6 +42,6 @@ files_LDADD      = $(libite_LIBS)   $(sysrepo_LIBS)
 # One program under several names
 install-exec-hook:
 	cd $(DESTDIR)$(bindir) && $(LN_S) -f copy$(EXEEXT) rpc$(EXEEXT)
-	cd $(DESTDIR)$(bindir) && for cmd in ping; do \
+	cd $(DESTDIR)$(bindir) && for cmd in ping traceroute; do \
 		$(LN_S) -f diag$(EXEEXT) diag-$$cmd$(EXEEXT); \
 	done
