@@ -73,6 +73,10 @@ particular type increment means traffic is ingressing or egressing.
 
 ## Examples
 
+A capture runs until you stop it with Ctrl-C.  Use `count` to stop
+after a number of packets and `duration` to stop after a number of
+seconds.
+
 Listen to all traffic on an interface:
 
     admin@example:/> tcpdump e1
@@ -88,6 +92,10 @@ Listen to traffic on a given port:
 Wait for one ping only:
 
     admin@example:/> tcpdump e1 count 1 expression icmp
+
+Wait at most 30 seconds for it:
+
+    admin@example:/> tcpdump e1 count 1 duration 30 expression icmp
 
 Very verbose output:
 
