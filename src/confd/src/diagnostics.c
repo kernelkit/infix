@@ -170,6 +170,8 @@ static void session_end(struct session *s)
 
 	if (s->ops->finish)
 		s->ops->finish(s);
+	if (!s->ok && !s->err[0] && s->ops->nothing)
+		strlcpy(s->err, s->ops->nothing, sizeof(s->err));
 
 	/* What spawn() exits with when the tool cannot be run */
 	if (WIFEXITED(status) && WEXITSTATUS(status) == 127) {
@@ -364,6 +366,7 @@ int diagnostics_rpc_init(struct confd *confd)
 	static const struct session_ops *tools[] = {
 		&diag_reachability_ops,
 		&diag_path_ops,
+		&diag_lookup_ops,
 	};
 	char path[64];
 	int rc;
