@@ -367,6 +367,7 @@ int diagnostics_rpc_init(struct confd *confd)
 		&diag_reachability_ops,
 		&diag_path_ops,
 		&diag_lookup_ops,
+		&diag_scan_ops,
 	};
 	char path[64];
 	int rc;

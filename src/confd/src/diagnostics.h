@@ -64,5 +64,6 @@ void             diag_arg  (char *argv[], int *i, const char *flag, const char *
 extern const struct session_ops diag_reachability_ops;
 extern const struct session_ops diag_path_ops;
 extern const struct session_ops diag_lookup_ops;
+extern const struct session_ops diag_scan_ops;
 
 #endif /* CONFD_DIAGNOSTICS_H_ */

@@ -34,7 +34,8 @@ module infix-diagnostics {
                 The operations are named after what they test, as in
                 RFC 8533, not after the commands an operator may know
                 them by: reachability is ping, path discovery is
-                traceroute and lookup resolves a host name.";
+                traceroute, lookup resolves a host name and a port scan
+                finds the open ports of a host.";
 
   revision 2026-11-23 {
     description "Initial revision.";
@@ -70,6 +71,30 @@ module infix-diagnostics {
       }
     }
     description "What became of one probe.";
+  }
+
+  typedef port-state {
+    type enumeration {
+      enum open {
+        description "A service accepts connections on the port.";
+      }
+      enum closed {
+        description "The host answers, no service listens on the port.";
+      }
+      enum filtered {
+        description "No answer, a firewall is likely in the way.";
+      }
+      enum unfiltered {
+        description "The port answers, open or closed is not known.";
+      }
+      enum open-or-filtered {
+        description "No answer, as from an open UDP port or a firewall.";
+      }
+      enum closed-or-filtered {
+        description "Closed or behind a firewall.";
+      }
+    }
+    description "What a port scan found out about one port.";
   }
 
   /*
@@ -359,6 +384,59 @@ module infix-diagnostics {
     }
   }
 
+  rpc start-port-scan {
+    nacm:default-deny-all;
+    description "Find the hosts that answer and the ports they have open.
+
+                 Returns the id of the new session.  Every host that
+                 answers is reported in a scan-host notification, every
+                 port found on it in a scan-port notification, and
+                 session-ended follows.  Only scan hosts and networks
+                 you are responsible for.";
+
+    input {
+      leaf destination {
+        type union {
+          type inet:host;
+          type inet:ip-prefix;
+        }
+        mandatory true;
+        description "Address or name of the host to scan, or a subnet
+                     to scan every host of.";
+      }
+
+      uses source;
+
+      leaf scan {
+        type enumeration {
+          enum hosts {
+            description "Only find the hosts that answer, no ports.";
+          }
+          enum common-ports {
+            description "The 100 most used TCP ports.";
+          }
+          enum ports {
+            description "The 1000 most used TCP ports.";
+          }
+          enum services {
+            description "The 1000 most used TCP ports, and ask each open
+                         one which service and version it runs.";
+          }
+        }
+        default common-ports;
+        description "How much to find out.";
+      }
+    }
+
+    output {
+      leaf id {
+        type session-id;
+        mandatory true;
+        description "The new session.";
+      }
+    }
+  }
+
   rpc stop {
     description "Stop a running session.
 
@@ -447,6 +525,79 @@ module infix-diagnostics {
     leaf name {
       type inet:domain-name;
       description "A name of the address that was asked for.";
+    }
+  }
+
+  notification scan-host {
+    nacm:default-deny-all;
+    description "A host answered in a port scan session.";
+
+    leaf id {
+      type session-id;
+      mandatory true;
+      description "The session the host belongs to.";
+    }
+
+    leaf address {
+      type inet:ip-address;
+      mandatory true;
+      description "The host that answered.";
+    }
+  }
+
+  notification scan-port {
+    nacm:default-deny-all;
+    description "A port was found on a host in a port scan session.
+
+                 Ports that are closed are not reported one by one.";
+
+    leaf id {
+      type session-id;
+      mandatory true;
+      description "The session the port belongs to.";
+    }
+
+    leaf address {
+      type inet:ip-address;
+      mandatory true;
+      description "The host the port is on.";
+    }
+
+    leaf port {
+      type inet:port-number;
+      mandatory true;
+      description "The port number.";
+    }
+
+    leaf protocol {
+      type enumeration {
+        enum tcp {
+          description "A TCP port.";
+        }
+        enum udp {
+          description "A UDP port.";
+        }
+      }
+      mandatory true;
+      description "The transport protocol of the port.";
+    }
+
+    leaf state {
+      type port-state;
+      mandatory true;
+      description "What was found out about the port.";
+    }
+
+    leaf service {
+      type string;
+      description "The service the port is known for, or was found to
+                   run, e.g. ssh.";
+    }
+
+    leaf version {
+      type string;
+      description "The software and version that answered, only known
+                   from a scan of services.";
     }
   }
 
