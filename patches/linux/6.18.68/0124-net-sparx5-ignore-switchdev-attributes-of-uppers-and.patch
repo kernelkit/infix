@@ -1,7 +1,7 @@
 From ddca769e90d0f779207edaac1d29a2845bb5ec8d Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 15 Oct 2026 11:15:52 +0200
-Subject: [PATCH 124/166] net: sparx5: ignore switchdev attributes of uppers
+Subject: [PATCH 124/167] net: sparx5: ignore switchdev attributes of uppers
  and other bridges
 
 Bridging a VLAN interface on top of a standalone port fills the log with

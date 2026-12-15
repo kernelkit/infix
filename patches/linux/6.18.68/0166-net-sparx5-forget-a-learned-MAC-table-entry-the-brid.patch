@@ -1,7 +1,7 @@
 From 2e7e23daa03cfdcc6936fd3ec7e6558f6365f3a5 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Fri, 11 Dec 2026 14:32:12 +0100
-Subject: [PATCH 166/166] net: sparx5: forget a learned MAC table entry the
+Subject: [PATCH 166/167] net: sparx5: forget a learned MAC table entry the
  bridge flushes
 
 A bridge flushes the addresses learned on a port when the topology

@@ -1,7 +1,7 @@
 From 35c47275cf2f5251e1501e1ffe976e4c0fe75fb8 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 5 Nov 2026 22:16:43 +0100
-Subject: [PATCH 138/166] net: sparx5: weight the queues on the element that
+Subject: [PATCH 138/167] net: sparx5: weight the queues on the element that
  schedules them
 
 On LAN969x the weights of an ets qdisc had no effect, and the lowest

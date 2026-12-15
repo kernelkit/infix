@@ -1,7 +1,7 @@
 From f35d8a3000ff9d5a2056d9af4e9e76e06c0ee4e9 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 9 Sep 2026 17:10:33 +0200
-Subject: [PATCH 130/166] net: dsa: mv88e6xxx: Add DCB priority classification
+Subject: [PATCH 130/167] net: dsa: mv88e6xxx: Add DCB priority classification
 
 The 6390 family classifies frames per port from the tag PCP through the
 IEEE Priority Mapping Table, from the DSCP through the IP Priority

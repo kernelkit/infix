@@ -1,7 +1,7 @@
 From d7c081d7b636f2519536c814fb9c0b8f5295d879 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 13 Oct 2026 16:40:31 +0200
-Subject: [PATCH 118/166] net: phy: micrel: lan8814: half-duplex FIFO
+Subject: [PATCH 118/167] net: phy: micrel: lan8814: half-duplex FIFO
  workaround
 
 The LAN8814 may incur late collisions on half-duplex links (errata

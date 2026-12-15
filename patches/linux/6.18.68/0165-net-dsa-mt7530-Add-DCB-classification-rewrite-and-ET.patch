@@ -1,7 +1,7 @@
 From 4e27c24e3bc583dffb620aee40ff5f39441aa6c0 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Fri, 11 Dec 2026 10:12:31 +0100
-Subject: [PATCH 165/166] net: dsa: mt7530: Add DCB classification, rewrite and
+Subject: [PATCH 165/167] net: dsa: mt7530: Add DCB classification, rewrite and
  ETS on MT7531
 
 The MT7531 and the switch in the MT7988 classify, queue and remark a

@@ -1,7 +1,7 @@
 From d4a7077008a5c8d5d76e75f169ba1ea156c995b9 Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Wed, 24 Apr 2024 22:41:04 +0200
-Subject: [PATCH 018/166] net: dsa: mv88e6xxx: Limit rsvd2cpu policy to user
+Subject: [PATCH 018/167] net: dsa: mv88e6xxx: Limit rsvd2cpu policy to user
  ports on 6393X
 
 For packets with a DA in the IEEE reserved L2 group range, originating

@@ -1,7 +1,7 @@
 From 93da76cc162cbd363f53e4ca2939b1bdee20a544 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 14 Oct 2026 15:21:35 +0200
-Subject: [PATCH 123/166] net: sparx5: do not double tag frames from the CPU on
+Subject: [PATCH 123/167] net: sparx5: do not double tag frames from the CPU on
  trunk ports
 
 A frame the CPU sends out a VLAN-aware bridge port without an untagged

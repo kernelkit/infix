@@ -1,7 +1,7 @@
 From 213572f1408cd14f7cbaec0797333619c7e0a789 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 9 Sep 2026 17:04:21 +0200
-Subject: [PATCH 074/166] net: dsa: Skip DCB default priority init on
+Subject: [PATCH 074/167] net: dsa: Skip DCB default priority init on
  unsupported switches
 
 A driver serving several chip generations has one dsa_switch_ops for

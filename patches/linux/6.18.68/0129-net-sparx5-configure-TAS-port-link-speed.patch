@@ -1,7 +1,7 @@
 From 35f3d23a1085abd0ac5cce575525d484796ca7e8 Mon Sep 17 00:00:00 2001
 From: Robert Marko <robert.marko@sartura.hr>
 Date: Tue, 7 Jul 2026 19:04:48 +0200
-Subject: [PATCH 129/166] net: sparx5: configure TAS port link speed
+Subject: [PATCH 129/167] net: sparx5: configure TAS port link speed
 
 On the TSN and RED variants of LAN969x and SparX-5i TAS (Time-Aware Shaper)
 is present in the silicon.

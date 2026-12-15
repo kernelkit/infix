@@ -1,7 +1,7 @@
 From 89b5fca461a4079d918e77c8b3b399ba57e05829 Mon Sep 17 00:00:00 2001
 From: Dave Stevenson <dave.stevenson@raspberrypi.com>
 Date: Tue, 9 Jan 2024 17:37:00 +0000
-Subject: [PATCH 038/166] drm/bridge: tc358762: Program the DPI mode into the
+Subject: [PATCH 038/167] drm/bridge: tc358762: Program the DPI mode into the
  chip
 
 The autodetection of resolution/timing by the TC358762 can lead

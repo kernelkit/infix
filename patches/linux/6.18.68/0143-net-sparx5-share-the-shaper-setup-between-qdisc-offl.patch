@@ -1,7 +1,7 @@
 From 093961858b4fcac24103d58e42c2dd1cba65dc80 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 3 Nov 2026 13:30:20 +0100
-Subject: [PATCH 143/166] net: sparx5: share the shaper setup between qdisc
+Subject: [PATCH 143/167] net: sparx5: share the shaper setup between qdisc
  offloads
 
 The tbf offload converts a rate and a burst into the leak group,

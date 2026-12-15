@@ -1,7 +1,7 @@
 From 39c104a7f9dc21bea19d26631e3c1cf8d07a33bb Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 17 Sep 2026 17:09:45 +0200
-Subject: [PATCH 135/166] net: dsa: mv88e6xxx: Offload the ets qdisc
+Subject: [PATCH 135/167] net: dsa: mv88e6xxx: Offload the ets qdisc
 
 An ets qdisc on a switch port schedules only what the CPU sends.  The
 mqprio offload puts switched frames in the queue of their traffic

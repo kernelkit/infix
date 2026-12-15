@@ -1,7 +1,7 @@
 From 590097c6a6d18fc0beab5174dee2e6e903ae721f Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Tue, 19 Sep 2023 18:38:10 +0200
-Subject: [PATCH 001/166] net: phy: marvell10g: Support firmware loading on
+Subject: [PATCH 001/167] net: phy: marvell10g: Support firmware loading on
  88X3310
 
 When probing, if a device is waiting for firmware to be loaded into

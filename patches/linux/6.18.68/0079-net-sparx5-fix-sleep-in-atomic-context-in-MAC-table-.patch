@@ -1,7 +1,7 @@
 From 115dadfb6e29d34cd2b4a3ffd0b09d211e1edd33 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 7 Oct 2026 11:42:12 +0200
-Subject: [PATCH 079/166] net: sparx5: fix sleep in atomic context in MAC table
+Subject: [PATCH 079/167] net: sparx5: fix sleep in atomic context in MAC table
  access
 
 Adding or removing a multicast address on an unbridged switch port

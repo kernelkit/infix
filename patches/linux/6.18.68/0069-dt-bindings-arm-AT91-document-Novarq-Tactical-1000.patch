@@ -1,7 +1,7 @@
 From b14029dd0eeffca9cf4bd92e320573f60522d56d Mon Sep 17 00:00:00 2001
 From: Robert Marko <robert.marko@sartura.hr>
 Date: Fri, 9 Jan 2026 13:27:00 +0100
-Subject: [PATCH 069/166] dt-bindings: arm: AT91: document Novarq Tactical 1000
+Subject: [PATCH 069/167] dt-bindings: arm: AT91: document Novarq Tactical 1000
 
 Novarq Tactical 1000 is a Microchip LAN9696 based 24x1G + 4x10G SFP switch.
 

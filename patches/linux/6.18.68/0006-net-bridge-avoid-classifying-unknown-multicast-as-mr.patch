@@ -1,7 +1,7 @@
 From 09f04126f725479febb5f89e74b08f0104b07f74 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Mon, 4 Mar 2024 16:47:28 +0100
-Subject: [PATCH 006/166] net: bridge: avoid classifying unknown multicast as
+Subject: [PATCH 006/167] net: bridge: avoid classifying unknown multicast as
  mrouters_only
 
 Unknown multicast, MAC/IPv4/IPv6, should always be flooded according to

@@ -1,7 +1,7 @@
 From 319163b0364a342a772880a39f83ca9a7b3a6be8 Mon Sep 17 00:00:00 2001
 From: Dave Stevenson <dave.stevenson@raspberrypi.com>
 Date: Tue, 9 Jan 2024 18:44:49 +0000
-Subject: [PATCH 039/166] drm/bridge: tc358762: revert move ops to enable
+Subject: [PATCH 039/167] drm/bridge: tc358762: revert move ops to enable
 
 Reverts 8a4b2fc9c91a ("drm/bridge: tc358762: Split register programming from pre-enable to enable")
 as we want the config commands sent before video starts.

@@ -1,7 +1,7 @@
 From bbb77f88aa8123f80f75c418175c3db009fec849 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 3 Dec 2026 15:05:03 +0100
-Subject: [PATCH 163/166] net: dsa: mv88e6xxx: Queue frames by the ETS managed
+Subject: [PATCH 163/167] net: dsa: mv88e6xxx: Queue frames by the ETS managed
  object
 
 A frame that crosses from one chip to the next in a cascade is queued

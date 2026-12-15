@@ -1,7 +1,7 @@
 From 2fc73dcc1d1177177e7ce5852b9fc695f359df3c Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Fri, 11 Sep 2026 15:54:16 +0200
-Subject: [PATCH 133/166] net: dsa: tag_dsa: Read the tag priority before the
+Subject: [PATCH 133/167] net: dsa: tag_dsa: Read the tag priority before the
  header is stripped
 
 Routed frames left the switch with a priority unrelated to their
