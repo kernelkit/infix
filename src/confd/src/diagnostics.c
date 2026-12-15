@@ -363,6 +363,7 @@ int diagnostics_rpc_init(struct confd *confd)
 {
 	static const struct session_ops *tools[] = {
 		&diag_reachability_ops,
+		&diag_path_ops,
 	};
 	char path[64];
 	int rc;
