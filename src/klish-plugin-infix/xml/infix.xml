@@ -1304,6 +1304,27 @@ echo "Public:  $pub"
     </ACTION>
   </COMMAND>
 
+  <COMMAND name="traceroute" help="Find the routers on the way to a network host">
+    <SWITCH name="optional" min="0" max="9">
+      <COMMAND name="interface" help="Bypass routing table and use this interface">
+        <PARAM name="iface" ptype="/IFACES" help="Interface"/>
+      </COMMAND>
+      <COMMAND name="rounds" help="Times to probe the path, more than one shows loss per hop, default: 1">
+        <PARAM name="rounds" ptype="/UINT"/>
+      </COMMAND>
+      <COMMAND name="max-hops" help="Give up on a host further away than this, default: 30">
+        <PARAM name="hops" ptype="/UINT"/>
+      </COMMAND>
+    </SWITCH>
+    <PARAM name="addr" ptype="/STRING" help="Host address"/>
+    <ACTION sym="script" in="tty" out="tty" interrupt="true">
+      iface=${KLISH_PARAM_iface:+-I $KLISH_PARAM_iface}
+      rounds=${KLISH_PARAM_rounds:+-c $KLISH_PARAM_rounds}
+      hops=${KLISH_PARAM_hops:+-m $KLISH_PARAM_hops}
+      diag-traceroute $iface $rounds $hops "$KLISH_PARAM_addr"
+    </ACTION>
+  </COMMAND>
+
   <COMMAND name="terminal" help="Control the terminal (tty)" mode="switch">
     <COMMAND name="reset" help="Reset terminal settings in case they are garbled">
       <ACTION sym="script" in="tty" out="tty" interrupt="true">
