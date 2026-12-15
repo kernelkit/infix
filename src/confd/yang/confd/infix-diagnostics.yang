@@ -33,7 +33,8 @@ module infix-diagnostics {
 
                 The operations are named after what they test, as in
                 RFC 8533, not after the commands an operator may know
-                them by: reachability is ping.";
+                them by: reachability is ping and path discovery is
+                traceroute.";
 
   revision 2026-11-23 {
     description "Initial revision.";
@@ -260,6 +261,65 @@ module infix-diagnostics {
     }
   }
 
+  rpc start-path-discovery {
+    nacm:default-deny-all;
+    description "Find the routers on the way to a host, as traceroute does.
+
+                 Returns the id of the new session.  A round probes every
+                 hop of the path once.  Every probe is reported in a
+                 hop-probe notification, and session-ended follows after
+                 the last round or when the session is stopped.  Several
+                 rounds tell how much each hop loses and how its
+                 round-trip time varies.";
+    reference "RFC 8533: A YANG Data Model for Retrieval Methods for the
+               Management of Operations, Administration, and Maintenance
+               (OAM) Protocols That Use Connectionless Communications";
+
+    input {
+      uses target;
+
+      leaf rounds {
+        type uint16 {
+          range "1..3600";
+        }
+        default 1;
+        description "Number of times to probe the path.";
+      }
+
+      leaf interval {
+        type yang:milliseconds32 {
+          range "200..10000";
+        }
+        default 1000;
+        description "Time between two rounds.";
+      }
+
+      leaf max-hops {
+        type uint8 {
+          range "1..64";
+        }
+        default 30;
+        description "Give up on a destination further away than this.";
+      }
+
+      leaf timeout {
+        type yang:seconds32 {
+          range "1..10";
+        }
+        default 1;
+        description "How long to wait for the answer to a probe.";
+      }
+    }
+
+    output {
+      leaf id {
+        type session-id;
+        mandatory true;
+        description "The new session.";
+      }
+    }
+  }
+
   rpc stop {
     description "Stop a running session.
 
@@ -296,6 +356,38 @@ module infix-diagnostics {
     }
 
     uses probe;
+  }
+
+  notification hop-probe {
+    nacm:default-deny-all;
+    description "One probe of a path discovery session was answered or lost.";
+
+    leaf id {
+      type session-id;
+      mandatory true;
+      description "The session the probe belongs to.";
+    }
+
+    leaf hop {
+      type uint8 {
+        range "1..max";
+      }
+      mandatory true;
+      description "Distance to the probed router, the first one is 1.";
+    }
+
+    leaf address {
+      type inet:ip-address;
+      description "The router that answered, absent when nothing did.
+
+                   The destination itself is the last hop.";
+    }
+
+    uses probe {
+      refine sequence {
+        description "The round the probe belongs to, the first one is 1.";
+      }
+    }
   }
 
   notification session-ended {

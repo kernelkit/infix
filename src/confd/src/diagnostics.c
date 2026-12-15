@@ -320,6 +320,8 @@ int diagnostics_rpc_init(struct confd *confd)
 	main_pid = getpid();
 
 	rc = diag_reachability_init(confd);
+	if (!rc)
+		rc = diag_path_init(confd);
 	if (rc)
 		return rc;
 
