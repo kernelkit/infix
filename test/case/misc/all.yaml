@@ -11,5 +11,8 @@
 - name: Lookup
   case: lookup/test.py
 
+- name: Capture
+  case: capture/test.py
+
 #- name: start_from_startup
 #  case: start_from_startup.py

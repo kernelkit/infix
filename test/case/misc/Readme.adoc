@@ -20,3 +20,7 @@ include::on_change/Readme.adoc[]
 <<<
 
 include::lookup/Readme.adoc[]
+
+<<<
+
+include::capture/Readme.adoc[]
