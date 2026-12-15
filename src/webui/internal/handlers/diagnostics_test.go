@@ -38,6 +38,8 @@ func fakeDiagServer(t *testing.T, rpc, events string, startStatus int) (*httptes
 				io.WriteString(w, events) //nolint:errcheck
 			case <-r.Context().Done():
 			}
+		case "/data/ietf-interfaces:interfaces":
+			io.WriteString(w, `{"ietf-interfaces:interfaces":{"interface":[{"name":"e1"}]}}`) //nolint:errcheck
 		case "/operations/infix-diagnostics:" + rpc:
 			body, _ := io.ReadAll(r.Body)
 			if err := json.Unmarshal(body, &input); err != nil {
@@ -193,6 +195,40 @@ func TestScanRefusesUnknownScan(t *testing.T) {
 
 	if !strings.Contains(rec.Body.String(), "data: Error: unknown scan\n") {
 		t.Errorf("unexpected output:\n%s", rec.Body.String())
+	}
+}
+
+func TestCaptureStreamsPackets(t *testing.T) {
+	events := notification(`"infix-diagnostics:packet":{"id":7,"time":"2026-12-09T12:00:01.250000Z",`+
+		`"text":"IP 192.0.2.1 > 192.0.2.2: ICMP echo request, id 1, seq 1, length 64"}`) +
+		notification(`"infix-diagnostics:session-ended":{"id":7,"reason":"completed",`+
+			`"capture":{"packets":1,"dropped":0}}`)
+	srv, input := fakeDiagServer(t, "start-capture", events, 0)
+
+	out := runRequest(srv, "tool=capture&iface=e1&count=5&duration=10&filter=icmp+and+host+192.0.2.1")
+
+	in := input()
+	if in["interface"] != "e1" || in["count"] != float64(5) || in["duration"] != float64(10) ||
+		in["filter"] != "icmp and host 192.0.2.1" {
+		t.Errorf("unexpected start-capture input: %v", in)
+	}
+	if _, ok := in["destination"]; ok {
+		t.Errorf("a capture has no destination: %v", in)
+	}
+	wantLines(t, out,
+		"data: 12:00:01.250000 IP 192.0.2.1 > 192.0.2.2: ICMP echo request, id 1, seq 1, length 64\n",
+		"data: 1 packets captured\n",
+		"event: done\n",
+	)
+}
+
+func TestCaptureRefusesUnknownInterface(t *testing.T) {
+	srv, _ := fakeDiagServer(t, "start-capture", "", 0)
+
+	out := runRequest(srv, "tool=capture&iface=-w&count=5")
+
+	if !strings.Contains(out, "data: Error: choose an interface\n") {
+		t.Errorf("unexpected output:\n%s", out)
 	}
 }
 

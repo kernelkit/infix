@@ -19,6 +19,7 @@
     <button class="diag-tab" type="button" role="tab" data-tool="traceroute">Traceroute</button>
     <button class="diag-tab" type="button" role="tab" data-tool="scan">Port scan</button>
     <button class="diag-tab" type="button" role="tab" data-tool="dns">DNS lookup</button>
+    <button class="diag-tab" type="button" role="tab" data-tool="capture">Capture</button>
   </div>
 
   <form class="diag-form" autocomplete="off" onsubmit="return false">
@@ -63,6 +64,26 @@
         </select>
       </label>
 
+      <label class="diag-field diag-opt" data-tools="capture">
+        <span class="diag-label">Interface</span>
+        <select class="cfg-input" name="iface">
+          {{range .Interfaces}}<option value="{{.}}">{{.}}</option>{{end}}
+        </select>
+      </label>
+      <label class="diag-field diag-field-grow diag-opt" data-tools="capture">
+        <span class="diag-label">Filter, optional</span>
+        <input type="text" class="cfg-input" name="filter" maxlength="1024"
+               placeholder="e.g. icmp, or tcp port 80">
+      </label>
+      <label class="diag-field diag-opt" data-tools="capture">
+        <span class="diag-label">Packets</span>
+        <input type="number" class="cfg-input" name="count" value="100" min="1" max="1000">
+      </label>
+      <label class="diag-field diag-opt" data-tools="capture">
+        <span class="diag-label">Seconds</span>
+        <input type="number" class="cfg-input" name="duration" value="60" min="1" max="3600">
+      </label>
+
       <label class="diag-field diag-opt" data-tools="ping traceroute scan">
         <span class="diag-label">Source interface</span>
         <select class="cfg-input" name="iface">
@@ -93,8 +114,8 @@
        localStorage and rebuilt by JS on each run. */}}
   <datalist id="diag-history"></datalist>
 
-  {{/* Output surfaces share the card: a text pane for ping and port
-       scan, a live table for traceroute and a list for DNS lookup.  JS
+  {{/* Output surfaces share the card: a text pane for ping, port scan
+       and capture, a live table for traceroute and a list for DNS lookup.  JS
        toggles which is visible per tool. */}}
   <div class="diag-output">
     <pre class="diag-text" tabindex="0" hidden></pre>
