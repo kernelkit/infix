@@ -16,6 +16,7 @@ struct session;
 struct session_ops {
 	const char *what;
 	const char *rpc;
+	const char *nothing;
 
 	int  (*start)  (sr_session_ctx_t *session, const struct lyd_node *input,
 			struct lyd_node *output);
@@ -24,7 +25,10 @@ struct session_ops {
 	void (*summary)(struct session *s, struct lyd_node *notif);
 };
 
-/* A session without ok set that has err ends as failed */
+/*
+ * A session without ok set that has err ends as failed, nothing is the err of
+ * one that has neither.
+ */
 struct session {
 	TAILQ_ENTRY(session) link;
 
@@ -59,5 +63,6 @@ void             diag_arg  (char *argv[], int *i, const char *flag, const char *
 
 extern const struct session_ops diag_reachability_ops;
 extern const struct session_ops diag_path_ops;
+extern const struct session_ops diag_lookup_ops;
 
 #endif /* CONFD_DIAGNOSTICS_H_ */
