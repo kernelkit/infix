@@ -42,6 +42,6 @@ files_LDADD      = $(libite_LIBS)   $(sysrepo_LIBS)
 # One program under several names
 install-exec-hook:
 	cd $(DESTDIR)$(bindir) && $(LN_S) -f copy$(EXEEXT) rpc$(EXEEXT)
-	cd $(DESTDIR)$(bindir) && for cmd in ping traceroute; do \
+	cd $(DESTDIR)$(bindir) && for cmd in ping traceroute capture; do \
 		$(LN_S) -f diag$(EXEEXT) diag-$$cmd$(EXEEXT); \
 	done
