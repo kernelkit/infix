@@ -95,13 +95,6 @@ your container image and application to run.
 Classic Hello World:
 
 <pre class="cli"><code>admin@example:/> <b>container run docker://hello-world</b>
-Starting docker://hello-world :: use Ctrl-p Ctrl-q to detach
-Trying to pull docker.io/library/hello-world:latest...
-Getting image source signatures
-Copying blob c1ec31eb5944 done
-Copying config d2c94e258d done
-Writing manifest to image destination
-Storing signatures
 
 Hello from Docker!
 This message shows that your installation appears to be working correctly.
