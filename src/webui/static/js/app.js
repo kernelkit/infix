@@ -3358,6 +3358,10 @@ function renderCfgLog() {
       o.hidden = o.getAttribute('data-tool') !== tool;
     });
 
+    card.querySelectorAll('[data-hide-tool]').forEach(function (el) {
+      el.hidden = el.getAttribute('data-hide-tool') === tool;
+    });
+
     // Source interface only applies to the network tools.
     card.querySelectorAll('.diag-only-net').forEach(function (el) {
       el.hidden = !isNetTool(tool);
@@ -3490,6 +3494,11 @@ function renderCfgLog() {
     } else if (tool === 'scan') {
       var scan = card.querySelector('.diag-scan');
       if (scan) q.set('scan', scan.value);
+    } else if (tool === 'capture') {
+      q.set('iface', card.querySelector('.diag-capture-iface').value);
+      q.set('filter', card.querySelector('.diag-filter').value.trim());
+      q.set('count', card.querySelector('.diag-packets').value);
+      q.set('duration', card.querySelector('.diag-duration').value);
     }
     return '/maintenance/diagnostics/run?' + q.toString();
   }
@@ -3516,7 +3525,7 @@ function renderCfgLog() {
   function diagRunStream(card) {
     var tool = card.dataset.active;
     var target = card.querySelector('.diag-target').value.trim();
-    if (!target) {
+    if (!target && tool !== 'capture') {
       diagSetStatus(card, 'enter a target', 'err');
       return;
     }

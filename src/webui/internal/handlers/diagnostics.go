@@ -21,7 +21,7 @@ import (
 const diagModule = "infix-diagnostics"
 
 // DiagnosticsHandler serves the Maintenance > Diagnostics page: ping,
-// traceroute, port scan and DNS lookup.  Every tool runs on the device as
+// traceroute, port scan, DNS lookup and packet capture.  Every tool runs on the device as
 // a session of infix-diagnostics, with the logged-in user's credentials,
 // so NACM decides who may use it.  Results stream over SSE, a client that
 // goes away (the Stop button closing the EventSource) stops the session.
@@ -167,6 +167,10 @@ type sessionEnded struct {
 		Avg      uint32 `json:"avg"`
 		Max      uint32 `json:"max"`
 	} `json:"summary"`
+	Capture struct {
+		Packets uint32 `json:"packets"`
+		Dropped uint32 `json:"dropped"`
+	} `json:"capture"`
 }
 
 // sessionError says at which stage a session was lost.
@@ -293,28 +297,41 @@ func (h *DiagnosticsHandler) Run(w http.ResponseWriter, r *http.Request) {
 	flusher.Flush()
 
 	line := func(s string) { sseLine(w, flusher, s) }
-	if !validTarget(target) {
-		line("Error: invalid target")
-		sseDone(w, flusher)
-		return
-	}
+	tool := q.Get("tool")
+	iface := h.validIface(r, q.Get("iface"))
+	in := map[string]any{}
+	if tool == "capture" {
+		if iface == "" {
+			line("Error: choose an interface")
+			sseDone(w, flusher)
+			return
+		}
+	} else {
+		if !validTarget(target) {
+			line("Error: invalid target")
+			sseDone(w, flusher)
+			return
+		}
 
-	in := map[string]any{"destination": target}
-	switch q.Get("family") {
-	case "4":
-		in["address-family"] = "ipv4"
-	case "6":
-		in["address-family"] = "ipv6"
-	}
-	if iface := h.validIface(r, q.Get("iface")); iface != "" {
-		in["source-interface"] = iface
+		in["destination"] = target
+		switch q.Get("family") {
+		case "4":
+			in["address-family"] = "ipv4"
+		case "6":
+			in["address-family"] = "ipv6"
+		}
+		if iface != "" {
+			in["source-interface"] = iface
+		}
 	}
 
 	s := diagSession{input: in, idle: func() {
 		fmt.Fprint(w, ": keep-alive\n\n")
 		flusher.Flush()
 	}}
-	switch q.Get("tool") {
+	switch tool {
+	case "capture":
+		captureSession(&s, iface, q.Get("count"), q.Get("duration"), q.Get("filter"), line)
 	case "ping":
 		pingSession(&s, q.Get("count"), q.Get("size"), line)
 	case "traceroute":
@@ -523,6 +540,46 @@ func scanSession(s *diagSession, scan string, line func(string)) bool {
 	}
 
 	return true
+}
+
+// ─── Capture ─────────────────────────────────────────────────────────
+
+func captureSession(s *diagSession, iface, count, duration, filter string, line func(string)) {
+	s.what = "capture"
+	s.rpc = "start-capture"
+	s.events = []string{"packet"}
+	s.input["interface"] = iface
+	s.input["count"] = clampInt(count, 100, 1, 1000)
+	s.input["duration"] = clampInt(duration, 60, 1, 3600)
+	if filter = strings.TrimSpace(filter); filter != "" {
+		s.input["filter"] = filter
+	}
+
+	s.onEvent = func(_ string, raw json.RawMessage) {
+		var p struct {
+			Time string `json:"time"`
+			Text string `json:"text"`
+		}
+		if json.Unmarshal(raw, &p) != nil {
+			return
+		}
+		if t, err := time.Parse(time.RFC3339Nano, p.Time); err == nil {
+			p.Text = t.UTC().Format("15:04:05.000000") + " " + p.Text
+		}
+		line(p.Text)
+	}
+	s.onEnd = func(e sessionEnded) {
+		if e.Reason == "failed" {
+			line("Error: " + e.Text)
+			return
+		}
+		line("")
+		if e.Capture.Dropped > 0 {
+			line(fmt.Sprintf("%d packets captured, %d dropped", e.Capture.Packets, e.Capture.Dropped))
+		} else {
+			line(fmt.Sprintf("%d packets captured", e.Capture.Packets))
+		}
+	}
 }
 
 // ─── DNS lookup ──────────────────────────────────────────────────────

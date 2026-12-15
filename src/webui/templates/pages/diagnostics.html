@@ -19,6 +19,7 @@
     <button class="diag-tab" type="button" role="tab" data-tool="traceroute">Traceroute</button>
     <button class="diag-tab" type="button" role="tab" data-tool="scan">Port scan</button>
     <button class="diag-tab" type="button" role="tab" data-tool="dns">DNS lookup</button>
+    <button class="diag-tab" type="button" role="tab" data-tool="capture">Capture</button>
   </div>
 
   <form class="diag-form" autocomplete="off" onsubmit="return false">
@@ -27,7 +28,7 @@
          family always come last on the line.  Per-tool fields show/hide
          via the [hidden] attr driven by JS keyed on data-tool. */}}
     <div class="diag-row">
-      <label class="diag-field diag-field-grow">
+      <label class="diag-field diag-field-grow" data-hide-tool="capture">
         <span class="diag-label" data-target-label>Target host or address</span>
         <input type="text" class="cfg-input diag-target" name="target"
                placeholder="hostname or IP" list="diag-history">
@@ -62,6 +63,26 @@
         </select>
       </label>
 
+      <label class="diag-field diag-opt" data-tool="capture">
+        <span class="diag-label">Interface</span>
+        <select class="cfg-input diag-capture-iface" name="capture-iface">
+          {{range .Interfaces}}<option value="{{.}}">{{.}}</option>{{end}}
+        </select>
+      </label>
+      <label class="diag-field diag-field-grow diag-opt" data-tool="capture">
+        <span class="diag-label">Filter, optional</span>
+        <input type="text" class="cfg-input diag-filter" name="filter" maxlength="1024"
+               placeholder="e.g. icmp, or tcp port 80">
+      </label>
+      <label class="diag-field diag-opt" data-tool="capture">
+        <span class="diag-label">Packets</span>
+        <input type="number" class="cfg-input diag-packets" name="packets" value="100" min="1" max="1000">
+      </label>
+      <label class="diag-field diag-opt" data-tool="capture">
+        <span class="diag-label">Seconds</span>
+        <input type="number" class="cfg-input diag-duration" name="duration" value="60" min="1" max="3600">
+      </label>
+
       <label class="diag-field diag-only-net">
         <span class="diag-label">Source interface</span>
         <select class="cfg-input diag-iface" name="iface">
@@ -70,7 +91,7 @@
         </select>
       </label>
 
-      <label class="diag-field">
+      <label class="diag-field" data-hide-tool="capture">
         <span class="diag-label">Address family</span>
         <select class="cfg-input diag-family" name="family">
           <option value="auto">Auto</option>
@@ -92,8 +113,8 @@
        localStorage and rebuilt by JS on each run. */}}
   <datalist id="diag-history"></datalist>
 
-  {{/* Output surfaces share the card: a text pane for ping and port
-       scan, a live table for traceroute and a list for DNS lookup.  JS
+  {{/* Output surfaces share the card: a text pane for ping, port scan
+       and capture, a live table for traceroute and a list for DNS lookup.  JS
        toggles which is visible per tool. */}}
   <div class="diag-output">
     <pre class="diag-text" tabindex="0" hidden></pre>
