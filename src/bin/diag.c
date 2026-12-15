@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <libyang/libyang.h>
@@ -30,6 +31,8 @@ struct opt {
 struct tool {
 	const char       *name;
 	const char       *rpc;
+	const char       *target;
+	const char       *extra;
 	const struct opt *opts;
 	const char       *banner;
 	const char       *usage;
@@ -58,6 +61,8 @@ static int rounds, printed, drawn;
 static struct early *early, **early_end = &early;
 static uint32_t id;
 static int done, failed, received;
+static int raw, started, broken;
+static FILE *msg;
 
 static const char *leaf(const struct lyd_node *parent, const char *name)
 {
@@ -122,6 +127,81 @@ static void ping_end(const struct lyd_node *notif)
 	if (received)
 		printf("Round-trip min/avg/max = %.3f/%.3f/%.3f ms\n", msec(notif, "summary/min"),
 		       msec(notif, "summary/avg"), msec(notif, "summary/max"));
+}
+
+/* A pcap file on stdout */
+static void raw_packet(const struct lyd_node *notif, struct lyd_node *data, time_t sec,
+		       const char *frac)
+{
+	struct lyd_value_binary *bin;
+	uint32_t hdr[6];
+
+	if (broken)
+		return;
+
+	LYD_VALUE_GET(&((struct lyd_node_term *)data)->value, bin);
+
+	if (!started) {
+		hdr[0] = 0xa1b2c3d4;
+		hdr[2] = 0;
+		hdr[3] = 0;
+		hdr[4] = 262144;
+		hdr[5] = strtoul(leaf(notif, "link-type") ?: "1", NULL, 10);
+		memcpy(&hdr[1], (uint16_t []){ 2, 4 }, 4);
+		fwrite(hdr, sizeof(hdr), 1, stdout);
+		started = 1;
+	}
+
+	hdr[0] = sec;
+	hdr[1] = strtoul(&frac[1], NULL, 10);
+	hdr[2] = bin->size;
+	hdr[3] = strtoul(leaf(notif, "length") ?: "0", NULL, 10);
+	fwrite(hdr, 4 * sizeof(hdr[0]), 1, stdout);
+	fwrite(bin->data, bin->size, 1, stdout);
+}
+
+static void packet(const struct lyd_node *notif)
+{
+	const char *when = leaf(notif, "time") ?: "";
+	const char *frac = strchr(when, '.');
+	struct tm tm = { 0 };
+	struct lyd_node *data;
+	char clock[16] = "";
+	time_t sec = 0;
+	int timed;
+
+	timed = frac && strptime(when, "%Y-%m-%dT%H:%M:%S", &tm);
+	if (timed)
+		sec = timegm(&tm);
+
+	if (!lyd_find_path(notif, "data", 0, &data)) {
+		if (raw && timed)
+			raw_packet(notif, data, sec, frac);
+		return;
+	}
+	if (raw)
+		return;
+
+	if (timed) {
+		localtime_r(&sec, &tm);
+		strftime(clock, sizeof(clock), "%H:%M:%S", &tm);
+		printf("%s%.7s ", clock, frac);
+	}
+	printf("%s\n", leaf(notif, "text") ?: "");
+}
+
+static void capture_end(const struct lyd_node *notif)
+{
+	const char *dropped = leaf(notif, "capture/dropped");
+
+	if (failure(notif))
+		return;
+
+	received = 1;
+	fprintf(msg, "\n%s packets captured", leaf(notif, "capture/packets") ?: "0");
+	if (dropped && strcmp(dropped, "0"))
+		fprintf(msg, ", %s dropped", dropped);
+	fprintf(msg, "\n");
 }
 
 static int last_hop(void)
@@ -235,7 +315,11 @@ static void handle(const struct lyd_node *notif)
 		tool->end(notif);
 		done = 1;
 	}
-	fflush(stdout);
+
+	if (!broken && (fflush(stdout) || ferror(stdout))) {
+		broken = 1;
+		interrupted++;
+	}
 }
 
 /* Never waits for main(), the device cannot send to anyone until this returns */
@@ -341,10 +425,20 @@ static const struct opt path_opts[] = {
 	{ 0 }
 };
 
+static const struct opt capture_opts[] = {
+	{ 'c', "count",            NULL,   "COUNT",  "Number of packets to capture, default: no limit" },
+	{ 'r', "format",           "raw",  NULL,     "Write the raw packets to stdout, as a pcap file" },
+	{ 's', "snap-length",      NULL,   "BYTES",  "Look at no more than this much of each packet" },
+	{ 't', "duration",         NULL,   "SEC",    "Stop the capture after this time" },
+	{ 'v', "verbose",          "true", NULL,     "Decode more of each packet" },
+	{ 0 }
+};
+
 static const struct tool tools[] = {
 	{
 		.name      = "ping",
 		.rpc       = "start-reachability",
+		.target    = "destination",
 		.opts      = ping_opts,
 		.banner    = "PING %s, press Ctrl-C to stop\n",
 		.usage     = "[-46] [-c COUNT] [-i MSEC] [-I IFNAME] [-s SIZE] [-t TTL] [-W SEC] HOST",
@@ -355,12 +449,25 @@ static const struct tool tools[] = {
 	{
 		.name      = "traceroute",
 		.rpc       = "start-path-discovery",
+		.target    = "destination",
 		.opts      = path_opts,
 		.banner    = "Path to %s, press Ctrl-C to stop\n",
 		.usage     = "[-46] [-c ROUNDS] [-i MSEC] [-I IFNAME] [-m HOPS] [-W SEC] HOST",
 		.event     = "hop-probe",
 		.result    = path_probe,
 		.end       = path_end,
+	},
+	{
+		.name      = "capture",
+		.rpc       = "start-capture",
+		.target    = "interface",
+		.extra     = "filter",
+		.opts      = capture_opts,
+		.banner    = "Capturing on %s, press Ctrl-C to stop\n",
+		.usage     = "[-c COUNT] [-r] [-s BYTES] [-t SEC] [-v] IFNAME [FILTER]",
+		.event     = "packet",
+		.result    = packet,
+		.end       = capture_end,
 	},
 };
 
@@ -419,16 +526,25 @@ static int run(int argc, char *argv[])
 			goto done;
 	}
 
-	if (optind != argc - 1) {
+	if (optind != argc - 1 && (!tool->extra || optind != argc - 2)) {
 		usage(1);
 		goto done;
 	}
-	destination = argv[optind];
+	destination = argv[optind++];
 
-	if (add(ctx, &input, tool->rpc, "destination", destination))
+	if (add(ctx, &input, tool->rpc, tool->target, destination))
+		goto done;
+	if (optind < argc && add(ctx, &input, tool->rpc, tool->extra, argv[optind]))
 		goto done;
 	lyd_new_implicit_tree(input, 0, NULL);
 	rounds = atoi(lydx_get_cattr(input, "rounds") ?: "0");
+	raw = !strcmp(lydx_get_cattr(input, "format") ?: "", "raw");
+	msg = raw ? stderr : stdout;
+
+	if (raw && isatty(STDOUT_FILENO)) {
+		warnx("not writing raw packets to a terminal");
+		goto done;
+	}
 
 	snprintf(events, sizeof(events), "/" MODULE ":%s | /" MODULE ":session-ended", tool->event);
 	if (sr_notif_subscribe_tree(sess, MODULE, events, NULL, NULL, notif_cb, NULL, 0, &sub)) {
@@ -439,6 +555,7 @@ static int run(int argc, char *argv[])
 	sigaction(SIGINT, &sa, NULL);
 	sigaction(SIGTERM, &sa, NULL);
 	sigaction(SIGHUP, &sa, NULL);
+	signal(SIGPIPE, SIG_IGN);
 
 	if (sr_rpc_send_tree(sess, input, 0, &output)) {
 		sysrepo_print_error(sess);
@@ -447,7 +564,7 @@ static int run(int argc, char *argv[])
 	} else {
 		pthread_mutex_lock(&lock);
 		id = strtoul(lyd_get_value(node), NULL, 10);
-		printf(tool->banner, destination);
+		fprintf(msg, tool->banner, destination);
 		catch_up();
 		fflush(stdout);
 		pthread_mutex_unlock(&lock);
