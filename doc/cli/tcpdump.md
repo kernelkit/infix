@@ -101,3 +101,28 @@ Very verbose output:
 
     admin@example:/> tcpdump e1 verbose
 
+
+## Live capture in Wireshark
+
+You can follow the packets on an interface of the device live in
+Wireshark on your own computer.  Run `diag-capture` with the `-r`
+option over SSH, as an administrator.  It writes the packets as a pcap
+file that Wireshark reads as they arrive:
+
+    ~$ ssh admin@example.local diag-capture -r e1 | wireshark -k -i -
+
+To save the packets to a file instead:
+
+    ~$ ssh admin@example.local diag-capture -r -c 100 e1 > e1.pcap
+
+A capture on the interface you reach the device over also sees the
+SSH session itself, and every packet it sends is one more to capture.
+Leave the session out with a filter:
+
+    ~$ ssh admin@example.local diag-capture -r e1 "not port 22" | wireshark -k -i -
+
+The capture stops when Wireshark is closed.  See `diag-capture -h` for
+the other options.
+
+Without SSH access you can do the same over RESTCONF, see
+[Follow a Capture in Wireshark](../scripting-restconf.md#follow-a-capture-in-wireshark).
