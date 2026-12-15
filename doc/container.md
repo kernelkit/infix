@@ -589,6 +589,23 @@ accidentally be added as a bridge or lag port.  Hence, to move an
 interface currently set as a `bridge-port` it must be removed from the
 bridge before being given to a container.
 
+The `container-network` setting is the declaration, it needs nothing
+more.  In the CLI that is `set container-network` on the interface,
+without arguments, and in a JSON configuration an empty object:
+
+<pre class="cli"><code>admin@example:/config/> <b>edit interface veth0b</b>
+admin@example:/config/interface/veth0b/> <b>set container-network</b>
+</code></pre>
+
+```json
+"infix-interfaces:container-network": {}
+```
+
+Setting something inside it, e.g., a route, declares it as well.  The
+`type` setting from earlier releases is deprecated and not needed.  It
+is still accepted with the value `host`, which means the same as
+leaving it out.
+
 Inside the container the interface gets:
 
  - the IPv4/IPv6 addresses from its interface settings
