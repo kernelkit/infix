@@ -46,6 +46,17 @@ void diag_arg(char *argv[], int *i, const char *flag, const char *val)
 	argv[(*i)++] = (char *)val;
 }
 
+/* A yang:date-and-time with microseconds */
+void diag_time(char *buf, size_t size, time_t sec, uint32_t usec)
+{
+	char date[24];
+	struct tm tm;
+
+	gmtime_r(&sec, &tm);
+	strftime(date, sizeof(date), "%Y-%m-%dT%H:%M:%S", &tm);
+	snprintf(buf, size, "%s.%06uZ", date, usec);
+}
+
 /* Empty unless the text is an address, with or without a zone */
 void diag_addr(char *addr, size_t size, const char *str, size_t len)
 {
@@ -141,6 +152,25 @@ static ssize_t drain(struct session *s)
 	return n;
 }
 
+/* Returns 0 at end of file */
+static ssize_t drain_raw(struct session *s)
+{
+	uint8_t buf[16384];
+	ssize_t n;
+
+	n = read(s->rawfd, buf, sizeof(buf));
+	if (n > 0)
+		s->ops->raw(s, buf, n);
+
+	return n;
+}
+
+static void raw_cb(struct ev_loop *loop, ev_io *w, int revents)
+{
+	if (!drain_raw(w->data))
+		ev_io_stop(loop, w);
+}
+
 /* A child that closed its output is about to exit, one that lingers is killed */
 static int collect(struct session *s)
 {
@@ -162,11 +192,19 @@ static int collect(struct session *s)
 static void session_end(struct session *s)
 {
 	struct lyd_node *notif;
+	ssize_t n;
 	int status;
 
 	ev_io_stop(EV_DEFAULT_ &s->watcher);
+	ev_timer_stop(EV_DEFAULT_ &s->timer);
 	close(s->fd);
 	status = collect(s);
+	if (s->ops->raw) {
+		ev_io_stop(EV_DEFAULT_ &s->raw_watcher);
+		while ((n = drain_raw(s)) > 0 || (n < 0 && errno == EINTR))
+			;
+		close(s->rawfd);
+	}
 
 	if (s->ops->finish)
 		s->ops->finish(s);
@@ -212,22 +250,28 @@ static void session_cb(struct ev_loop *loop, ev_io *w, int revents)
 		session_end(s);
 }
 
+static void limit_cb(struct ev_loop *loop, ev_timer *w, int revents)
+{
+	struct session *s = w->data;
+
+	kill(s->pid, SIGINT);
+}
+
 static int spawn(struct session *s, char *argv[])
 {
-	int fds[2];
+	int fds[2], raw[2] = { -1, -1 };
 
 	if (pipe2(fds, O_CLOEXEC))
 		return -1;
+	if (s->ops->raw && pipe2(raw, O_CLOEXEC))
+		goto fail;
 
 	s->pid = fork();
-	if (s->pid < 0) {
-		close(fds[0]);
-		close(fds[1]);
-		return -1;
-	}
+	if (s->pid < 0)
+		goto fail;
 
 	if (!s->pid) {
-		dup2(fds[1], STDOUT_FILENO);
+		dup2(raw[1] < 0 ? fds[1] : raw[1], STDOUT_FILENO);
 		dup2(fds[1], STDERR_FILENO);
 		setenv("LC_ALL", "C", 1);
 		signal(SIGPIPE, SIG_DFL);
@@ -238,13 +282,35 @@ static int spawn(struct session *s, char *argv[])
 
 	close(fds[1]);
 	s->fd = fds[0];
+	if (s->ops->raw) {
+		close(raw[1]);
+		s->rawfd = raw[0];
+	}
 
 	return 0;
+fail:
+	close(fds[0]);
+	close(fds[1]);
+	if (raw[0] >= 0) {
+		close(raw[0]);
+		close(raw[1]);
+	}
+
+	return -1;
 }
 
-/* Takes over data, also when the session cannot start */
+static void follow(struct session *s, ev_io *w, int fd,
+		   void (*cb)(struct ev_loop *loop, ev_io *w, int revents))
+{
+	fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
+	ev_io_init(w, cb, fd, EV_READ);
+	w->data = s;
+	ev_io_start(EV_DEFAULT_ w);
+}
+
+/* Takes over data, also when the session cannot start.  Ends after limit seconds, if set */
 int diag_start(sr_session_ctx_t *session, const struct session_ops *ops, void *data,
-	       const char *target, char *argv[], struct lyd_node *output)
+	       const char *target, char *argv[], unsigned int limit, struct lyd_node *output)
 {
 	const char *user, *via;
 	struct session *s;
@@ -287,10 +353,13 @@ int diag_start(sr_session_ctx_t *session, const struct session_ops *ops, void *d
 	if (user)
 		strlcpy(s->user, user, sizeof(s->user));
 
-	fcntl(s->fd, F_SETFL, fcntl(s->fd, F_GETFL) | O_NONBLOCK);
-	ev_io_init(&s->watcher, session_cb, s->fd, EV_READ);
-	s->watcher.data = s;
-	ev_io_start(EV_DEFAULT_ &s->watcher);
+	follow(s, &s->watcher, s->fd, session_cb);
+	if (ops->raw)
+		follow(s, &s->raw_watcher, s->rawfd, raw_cb);
+	ev_timer_init(&s->timer, limit_cb, limit, 0);
+	s->timer.data = s;
+	if (limit)
+		ev_timer_start(EV_DEFAULT_ &s->timer);
 	TAILQ_INSERT_TAIL(&sessions, s, link);
 
 	AUDIT("%s of %s started by user \"%s\" over %s, session %u.", ops->what, target,
@@ -368,6 +437,7 @@ int diagnostics_rpc_init(struct confd *confd)
 		&diag_path_ops,
 		&diag_lookup_ops,
 		&diag_scan_ops,
+		&diag_capture_ops,
 	};
 	char path[64];
 	int rc;

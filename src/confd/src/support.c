@@ -54,20 +54,6 @@ static unsigned char *slurp(const char *fn, size_t len)
 	return buf;
 }
 
-/* libyang rejects the line feeds base64_encode() wraps with */
-static void strip_lf(unsigned char *str)
-{
-	unsigned char *src = str, *dst = str;
-
-	while (*src) {
-		if (*src != '\n')
-			*dst++ = *src;
-		src++;
-	}
-
-	*dst = 0;
-}
-
 /* Same mode as the tool gives it, our umask is stricter */
 static const char *workdir(void)
 {
