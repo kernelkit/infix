@@ -104,8 +104,27 @@ def _content_files(rt, cfg):
         os.chmod(path, mode)
 
 
+def _adopt_volumes():
+    """Take over the named volumes of podman, from before the upgrade to
+    ixcont, and remove its images and whatever else it stored."""
+    if not os.path.isdir(paths.PODMAN):
+        return
+    old = os.path.join(paths.PODMAN, "volumes")
+    os.makedirs(paths.VOLUMES, exist_ok=True)
+    for v in sorted(os.listdir(old)) if os.path.isdir(old) else []:
+        src, dst = os.path.join(old, v, "_data"), os.path.join(paths.VOLUMES, v)
+        if os.path.isdir(src) and not os.path.exists(dst):
+            try:
+                os.rename(src, dst)
+            except OSError:
+                continue
+            log(f"Adopted volume {v} from podman")
+    shutil.rmtree(paths.PODMAN, ignore_errors=True)
+
+
 def _volumes(cfg, rootfs):
     """Named volumes live on flash and are seeded from the image on first use."""
+    _adopt_volumes()
     for v in cfg.get("volume", []):
         path = os.path.join(paths.VOLUMES, f"{cfg['name']}-{v['name']}")
         if os.path.isdir(path):
@@ -490,6 +509,7 @@ def reconcile():
         if os.path.isdir(path) and entry != "net" and entry not in names:
             _teardown_runtime(entry)
             shutil.rmtree(path, ignore_errors=True)
+    _adopt_volumes()
     images.sweep()
     for path in images.prune(_referenced):
         log(f"Removed unreferenced image {path}")

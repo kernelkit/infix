@@ -12,6 +12,7 @@ NETNS = "/run/netns"
 VAR = "/var/lib/containers"
 IMAGES = os.path.join(VAR, "images")  # fetched and converted images
 VOLUMES = os.path.join(VAR, "volumes")
+PODMAN = os.path.join(VAR, "storage")  # what podman left, see cli.py
 BUILTIN = "/lib/oci"                  # images in the system image
 
 CGROUP_ROOT = "/sys/fs/cgroup"

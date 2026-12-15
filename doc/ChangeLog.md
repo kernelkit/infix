@@ -102,7 +102,9 @@ All notable changes to the project are documented in this file.
   image when fetched.  A container with a large image no longer slows
   down booting, and a container removed from the configuration leaves
   nothing behind on disk except its named volumes.  An image
-  configuration naming an archive in `/lib/oci` keeps working.
+  configuration naming an archive in `/lib/oci` keeps working.  Named
+  volumes are carried over when upgrading, the images podman stored
+  are removed.
 - A container can run without an image.  It then runs the software of
   Infix itself, from the system image, e.g., a second web server or DNS
   and DHCP server with a configuration of its own as a content mount,
