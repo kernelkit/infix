@@ -8,7 +8,7 @@ All notable changes to the project are documented in this file.
 
 ### Changes
 
-- Upgrade Linux kernel to 6.18.67 (LTS)
+- Upgrade Linux kernel to 6.18.68 (LTS)
 - WebUI: the listen port, private key and peers of a WireGuard interface
   can now be changed on the interface page
 - WebUI: the timezone list is now sorted and searchable
