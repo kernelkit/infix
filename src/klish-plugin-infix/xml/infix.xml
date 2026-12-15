@@ -1339,10 +1339,13 @@ echo "Public:  $pub"
   </COMMAND>
 
   <COMMAND name="tcpdump" help="Capture network traffic">
-    <PARAM name="iface" ptype="/IFACES" help="Interrface to run capture on"/>
-    <SWITCH name="optional" min="0" max="7">
-      <COMMAND name="count" help="Number of packets to capture, default: unlimited">
+    <PARAM name="iface" ptype="/IFACES" help="Interface to run capture on"/>
+    <SWITCH name="optional" min="0" max="9">
+      <COMMAND name="count" help="Stop after this many packets">
         <PARAM name="count" ptype="/UINT"/>
+      </COMMAND>
+      <COMMAND name="duration" help="Stop after this many seconds">
+        <PARAM name="dur" ptype="/UINT"/>
       </COMMAND>
       <COMMAND name="size" help="Number of bytes of each packet to capture">
         <PARAM name="sz"  ptype="/UINT"/>
@@ -1353,10 +1356,11 @@ echo "Public:  $pub"
       <COMMAND name="verbose" help="Verbose output"/>
     </SWITCH>
     <ACTION sym="script" in="tty" out="tty" interrupt="true">
-      count=${KLISH_PARAM_cnt:+-c $KLISH_PARAM_cnt}
+      count=${KLISH_PARAM_count:+-c $KLISH_PARAM_count}
       size=${KLISH_PARAM_sz:+-s $KLISH_PARAM_sz}
-      verbose=${KLISH_PARAM_verbose:+-vvv}
-      doas tcpdump -ln $count $size $verbose -i $KLISH_PARAM_iface $KLISH_PARAM_expr
+      verbose=${KLISH_PARAM_verbose:+-v}
+      dur=${KLISH_PARAM_dur:+-t $KLISH_PARAM_dur}
+      diag-capture $count $size $verbose $dur -- "$KLISH_PARAM_iface" ${KLISH_PARAM_expr:+"$KLISH_PARAM_expr"}
     </ACTION>
   </COMMAND>
 
