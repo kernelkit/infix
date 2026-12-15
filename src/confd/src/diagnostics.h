@@ -58,5 +58,6 @@ void             diag_addr (char *addr, size_t size, const char *str, size_t len
 void             diag_arg  (char *argv[], int *i, const char *flag, const char *val);
 
 extern const struct session_ops diag_reachability_ops;
+extern const struct session_ops diag_path_ops;
 
 #endif /* CONFD_DIAGNOSTICS_H_ */
