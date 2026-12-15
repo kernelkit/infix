@@ -500,7 +500,7 @@ class Device(Transport):
             raise Exception(f"YANG model '{modname}' not found on device. "
                            f"Model may not be installed or enabled. "
                            f"Available models can be checked with get_schema_list()") from None
-        lyd = mod.parse_data_dict(call, rpc=True)
+        lyd = mod.parse_data_dict(call, rpc=True, validate=False)
         return self.call(lyd.print_mem("xml", with_siblings=True, pretty=False))
 
     def rpc_output(self, module, rpc, input_data=None):
