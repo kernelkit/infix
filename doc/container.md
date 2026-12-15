@@ -566,8 +566,8 @@ Runtime resource usage statistics are available in the operational datastore:
 ...
 </code></pre>
 
-Use `show container usage` to see resource consumption across all containers,
-including memory, CPU, block I/O, network I/O, and process counts.
+Use `show container stat` to see the memory, CPU time and number of
+processes of every running container.
 
 
 Networking and Containers
