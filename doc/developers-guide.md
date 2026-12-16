@@ -695,7 +695,7 @@ minimal images are built and the default tests run.
 [0]: https://github.com/kernelkit/infix/releases
 [1]: https://buildroot.org/downloads/manual/manual.html
 [2]: https://github.com/wkz/qeneth
-[3]: https://netopeer.liberouter.org/doc/sysrepo/master/html/dev_guide.html
+[3]: https://netopeer.liberouter.org/doc/sysrepo/master/html/
 [4]: https://buildroot.org/downloads/manual/manual.html#_developer_guide
 [5]: https://github.com/kernelkit/infix/blob/main/.github/CONTRIBUTING.md
 [6]: https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-workflow-runs/disabling-and-enabling-a-workflow

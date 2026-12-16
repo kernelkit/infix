@@ -116,7 +116,7 @@ If you don't know what a PPA is, read up on that first:
 
 There's a lot of tutorials and guides online, start here:
 
- - https://docs.gns3.com/docs/
+ - https://docs.gns3.com/
 
 
 About

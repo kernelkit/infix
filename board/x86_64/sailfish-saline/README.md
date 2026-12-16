@@ -104,4 +104,4 @@ specifying its address in the `SALINE` variable:
 
 [alinx]: https://www.en.alinx.com/
 [axku15]: https://www.en.alinx.com/Product/FPGA-Development-Boards/Kintex-UltraScale-plus/AXKU15.html
-[parc]:  https://www.packetarchitects.com/
+[parc]:  https://www.packetarc.com/

@@ -639,7 +639,7 @@ entry is disabled or removed.
 
 
 [1]: https://www.rfc-editor.org/rfc/rfc7317
-[2]: https://github.com/kernelkit/infix/blob/main/src/confd/yang/infix-system%402024-02-29.yang
+[2]: https://github.com/kernelkit/infix/blob/main/src/confd/yang/confd/infix-system.yang
 [3]: https://www.rfc-editor.org/rfc/rfc8341
 [4]: https://chrony-project.org/doc/4.6.1/chronyc.html
 [5]: https://linux.die.net/man/1/mkpasswd

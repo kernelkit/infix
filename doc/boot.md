@@ -669,6 +669,6 @@ If `var` is not available, Infix will still persist `/var/lib` using
 [2]:      netboot.md
 [DDI]:    https://uapi-group.org/specifications/specs/discoverable_disk_image/
 [DPS]:    https://uapi-group.org/specifications/specs/discoverable_partitions_specification/
-[FIT]:    https://u-boot.readthedocs.io/en/latest/usage/fit.html
+[FIT]:    https://docs.u-boot.org/en/latest/usage/fit/index.html
 [RAUC]:   https://rauc.io
 [initrd]: https://docs.kernel.org/admin-guide/initrd.html

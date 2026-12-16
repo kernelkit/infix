@@ -78,8 +78,7 @@ them:
 First, for one-off builds (one image per product), the simplest way is
 to override the location where the system looks for the files, `/etc`
 already at build time.  This can be done using a Buildroot rootfs
-overlay providing, e.g., `/etc/factory-config.cfg`.  Example: [NanoPi
-R2S][] in `${INFIX}/board/aarch64/r2s/rootfs/etc/factory-config.cfg`.
+overlay providing, e.g., `/etc/factory-config.cfg`.
 
 Second, to support multiple products in a single image, we can employ
 another method to install a `/etc/factory-config.cfg` override -- at
@@ -97,6 +96,9 @@ I.e., create a rootfs overlay that provides any combination of:
 
 - `/usr/share/product/<PRODUCT>/etc/factory-config.cfg`
 - `/usr/share/product/<PRODUCT>/etc/failure-config.cfg`
+
+Example: [NanoPi R2S][] in
+`${INFIX}/board/aarch64/friendlyarm-nanopi-r2s/rootfs/usr/share/product/`.
 
 ### Dynamically Generated
 
@@ -410,5 +412,5 @@ generated file names like disk images, etc.
     create the system interfaces.  This MAC address is usually also
     printed on a label on the device.
 
-[NanoPi R2S]:    https://github.com/kernelkit/infix/blob/main/board/aarch64/r2s/rootfs/etc/factory-config.cfg
+[NanoPi R2S]:    https://github.com/kernelkit/infix/tree/main/board/aarch64/friendlyarm-nanopi-r2s/rootfs/usr/share/product
 [os-release(5)]: https://www.freedesktop.org/software/systemd/man/os-release.html
