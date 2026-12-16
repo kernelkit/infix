@@ -48,6 +48,9 @@ All notable changes to the project are documented in this file.
   who may run a test
 - New CLI command `traceroute`, with `rounds` it shows loss and
   round-trip time per hop
+- New CLI command `show diagnostics`, lists the running ping,
+  traceroute and capture sessions.  A session that nobody follows is
+  stopped after a minute
 - CLI: the `ping` option `flood` is gone
 - CLI: new `tcpdump` option `duration` stops a capture after a number
   of seconds, see [tcpdump][cli-tcpdump]
