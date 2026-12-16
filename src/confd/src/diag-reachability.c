@@ -237,6 +237,7 @@ static int start(sr_session_ctx_t *session, const struct lyd_node *input, struct
 
 const struct session_ops diag_reachability_ops = {
 	.what    = "Ping",
+	.op      = "reachability",
 	.rpc     = "start-reachability",
 	.start   = start,
 	.parse   = parse,

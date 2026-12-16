@@ -141,6 +141,7 @@ static int start(sr_session_ctx_t *session, const struct lyd_node *input, struct
 
 const struct session_ops diag_path_ops = {
 	.what   = "Path discovery",
+	.op     = "path-discovery",
 	.rpc    = "start-path-discovery",
 	.start  = start,
 	.parse  = parse,
