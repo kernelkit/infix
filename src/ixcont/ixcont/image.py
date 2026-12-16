@@ -43,7 +43,7 @@ import tempfile
 import time
 
 from . import oci, paths, sif
-from .state import ContainerError, log, sh
+from .state import ContainerError, log, sh, watched
 
 LOCAL = ("oci:", "oci-archive:", "docker-archive:")
 REMOTE = ("http://", "https://", "ftp://")
@@ -156,15 +156,15 @@ def _local(path, convert=True):
     raise ContainerError(f"cannot find image {path}")
 
 
-def _verify(path, checksum):
+def _verify(path, checksum, source):
     for algo, expect in (checksum or {}).items():
         h = hashlib.new(algo)
         with open(path, "rb") as f:
             for chunk in iter(lambda: f.read(1 << 20), b""):
                 h.update(chunk)
         if h.hexdigest().lower() != expect.lower():
-            raise ContainerError(f"{path}: {algo} checksum mismatch")
-        log(f"{path} {algo} checksum verified OK")
+            raise ContainerError(f"{source}: {algo} checksum mismatch")
+        log(f"{source}: {algo} checksum verified OK")
 
 
 def _fetch(url, dst, checksum=None, creds=None):
@@ -174,13 +174,13 @@ def _fetch(url, dst, checksum=None, creds=None):
     log(f"Fetching {url}")
     try:
         if url.startswith("ftp://"):
-            sh("wget", "-q", "-O", tmp, url)
+            sh("wget", *([] if watched() else ["-q"]), "-O", tmp, url, progress=True)
         else:
-            cmd = ["curl", "-sSL", "--fail", "-o", tmp]
+            cmd = ["curl", "-SL", "--fail", "-o", tmp, "-#" if watched() else "-s"]
             if creds:
                 cmd += ["-u", creds]
-            sh(*cmd, url)
-        _verify(tmp, checksum)
+            sh(*cmd, url, progress=True)
+        _verify(tmp, checksum, url)
         if not sif.is_sif(tmp):
             return _convert(tmp, dst, url)
         os.replace(tmp, dst)
@@ -198,7 +198,7 @@ def _pull(ref, dst, creds=None):
         cmd = ["skopeo", "copy"]
         if creds:
             cmd += ["--src-creds", creds]
-        sh(*cmd, ref, "oci:" + tmp)
+        sh(*cmd, ref, "oci:" + tmp, progress=True)
         return _convert(tmp, dst, ref)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

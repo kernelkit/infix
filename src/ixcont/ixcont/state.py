@@ -2,13 +2,22 @@
 import json
 import os
 import subprocess
+import sys
 import syslog
 
 from . import paths
 
 
+def watched():
+    """Someone follows what we do on a terminal, we are not a hook."""
+    return sys.stderr.isatty()
+
+
 def log(msg, prio=syslog.LOG_NOTICE):
+    """Say what is being done, in the log and to whoever is watching."""
     syslog.syslog(prio, msg)
+    if watched():
+        print(msg, file=sys.stderr)
 
 
 def err(msg):
@@ -126,11 +135,20 @@ def cond_name(name):
     return "container-" + name
 
 
-def sh(*args, check=True, quiet=False):
-    """Run a command, log stderr on failure."""
-    res = subprocess.run(list(args), text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+def sh(*args, check=True, quiet=False, progress=False):
+    """Run a command, log stderr on failure.
+
+    One that reports its progress does so to whoever is watching, with
+    its errors, instead of to us.
+    """
+    if progress and watched():
+        res = subprocess.run(list(args), stdout=sys.stderr)
+        reason = "see above"
+    else:
+        res = subprocess.run(list(args), text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        reason = res.stderr.strip()
     if res.returncode and not quiet:
-        err(f"{' '.join(args)}: {res.stderr.strip()}")
+        err(f"{' '.join(args)}: {reason}")
     if res.returncode and check:
-        raise ContainerError(f"{args[0]} failed: {res.stderr.strip()}")
+        raise ContainerError(f"{args[0]} failed: {reason}")
     return res

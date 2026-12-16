@@ -98,6 +98,12 @@ your container image and application to run.
 Classic Hello World:
 
 <pre class="cli"><code>admin@example:/> <b>container run docker://hello-world</b>
+Pulling docker://hello-world
+Getting image source signatures
+Copying blob 17eec7bbc9d7 done
+Copying config 1b44b5a3e0 done
+Writing manifest to image destination
+Converting docker://hello-world to /var/lib/containers/cache/hello-world-6ca6644380b8.sif
 
 Hello from Docker!
 This message shows that your installation appears to be working correctly.
@@ -277,8 +283,7 @@ sys   Up 5 seconds                  72/512  0.02
 admin@example:/> <b>show log</b>
 ...
 Nov 20 07:24:56 example container[5040]: Fetching ftp://192.168.122.1/curios-oci-amd64-v24.05.0.tar.gz
-Nov 20 07:24:56 example container[5040]: curios-oci-amd64-v24.05.0.tar.gz downloaded successfully.
-Nov 20 07:24:56 example container[5040]: curios-oci-amd64-v24.05.0.tar.gz checksum verified OK.
+Nov 20 07:24:56 example container[5040]: ftp://192.168.122.1/curios-oci-amd64-v24.05.0.tar.gz: sha256 checksum verified OK
 Nov 20 07:24:57 example container[5040]: Converting ftp://192.168.122.1/curios-oci-amd64-v24.05.0.tar.gz to /var/lib/containers/cache/curios-oci-amd64-v24.05.0-4f0107703652.sif
 Nov 20 07:24:57 example container[5040]: sys: created from /var/lib/containers/cache/curios-oci-amd64-v24.05.0-4f0107703652.sif
 </code></pre>
