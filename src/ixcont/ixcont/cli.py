@@ -490,7 +490,7 @@ def _referenced():
     keep = set()
     for name in conf_names():
         try:
-            path = images.cached_path(load_conf(name).get("image"))
+            path = images.lookup(load_conf(name).get("image"))
         except ContainerError:
             continue
         if path:
@@ -499,7 +499,7 @@ def _referenced():
 
 
 def prune():
-    for path in images.prune(_referenced):
+    for path in images.prune(_referenced, kept=True):
         print(f"Removed image {path}")
     names = conf_names()
     if os.path.isdir(paths.VOLUMES):
@@ -510,7 +510,7 @@ def prune():
 
 
 def usage():
-    for sub in ("images", "volumes"):
+    for sub in ("images", "cache", "volumes"):
         print(f"{sub:<10} {_du(os.path.join(paths.VAR, sub))}K")
 
 
@@ -567,7 +567,8 @@ def netdel(ifname):
 
 
 def reconcile():
-    """Boot: drop what no configured container refers to."""
+    """Boot: drop what was there for a container that is no longer
+    configured, and what an interrupted fetch left."""
     names = conf_names()
     for entry in os.listdir(paths.RUN):
         path = os.path.join(paths.RUN, entry)
@@ -677,7 +678,7 @@ def main(argv=None):
             print(f"{img.path} {img.id[:12]}")
         elif args.cmd == "pull":
             ref = args.image if args.image.startswith(images.REGISTRY) else images.REGISTRY + args.image
-            img = images.resolve(ref, force=True, creds=args.creds)
+            img = images.resolve(ref, force=True, creds=args.creds, keep=True)
             print(f"{img.path} {img.id[:12]}")
         elif args.cmd == "prune":
             prune()

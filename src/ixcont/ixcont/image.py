@@ -19,9 +19,17 @@ references:
       /etc/containers/registries.conf.
 
 The images in the system image are used in place.  Anything fetched or
-converted is one file in /var/lib/containers/images, named after its
-reference, and reused until the container is upgraded.  A converted
-image is not signed.
+converted is one file on flash, named after its reference and reused
+until the container is upgraded.  It is there for one of two reasons:
+
+  /var/lib/containers/images
+      Someone loaded or pulled it, to have it at hand.  It is kept
+      until they prune it.
+  /var/lib/containers/cache
+      A container needed it.  It is removed when no configured
+      container refers to it any longer.
+
+A converted image is not signed.
 
 A container without an image runs from the root file system of the
 system itself, see System.
@@ -87,11 +95,30 @@ def _strip_ext(name):
     return name
 
 
-def _stored(ref, tag=""):
-    """Where the image of ref is kept, tag telling versions of it apart."""
+def _name(ref, tag=""):
+    """The file name the image of ref is stored as, tag telling versions
+    of it apart."""
     base = _strip_ext(os.path.basename(ref.rstrip("/"))).replace(":", "-")
     digest = hashlib.sha256((ref + tag).encode()).hexdigest()[:12]
-    return os.path.join(paths.IMAGES, f"{base}-{digest}.sif")
+    return f"{base}-{digest}.sif"
+
+
+def _find(name):
+    """The stored image called name, a kept one before a cached one."""
+    for directory in (paths.IMAGES, paths.CACHE):
+        path = os.path.join(directory, name)
+        if sif.is_sif(path):
+            return path
+    return None
+
+
+def _dest(name, keep=False):
+    """Where to store the image called name.  One that is kept stays
+    kept when it is fetched again for a container."""
+    kept = os.path.join(paths.IMAGES, name)
+    if keep or sif.is_sif(kept):
+        return kept
+    return os.path.join(paths.CACHE, name)
 
 
 def _convert(src, dst, source):
@@ -120,11 +147,12 @@ def _local(path, convert=True):
     # An archive, or the directory of one, is converted again when it has changed
     if os.path.exists(path):
         st = os.stat(path)
-        dst = _stored(os.path.abspath(path), f"{st.st_size}-{st.st_mtime_ns}")
-        if sif.is_sif(dst):
-            return Image(dst)
+        name = _name(os.path.abspath(path), f"{st.st_size}-{st.st_mtime_ns}")
+        found = _find(name)
+        if found:
+            return Image(found)
         if convert:
-            return _convert(path, dst, path)
+            return _convert(path, _dest(name), path)
     raise ContainerError(f"cannot find image {path}")
 
 
@@ -140,8 +168,8 @@ def _verify(path, checksum):
 
 
 def _fetch(url, dst, checksum=None, creds=None):
-    os.makedirs(paths.IMAGES, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(prefix=".fetch-", dir=paths.IMAGES)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".fetch-", dir=os.path.dirname(dst))
     os.close(fd)
     log(f"Fetching {url}")
     try:
@@ -163,8 +191,8 @@ def _fetch(url, dst, checksum=None, creds=None):
 
 
 def _pull(ref, dst, creds=None):
-    os.makedirs(paths.IMAGES, exist_ok=True)
-    tmp = tempfile.mkdtemp(prefix=".pull-", dir=paths.IMAGES)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    tmp = tempfile.mkdtemp(prefix=".pull-", dir=os.path.dirname(dst))
     log(f"Pulling {ref}")
     try:
         cmd = ["skopeo", "copy"]
@@ -205,10 +233,11 @@ def _wait_for_network():
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
 
 
-def resolve(ref, checksum=None, force=False, creds=None):
+def resolve(ref, checksum=None, force=False, creds=None, keep=False):
     """Return the Image for a YANG image reference.
 
     force fetches a remote image again, it has no effect on local ones.
+    keep is for an image someone asks for, not a container, see above.
     A remote image that cannot be fetched is retried on every network
     change, the service stays in its setup phase until then.
     """
@@ -227,18 +256,19 @@ def resolve(ref, checksum=None, force=False, creds=None):
 
     # What a reference leads to is only known by fetching it, so a
     # fetched image is reused until the container is upgraded.
-    dst = _stored(src)
-    if not force and sif.is_sif(dst):
-        return Image(dst)
+    name = _name(src)
+    found = None if force else _find(name)
+    if found:
+        return Image(found)
     while True:
         try:
-            return _get(src, dst, checksum, creds)
+            return _get(src, _dest(name, keep), checksum, creds)
         except ContainerError as e:
             log(f"{e}, waiting for network changes ...")
             _wait_for_network()
 
 
-def cached_path(ref):
+def lookup(ref):
     """The image file a reference resolves to now, or None.
 
     Never fetches or converts anything, for callers that only need to
@@ -253,9 +283,7 @@ def cached_path(ref):
             return _local(_path(ref), convert=False).path
         except ContainerError:
             pass
-    if src and sif.is_sif(_stored(src)):
-        return _stored(src)
-    return None
+    return _find(_name(src)) if src else None
 
 
 def load(src, name=None, creds=None):
@@ -265,7 +293,7 @@ def load(src, name=None, creds=None):
     dst = os.path.join(paths.IMAGES, name + ".sif") if name else None
 
     if _source(src) == src:
-        return _get(src, dst or _stored(src), creds=creds)
+        return _get(src, dst or _dest(_name(src), keep=True), creds=creds)
 
     path = _path(src)
     if not os.path.exists(path):
@@ -287,8 +315,8 @@ def _images(directory):
 
 
 def stored():
-    """The images in /var/lib/containers/images."""
-    return _images(paths.IMAGES)
+    """The images on flash, kept and cached."""
+    return _images(paths.IMAGES) + _images(paths.CACHE)
 
 
 def builtin():
@@ -296,10 +324,11 @@ def builtin():
     return _images(paths.BUILTIN)
 
 
-def prune(referenced):
-    """Remove the images in the store that referenced() does not list,
-    return what went.  One that appears meanwhile is left alone."""
-    candidates = stored()
+def prune(referenced, kept=False):
+    """Remove the cached images that referenced() does not list, and
+    with kept also the kept ones.  Return what went.  An image that
+    appears meanwhile is left alone."""
+    candidates = stored() if kept else _images(paths.CACHE)
     keep = referenced()
     removed = [path for path in candidates if path not in keep]
     for path in removed:
@@ -309,15 +338,14 @@ def prune(referenced):
 
 def sweep():
     """Remove what an interrupted fetch or conversion left before this boot."""
-    if not os.path.isdir(paths.IMAGES):
-        return
     with open("/proc/uptime") as f:
         boot = time.time() - float(f.read().split()[0])
-    for entry in os.listdir(paths.IMAGES):
-        path = os.path.join(paths.IMAGES, entry)
-        if sif.is_sif(path) or os.lstat(path).st_mtime > boot:
-            continue
-        if os.path.isdir(path) and not os.path.islink(path):
-            shutil.rmtree(path, ignore_errors=True)
-        else:
-            os.unlink(path)
+    for directory in (paths.IMAGES, paths.CACHE):
+        for entry in os.listdir(directory) if os.path.isdir(directory) else []:
+            path = os.path.join(directory, entry)
+            if sif.is_sif(path) or os.lstat(path).st_mtime > boot:
+                continue
+            if os.path.isdir(path) and not os.path.islink(path):
+                shutil.rmtree(path, ignore_errors=True)
+            else:
+                os.unlink(path)

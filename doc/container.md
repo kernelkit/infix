@@ -207,6 +207,12 @@ and when configuring a container Infix checks first if it already has
 the image before trying to download anything.  (See also the upgrade
 section, below.)
 
+An image you pull, or load as shown below, is kept until you remove it
+with `container prune`, also over a reboot and when no container uses
+it yet.  An image that was fetched for a container, because its
+configuration named one the system did not have, is removed when no
+container in the configuration uses it any longer.
+
 Many users may not have, or do not want to, publish their images in a
 registry.  Use the Docker [OCI exporter][5] or any other tool that
 supports generating [OCI Image][3] format.  Infix supports loading both
@@ -273,8 +279,8 @@ admin@example:/> <b>show log</b>
 Nov 20 07:24:56 example container[5040]: Fetching ftp://192.168.122.1/curios-oci-amd64-v24.05.0.tar.gz
 Nov 20 07:24:56 example container[5040]: curios-oci-amd64-v24.05.0.tar.gz downloaded successfully.
 Nov 20 07:24:56 example container[5040]: curios-oci-amd64-v24.05.0.tar.gz checksum verified OK.
-Nov 20 07:24:57 example container[5040]: Converting ftp://192.168.122.1/curios-oci-amd64-v24.05.0.tar.gz to /var/lib/containers/images/curios-oci-amd64-v24.05.0-4f0107703652.sif
-Nov 20 07:24:57 example container[5040]: sys: created from /var/lib/containers/images/curios-oci-amd64-v24.05.0-4f0107703652.sif
+Nov 20 07:24:57 example container[5040]: Converting ftp://192.168.122.1/curios-oci-amd64-v24.05.0.tar.gz to /var/lib/containers/cache/curios-oci-amd64-v24.05.0-4f0107703652.sif
+Nov 20 07:24:57 example container[5040]: sys: created from /var/lib/containers/cache/curios-oci-amd64-v24.05.0-4f0107703652.sif
 </code></pre>
 
 
@@ -408,8 +414,8 @@ admin@example:/config/container/system/> <b>leave</b>
 admin@example:/> <b>show log</b>
 ...
 Dec 13 14:32:15 example container[1523]: Pulling docker://ghcr.io/kernelkit/curios:v24.12.0
-Dec 13 14:32:18 example container[1523]: Converting docker://ghcr.io/kernelkit/curios:v24.12.0 to /var/lib/containers/images/curios-v24.12.0-b4bb5fcfc499.sif
-Dec 13 14:32:20 example container[1523]: system: created from /var/lib/containers/images/curios-v24.12.0-b4bb5fcfc499.sif
+Dec 13 14:32:18 example container[1523]: Converting docker://ghcr.io/kernelkit/curios:v24.12.0 to /var/lib/containers/cache/curios-v24.12.0-b4bb5fcfc499.sif
+Dec 13 14:32:20 example container[1523]: system: created from /var/lib/containers/cache/curios-v24.12.0-b4bb5fcfc499.sif
 </code></pre>
 
 ### Method 2: Upgrading Mutable Tags
@@ -872,20 +878,16 @@ To clean up unused volumes and reclaim disk space, use the admin-exec
 command:
 
 <pre class="cli"><code>admin@example:/> <b>container prune</b>
-Deleted Images
-...
-Deleted Volumes
-ntpd-varlib
-system-data
-
-Total reclaimed space: 45.2MB
+Removed image /var/lib/containers/images/curios-edge.sif
+Removed volume ntpd-varlib
+Removed volume system-data
 </code></pre>
 
 The `container prune` command safely removes:
 
- - Unused container images
- - Volumes not attached to any container (running or stopped)
- - Other unused container resources
+ - Images that no container in the configuration uses, also those you
+   pulled or loaded
+ - Volumes that no container in the configuration uses
 
 > [!TIP]
 > You can monitor container resource usage with the command:
