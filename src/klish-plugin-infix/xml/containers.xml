@@ -60,7 +60,7 @@
     </ACTION>
   </COMMAND>
 
-  <COMMAND name="load" help="Keep a container image, a SIF image or an OCI archive (.tar, .tar.gz)">
+  <COMMAND name="load" help="Keep a container image, a SIF image or an image archive (.tar, .tar.gz)">
     <PARAM name="url" ptype="/STRING" help="Filename or URL, e.g. https://addr/rootfs-oci.tar.gz" />
     <SWITCH name="optional" min="0">
       <COMMAND name="name" help="Image name (default: file name)">

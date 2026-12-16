@@ -209,10 +209,10 @@ module infix-containers {
                      quay.io/username/myimage     -- Pull myimage:latest
                      docker://busybox             -- Pull busybox:latest from Docker Hub
                      docker://ghcr.io/usr/img     -- Pull img:latest from GitHub packages
-                     docker-archive:/tmp/archive  -- Use archive:latest from tarball
+                     docker-archive:/tmp/archive  -- Archive from docker save
                      dir:/media/usb/myimage:1.1   -- Use myimage v1.1 from USB media
 
-                     Additionally, a SIF image or an OCI archive can be fetched, for
+                     Additionally, a SIF image or an archive can be fetched, for
                      setups that do not use a HUB or similar.  Recommend using 'checksum'!
 
                      ftp://addr/path/to/image

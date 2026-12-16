@@ -1,7 +1,10 @@
 """Convert an OCI image to a SIF image.
 
-Input is an OCI image archive (.tar or .tar.gz) or an OCI layout
-directory.  The layers are merged, with whiteouts resolved, into one
+Input is an image archive (.tar or .tar.gz) or the directory it unpacks
+to, in one of two formats: an OCI layout, or what docker save writes,
+which podman and skopeo call a docker-archive.  Both describe the same
+thing, a configuration and layers, see _image().  The layers are
+merged, with whiteouts resolved, into one
 tar stream that sqfstar turns into the SquashFS of the SIF file.  The
 image is never unpacked: nothing of it touches the file system here, so
 a layer cannot write outside of it, and owners, modes and devices
@@ -13,6 +16,7 @@ Runs on the build host as well as on the target:
 """
 import argparse
 import copy
+import hashlib
 import json
 import os
 import platform
@@ -51,13 +55,6 @@ def _blob(layout, digest):
     return os.path.join(layout, "blobs", algo, hexd)
 
 
-def _find_layout(root):
-    for dirpath, dirs, files in os.walk(root):
-        if "index.json" in files and "blobs" in dirs:
-            return dirpath
-    raise ImageError(f"no OCI layout (index.json) found under {root}")
-
-
 def _read_json(path):
     with open(path) as f:
         return json.load(f)
@@ -71,14 +68,47 @@ def _select(manifests, arch):
     raise ImageError(f"no manifest for linux/{arch}")
 
 
-def _manifest(layout, arch):
+def _oci(layout, arch):
+    """The image for arch in an OCI layout."""
     index = _read_json(os.path.join(layout, "index.json"))
     desc = _select(index.get("manifests", []), arch)
-    doc = _read_json(_blob(layout, desc["digest"]))
-    if "manifests" in doc:
-        desc = _select(doc["manifests"], arch)
-        doc = _read_json(_blob(layout, desc["digest"]))
-    return doc
+    manifest = _read_json(_blob(layout, desc["digest"]))
+    if "manifests" in manifest:
+        desc = _select(manifest["manifests"], arch)
+        manifest = _read_json(_blob(layout, desc["digest"]))
+
+    layers = []
+    for layer in manifest.get("layers", []):
+        if "zstd" in layer.get("mediaType", ""):
+            raise ImageError("zstd compressed layers are not supported")
+        layers.append(_blob(layout, layer["digest"]))
+    digest = manifest["config"]["digest"]
+    return _read_json(_blob(layout, digest)), digest.split(":", 1)[1], layers
+
+
+def _docker(root, arch):
+    """The first image of a docker archive.  It names its files by path,
+    and the digest of the configuration is that of its file."""
+    entry = _read_json(os.path.join(root, "manifest.json"))[0]
+    path = os.path.join(root, _norm(entry["Config"]))
+    with open(path, "rb") as f:
+        data = f.read()
+    config = json.loads(data)
+    if config.get("architecture", arch) != arch:
+        raise ImageError(f"image is for {config['architecture']}, not {arch}")
+    layers = [os.path.join(root, _norm(layer)) for layer in entry.get("Layers", [])]
+    return config, hashlib.sha256(data).hexdigest(), layers
+
+
+def _image(root, arch):
+    """The configuration of the image below root, the digest of that
+    configuration and the files of its layers, bottom layer first."""
+    for dirpath, dirs, files in os.walk(root):
+        if "index.json" in files and "blobs" in dirs:
+            return _oci(dirpath, arch)
+        if "manifest.json" in files:
+            return _docker(dirpath, arch)
+    raise ImageError("neither an OCI layout nor a docker archive")
 
 
 # --- merging the layers ---------------------------------------------------
@@ -86,7 +116,7 @@ def _manifest(layout, arch):
 def _norm(path):
     parts = [p for p in path.split("/") if p not in ("", ".")]
     if ".." in parts:
-        raise ImageError(f"layer entry outside the image: {path}")
+        raise ImageError(f"path outside the image: {path}")
     return "/".join(parts)
 
 
@@ -225,25 +255,18 @@ def convert(src, dst, arch=None, source=None):
     unpacked = None
     layers = []
     try:
-        if os.path.isdir(src):
-            layout = _find_layout(src)
-        else:
-            unpacked = tempfile.mkdtemp(prefix=".layout-", dir=os.path.dirname(dst))
+        root = src
+        if not os.path.isdir(src):
+            root = unpacked = tempfile.mkdtemp(prefix=".layout-", dir=os.path.dirname(dst))
             with tarfile.open(src, "r:*") as tar:
-                # Blobs and an index, nothing else belongs in an archive
+                # Layers and what describes them, nothing else belongs in an archive
                 tar.extractall(unpacked, filter="data")
-            layout = _find_layout(unpacked)
 
-        manifest = _manifest(layout, arch)
-        digest = manifest["config"]["digest"]
-        config = _read_json(_blob(layout, digest))
-        for layer in manifest.get("layers", []):
-            if "zstd" in layer.get("mediaType", ""):
-                raise ImageError("zstd compressed layers are not supported")
-            layers.append(tarfile.open(_blob(layout, layer["digest"]), "r:*"))
+        config, hexd, files = _image(root, arch)
+        for path in files:
+            layers.append(tarfile.open(path, "r:*"))
 
         newest = _squash(layers, tmp)
-        hexd = digest.split(":", 1)[1]
         sif.wrap(tmp, arch, bytes.fromhex(hexd[:32]), newest, {
             sif.CONFIG: config,
             sif.SOURCE: {"ref": source or os.path.basename(src), "digest": hexd},
@@ -261,17 +284,17 @@ def convert(src, dst, arch=None, source=None):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Convert an OCI image to a SIF image")
+    parser = argparse.ArgumentParser(description="Convert an OCI or docker image to a SIF image")
     sub = parser.add_subparsers(dest="cmd", required=True)
     cv = sub.add_parser("convert")
-    cv.add_argument("src", help="OCI archive (.tar, .tar.gz) or layout directory")
+    cv.add_argument("src", help="image archive (.tar, .tar.gz) or the directory of one")
     cv.add_argument("dst", help="SIF image to create")
     cv.add_argument("--arch", default=None, help="target architecture, e.g. amd64 (default: host)")
     args = parser.parse_args(argv)
 
     try:
         convert(args.src, args.dst, args.arch)
-    except (ImageError, OSError, tarfile.TarError, KeyError) as e:
+    except (ImageError, OSError, tarfile.TarError, KeyError, IndexError, ValueError) as e:
         print(f"oci: {e}", file=sys.stderr)
         return 1
     return 0

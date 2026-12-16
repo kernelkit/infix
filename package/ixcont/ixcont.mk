@@ -48,7 +48,8 @@ endef
 
 $(eval $(generic-package))
 
-# Convert an OCI archive to $(TARGET_DIR)/lib/oci/<name>.sif, for packages
+# Convert an image archive, an OCI archive or one from docker save, to
+# $(TARGET_DIR)/lib/oci/<name>.sif, for packages
 # that embed container images in the rootfs.  Usage from a package .mk:
 #
 #   $(call IXCONT_SIF,$(FOO_DL_DIR)/$(FOO_SOURCE),foo-$(FOO_VERSION))

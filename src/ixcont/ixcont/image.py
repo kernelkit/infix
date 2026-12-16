@@ -3,18 +3,20 @@
 A container only ever runs from a SIF image, see sif.py.  Supported
 references:
 
-  /path, oci:/path, oci-archive:/path
-      A SIF image, used where it is, or an OCI layout directory or OCI
-      archive, converted to one.  A bare name is looked up in /lib/oci
-      and /var/lib/containers/images, with or without .sif.
+  /path, oci:/path, oci-archive:/path, docker-archive:/path
+      A SIF image, used where it is, or an image archive or the
+      directory of one, converted to a SIF image.  The archive is an OCI
+      archive or one from docker save, whatever the prefix says.  A bare
+      name is looked up in /lib/oci and /var/lib/containers/images, with
+      or without .sif.
   http://, https://, ftp://
-      A SIF image or an OCI archive to fetch, optionally checksum
+      A SIF image or an image archive to fetch, optionally checksum
       verified.
   docker://registry/name[:tag|@digest], or a bare registry/name
-      Pulled with skopeo and converted, as are the other transports of
-      skopeo, docker-archive: and dir:.  A bare name without a registry,
-      e.g. nginx:alpine, is looked up locally first and then on
-      docker.io, see /etc/containers/registries.conf.
+      Pulled with skopeo and converted, as is the dir: transport of
+      skopeo.  A bare name without a registry, e.g. nginx:alpine, is
+      looked up locally first and then on docker.io, see
+      /etc/containers/registries.conf.
 
 The images in the system image are used in place.  Anything fetched or
 converted is one file in /var/lib/containers/images, named after its
@@ -35,10 +37,10 @@ import time
 from . import oci, paths, sif
 from .state import ContainerError, log, sh
 
-LOCAL = ("oci:", "oci-archive:")
+LOCAL = ("oci:", "oci-archive:", "docker-archive:")
 REMOTE = ("http://", "https://", "ftp://")
 REGISTRY = "docker://"
-SKOPEO = (REGISTRY, "docker-archive:", "dir:")
+SKOPEO = (REGISTRY, "dir:")
 EXT = (".tar.gz", ".tgz", ".tar", ".sif")
 
 
@@ -96,7 +98,7 @@ def _convert(src, dst, source):
     log(f"Converting {source} to {dst}")
     try:
         oci.convert(src, dst, source=source)
-    except (oci.ImageError, OSError, tarfile.TarError, KeyError, ValueError) as e:
+    except (oci.ImageError, OSError, tarfile.TarError, KeyError, IndexError, ValueError) as e:
         raise ContainerError(f"{source}: {e}")
     return Image(dst)
 
@@ -115,7 +117,7 @@ def _local(path, convert=True):
         if sif.is_sif(cand):
             return Image(cand)
 
-    # An OCI layout or archive is converted again when it has changed
+    # An archive, or the directory of one, is converted again when it has changed
     if os.path.exists(path):
         st = os.stat(path)
         dst = _stored(os.path.abspath(path), f"{st.st_size}-{st.st_mtime_ns}")
