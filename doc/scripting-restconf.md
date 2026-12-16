@@ -862,6 +862,29 @@ stop it, call `stop` with the `id`:
         https://example.local/restconf/operations/infix-diagnostics:stop
 ```
 
+A session that nobody is subscribed to for a minute is stopped by the
+device, so a script that dies does not leave a capture running.  The
+sessions that are running are listed in the operational data, which
+only an admin or an operator can read:
+
+```bash
+~$ curl -sk -u admin:admin                                           \
+        https://example.local/restconf/data/infix-diagnostics:diagnostics
+{
+  "infix-diagnostics:diagnostics": {
+    "session": [
+      {
+        "id": 1,
+        "operation": "capture",
+        "target": "lo",
+        "user": "admin",
+        "started": "2026-12-16T13:13:16Z"
+      }
+    ]
+  }
+}
+```
+
 A capture on the interface you reach the device over also sees the
 stream itself.  Leave it out with a filter, e.g. `not port 443`.
 
