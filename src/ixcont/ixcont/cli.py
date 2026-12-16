@@ -248,6 +248,19 @@ def poststart():
         update_state(name, status="running", pid=int(st.get("pid", 0)), started=time.time())
 
 
+def supervise(name):
+    """The Finit service of a container: run it until it exits.
+
+    crun stays as the parent of the container, passes signals on and
+    exits with the status of the container.  It waits for every child
+    it has, though, and the logger Finit gives a service is one, so
+    tini goes in between: it ends when crun does, and is what Finit
+    supervises.
+    """
+    os.execvp(bundle.INIT, [bundle.INIT, "-s", "--",
+                            "crun", "run", "--bundle", paths.rundir(name), name])
+
+
 def hook():
     """Called by Finit without arguments, dispatch on the script type."""
     kind = os.environ.get("SERVICE_SCRIPT_TYPE")
@@ -526,7 +539,8 @@ def _parser():
     p.add_argument("-c", "--creds", metavar="USER[:PASS]", help="pull/load: registry credentials")
     sub = p.add_subparsers(dest="cmd")
 
-    for cmd, help_ in (("setup", "Finit pre: create bundle"), ("post", "Finit post: tear down"),
+    for cmd, help_ in (("setup", "Finit pre: create bundle"), ("supervise", "Finit service: run container"),
+                       ("post", "Finit post: tear down"),
                        ("cleanup", "Finit cleanup: remove all state"), ("start", "start container"),
                        ("stop", "stop container"), ("restart", "restart container"),
                        ("upgrade", "re-fetch image and recreate"), ("pid", "init PID of container")):
@@ -571,6 +585,8 @@ def main(argv=None):
     try:
         if args.cmd == "setup":
             setup(args.name)
+        elif args.cmd == "supervise":
+            supervise(args.name)
         elif args.cmd == "post":
             post(args.name)
         elif args.cmd == "cleanup":
