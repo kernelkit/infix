@@ -43,6 +43,8 @@ EXT = (".tar.gz", ".tgz", ".tar", ".sif")
 
 
 class Image:
+    init = False
+
     def __init__(self, path):
         try:
             img = sif.Sif(path)
@@ -57,10 +59,12 @@ class Image:
 class System:
     """The system's own root file system for an image: the software Infix
     ships, with the /etc of the system image, not that of the running
-    system.  It has no init for a container, so tini starts the command."""
+    system.  Its init is not one for a container, so the command, which
+    the configuration has to give, gets one."""
     path = "/"
     offset = None
-    config = {"Entrypoint": ["/usr/bin/tini", "--"]}
+    config = {}
+    init = True
 
     def __init__(self):
         self.id = "system"

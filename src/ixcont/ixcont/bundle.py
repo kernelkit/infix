@@ -43,6 +43,14 @@ READONLY_PATHS = [
 
 DEFAULT_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
+# An init for a command that would otherwise be PID 1 itself: it passes
+# signals on to the command, which as PID 1 would only get those it has
+# a handler for, and reaps what the command leaves behind.  An image
+# with an entrypoint has chosen its PID 1, often an init of its own, and
+# is left alone.  tini is one static binary, so it runs in any image.
+INIT = "/usr/bin/tini"
+INIT_TARGET = "/run/init"
+
 
 def _tmpfs(dest, mode):
     return {"destination": dest, "type": "tmpfs", "source": "tmpfs",
@@ -126,7 +134,7 @@ def _args(image, cfg):
     else:
         cmd = image.config.get("Cmd") or []
     args = list(entrypoint) + list(cmd)
-    if not args or (image.offset is None and not cmd):
+    if not args:
         raise ContainerError("image has no entrypoint or command")
     return args
 
@@ -195,17 +203,25 @@ def _resources(cfg, privileged):
     return res
 
 
-def build(cfg, image, rt, netns=None):
-    """Return the config.json document for container cfg running image."""
+def build(cfg, image, rt, netns=None, init=False):
+    """Return the config.json document for container cfg running image.
+
+    With init the command runs below an init process, see INIT.  An
+    image may ask for one itself.
+    """
     name = cfg["name"]
     rootfs = os.path.join(rt, "rootfs")
     privileged = bool(cfg.get("privileged"))
     user = _user(image, rootfs)
+    args = _args(image, cfg)
+    init = (init or image.init) and not image.config.get("Entrypoint")
+    if init:
+        args = [INIT_TARGET, "--"] + args
 
     process = {
         "terminal": False,
         "user": user,
-        "args": _args(image, cfg),
+        "args": args,
         "env": _env(image, cfg, user["uid"]),
         "cwd": image.config.get("WorkingDir") or "/",
         "capabilities": _capabilities(cfg, user["uid"]),
@@ -231,6 +247,8 @@ def build(cfg, image, rt, netns=None):
     mounts.append({"destination": "/sys/fs/cgroup", "type": "cgroup", "source": "cgroup",
                    "options": ["nosuid", "noexec", "nodev", "relatime", "ro" if not privileged else "rw"]})
     mounts += [_tmpfs("/run", "755"), _tmpfs("/tmp", "1777"), _tmpfs("/var/tmp", "1777")]
+    if init:
+        mounts.append(_bind(INIT, INIT_TARGET, ro=True, recursive=False))
 
     for fn in ("hosts", "hostname", "resolv.conf"):
         mounts.append(_bind(os.path.join(rt, "etc", fn), "/etc/" + fn, ro=True, recursive=False))
