@@ -10,12 +10,23 @@ mkdir -p "${WORKDIR}"/tmp
 "${BR2_EXTERNAL_INFIX_PATH}"/utils/lvm-mkinternal \
 	primary "${BINARIES_DIR}"/"${ARTIFACT}".raw >"${WORKDIR}"/internal.lvm
 
+case "${SECT_4K}" in
+    y)
+	blksz=4096
+	statesz=4096
+	;;
+    *)
+	blksz=512
+	statesz=2048
+	;;
+esac
 
 cat <<EOF >"${WORKDIR}"/genimage.cfg
 
 image ${ARTIFACT}.disk {
 	hdimage {
 		partition-table-type = "gpt"
+		sector-size = ${blksz}
 	}
 
 	partition esp {
@@ -30,7 +41,7 @@ image ${ARTIFACT}.disk {
 
 	partition barebox-state {
 		partition-type-uuid = "barebox-state"
-		size = 2048
+		size = ${statesz}
 	}
 
 	partition internal {

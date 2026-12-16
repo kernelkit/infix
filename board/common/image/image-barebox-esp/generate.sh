@@ -15,6 +15,15 @@ case "$BR2_ARCH" in
 	;;
 esac
 
+case "${SECT_4K}" in
+    y)
+	blksz=4096
+	;;
+    *)
+	blksz=512
+	;;
+esac
+
 mkdir -p "${WORKDIR}"/root
 rm -rf   "${WORKDIR}"/tmp
 mkdir -p "${WORKDIR}"/tmp
@@ -29,6 +38,7 @@ cat <<EOF >"${WORKDIR}"/genimage.cfg
 image barebox-esp.vfat {
 	size = "16M"
 	vfat {
+		extraargs = "-S ${blksz}"
 		file EFI/BOOT/$BOOT_EFI {
 			image = $BINARIES_DIR/barebox.efi.signed
 		}

@@ -7,6 +7,11 @@ menuconfig IX_IMAGE_DDI_DISK
 	  Partition (ESP) containing Barebox, and an LVM PV in which
 	  Infix is installed as an LV.
 
+config IX_IMAGE_DDI_DISK_SECT_4K
+	bool
+	depends on IX_IMAGE_DDI_DISK
+	default y if IX_IMAGE_DDI_SECT_4K
+
 config IX_IMAGE_DDI_DISK_QCOW_SIZE
 	string "QEMU disk image size"
 	depends on IX_IMAGE_DDI_DISK

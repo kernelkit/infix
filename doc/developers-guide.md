@@ -271,6 +271,9 @@ To apply a single snippet to the current output directory:
     make apply-aarch64-ddi  # build DDI images booted by Barebox as an
                             # EFI payload, instead of FIT images
                             # (aarch64 only)
+    make apply-ddi-4k       # generate DDI images for storage with
+                            # 4096 byte sectors, e.g. some UFS and
+                            # NVMe disks
 
 The `apply-*` targets require an existing `.config` (i.e. you must have
 already run a `make <board>_defconfig`).  The snippet is merged using
