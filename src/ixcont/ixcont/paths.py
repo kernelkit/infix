@@ -17,6 +17,9 @@ BUILTIN = "/lib/oci"                  # images in the system image
 
 CGROUP_ROOT = "/sys/fs/cgroup"
 
+RESOLV_CONF = "/etc/resolv.conf"
+RESOLVER_UPSTREAM = "/var/lib/misc/resolv.conf"  # what dnsmasq forwards to
+
 
 def conf(name):
     return os.path.join(RUN, name + ".json")

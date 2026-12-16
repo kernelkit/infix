@@ -8,6 +8,7 @@ import argparse
 import base64
 import glob
 import hashlib
+import ipaddress
 import json
 import os
 import shutil
@@ -61,7 +62,51 @@ def _umount_rootfs(rt):
     _umount(os.path.join(rt, "image"))
 
 
+def _resolv(path):
+    """The name servers and search domains of a resolv.conf."""
+    servers, search = [], []
+    try:
+        with open(path) as f:
+            for line in f:
+                key, *vals = line.split() or [""]
+                if key == "nameserver" and vals:
+                    servers.append(vals[0])
+                elif key == "search":
+                    search = vals
+    except OSError:
+        pass
+    return servers, search
+
+
+def _loopback(addr):
+    try:
+        return ipaddress.ip_address(addr.partition("%")[0]).is_loopback
+    except ValueError:
+        return False
+
+
+def _resolv_conf(network, shared):
+    """A container resolves names as the system does, unless set up to
+    use other servers.  The resolver of the system listens on the
+    loopback, which a container with a network of its own cannot reach,
+    so it gets the servers that resolver forwards to, as they are now."""
+    servers, search = _resolv(paths.RESOLV_CONF)
+    if not shared and any(_loopback(s) for s in servers):
+        upstream, domains = _resolv(paths.RESOLVER_UPSTREAM)
+        servers = [s for s in servers if not _loopback(s)] + upstream
+        search = search or domains
+    servers = network.get("dns") or servers
+    search = network.get("search") or search
+
+    conf = "".join(f"nameserver {s}\n" for s in servers)
+    if search:
+        conf += "search " + " ".join(search) + "\n"
+    return conf
+
+
 def _etc_files(rt, cfg, hostname, networks):
+    """The files that tell a container who and where it is.  networks is
+    None when it shares the network of the system."""
     etc = os.path.join(rt, "etc")
     os.makedirs(etc, exist_ok=True)
     network = cfg.get("network", {})
@@ -76,19 +121,8 @@ def _etc_files(rt, cfg, hostname, networks):
     with open(os.path.join(etc, "hostname"), "w") as f:
         f.write(hostname + "\n")
 
-    resolv = ""
-    if network.get("dns"):
-        resolv = "".join(f"nameserver {srv}\n" for srv in network["dns"])
-    else:
-        try:
-            with open("/etc/resolv.conf") as f:
-                resolv = "".join(line for line in f if line.startswith("nameserver"))
-        except OSError:
-            pass
-    if network.get("search"):
-        resolv += "search " + " ".join(network["search"]) + "\n"
     with open(os.path.join(etc, "resolv.conf"), "w") as f:
-        f.write(resolv)
+        f.write(_resolv_conf(network, networks is None))
 
 
 def _content_files(rt, cfg):

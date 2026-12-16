@@ -615,8 +615,12 @@ Inside the container the interface gets:
    the container's `network`, unless set with the `interface_name`
    option, see below
 
-DNS servers and search domain use the host's, but can be overridden
-from each container.
+A container resolves names like the system does.  With host networking
+it asks the resolver of the system.  With interfaces of its own it
+cannot reach that resolver, and instead gets the DNS servers the system
+has learned, e.g., from a DHCP server, or been set up with, as they
+are when the container starts.  Both the servers and the search domain
+can be set per container, with `network dns` and `network search`.
 
 Everything outside the container is regular Infix configuration: what
 the other end of a VETH pair connects to, IP forwarding, and port
