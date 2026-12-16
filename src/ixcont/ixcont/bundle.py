@@ -277,6 +277,4 @@ def build(cfg, image, rt, netns=None, init=False):
         "hostname": cfg.get("hostname") or name,
         "mounts": mounts,
         "linux": linux,
-        # Records the container PID in our state once crun has started it
-        "hooks": {"poststart": [{"path": "/usr/sbin/ixcont", "args": ["ixcont", "poststart"]}]},
     }

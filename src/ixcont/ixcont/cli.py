@@ -207,6 +207,8 @@ def setup(name):
 
     netns = net.netns_path(name) if networks is not None else None
     config = bundle.build(cfg, img, rt, netns)
+    # Records in our state that crun has started the container, and when
+    config["hooks"] = {"poststart": [{"path": "/usr/sbin/ixcont", "args": ["ixcont", "poststart"]}]}
     with open(os.path.join(rt, "config.json"), "w") as f:
         json.dump(config, f, indent=2)
 
