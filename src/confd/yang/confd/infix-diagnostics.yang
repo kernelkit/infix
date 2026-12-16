@@ -25,7 +25,9 @@ module infix-diagnostics {
                 as a notification carrying that id, and a last
                 notification says how the session ended.  Subscribe to the
                 notifications before starting a session, results from
-                before the subscription are not repeated.
+                before the subscription are not repeated.  A session
+                that nobody has been subscribed to for a minute is
+                stopped.
 
                 Only an administrator can start a path discovery, a
                 port scan or a capture, or receive their results,
@@ -539,6 +541,66 @@ module infix-diagnostics {
         type session-id;
         mandatory true;
         description "The session to stop.";
+      }
+    }
+  }
+
+  /*
+   * Operational data
+   */
+
+  container diagnostics {
+    config false;
+    nacm:default-deny-all;
+    description "The state of the diagnostics.";
+
+    list session {
+      key "id";
+      description "A session that is running.
+
+                   A session leaves the list when it has ended.";
+
+      leaf id {
+        type session-id;
+        description "The session id, as returned when it was started.";
+      }
+
+      leaf operation {
+        type enumeration {
+          enum reachability {
+            description "Started with start-reachability.";
+          }
+          enum path-discovery {
+            description "Started with start-path-discovery.";
+          }
+          enum lookup {
+            description "Started with start-lookup.";
+          }
+          enum port-scan {
+            description "Started with start-port-scan.";
+          }
+          enum capture {
+            description "Started with start-capture.";
+          }
+        }
+        description "The kind of session.";
+      }
+
+      leaf target {
+        type string;
+        description "What the session tests.
+
+                     The host, or the interface of a capture.";
+      }
+
+      leaf user {
+        type nacm:user-name-type;
+        description "The user who started the session.";
+      }
+
+      leaf started {
+        type yang:date-and-time;
+        description "When the session was started.";
       }
     }
   }

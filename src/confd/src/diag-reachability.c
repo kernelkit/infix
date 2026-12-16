@@ -150,6 +150,7 @@ static void summary(struct session *s, struct lyd_node *notif)
 
 static const struct session_ops ops = {
 	.what    = "Ping",
+	.op      = "reachability",
 	.parse   = parse,
 	.finish  = finish,
 	.summary = summary,

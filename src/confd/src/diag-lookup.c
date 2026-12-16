@@ -67,6 +67,7 @@ static void finish(struct session *s)
 
 static const struct session_ops ops = {
 	.what   = "Lookup",
+	.op     = "lookup",
 	.parse  = parse,
 	.finish = finish,
 };

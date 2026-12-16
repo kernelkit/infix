@@ -102,6 +102,7 @@ static void finish(struct session *s)
 
 static const struct session_ops ops = {
 	.what   = "Path discovery",
+	.op     = "path-discovery",
 	.parse  = parse,
 	.finish = finish,
 };

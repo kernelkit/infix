@@ -15,6 +15,7 @@ struct session;
 
 struct session_ops {
 	const char *what;
+	const char *op;
 
 	void (*parse)  (struct session *s, char *line);
 	void (*raw)    (struct session *s, const uint8_t *buf, size_t len);
@@ -34,6 +35,9 @@ struct session {
 
 	uint32_t  id;
 	char      user[64];
+	char      target[128];
+	time_t    started;
+	unsigned  unwatched;
 	pid_t     pid;
 	int       fd;
 	int       rawfd;

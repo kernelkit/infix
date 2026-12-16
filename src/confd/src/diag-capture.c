@@ -247,6 +247,7 @@ static void summary(struct session *s, struct lyd_node *notif)
 
 static const struct session_ops ops = {
 	.what    = "Capture",
+	.op      = "capture",
 	.parse   = parse,
 	.finish  = finish,
 	.summary = summary,

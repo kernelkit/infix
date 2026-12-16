@@ -92,6 +92,7 @@ static void finish(struct session *s)
 
 static const struct session_ops ops = {
 	.what   = "Port scan",
+	.op     = "port-scan",
 	.parse  = parse,
 	.finish = finish,
 };
