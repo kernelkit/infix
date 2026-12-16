@@ -1,7 +1,7 @@
 From 88b1129156141b8d6d9dde4405584d8047a69763 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 1 Dec 2026 13:52:46 +0100
-Subject: [PATCH 161/166] net: sparx5: let the bridge forward reserved
+Subject: [PATCH 161/167] net: sparx5: let the bridge forward reserved
  link-local multicast
 
 A bridge of LAN969x ports with group_fwd_mask set, e.g. for LLDP,

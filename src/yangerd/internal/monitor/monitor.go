@@ -189,6 +189,17 @@ func (m *NLMonitor) linkRefreshed(name string) {
 	}
 }
 
+// linksRefreshed reports every interface as refreshed, after a re-dump
+// replaced what the events in between would have reported one by one.
+func (m *NLMonitor) linksRefreshed() {
+	m.mu.Lock()
+	rows := decodeRows(m.links)
+	m.mu.Unlock()
+	for _, row := range rows {
+		m.linkRefreshed(rowString(row, "ifname"))
+	}
+}
+
 // SetLinkSetChange sets an optional callback run when an interface
 // appears, goes away or is renamed.
 // SetLinkAlarm sets the callback that raises (down) or clears the
@@ -466,7 +477,9 @@ func (m *NLMonitor) Run(ctx context.Context) error {
 			if err := m.initialDump(); err != nil {
 				m.log.Error("re-dump failed, will retry", "err", err, "in", redumpRetry)
 				redump = time.After(redumpRetry)
+				break
 			}
+			m.linksRefreshed()
 		}
 		if changed && flush == nil {
 			flush = time.After(coalesceDelay)

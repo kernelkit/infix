@@ -24,6 +24,9 @@ module infix-interfaces {
   import infix-hardware {
     prefix ih;
   }
+  import ietf-netconf-acm {
+    prefix nacm;
+  }
 
   include infix-if-base;
   include infix-if-bridge;
@@ -49,7 +52,9 @@ module infix-interfaces {
                  Submodule infix-if-qos: the get-statistics action for
                  the traffic classes of a port.
                  Submodule infix-if-wifi: the get-mesh-paths action for
-                 the paths of a mesh point.";
+                 the paths of a mesh point.
+                 Port mirroring, in the mirror container of an
+                 interface.";
     reference "internal";
   }
 
@@ -329,6 +334,51 @@ module infix-interfaces {
             }
           }
         }
+      }
+    }
+  }
+
+  augment "/if:interfaces/if:interface" {
+    description "Port mirroring.";
+
+    container mirror {
+      presence "Mirror the traffic of the interface.";
+      nacm:default-deny-write;
+      description
+        "Mirror the interface's traffic to another interface.
+
+         Copies the frames the interface receives, sends or both, for a
+         traffic analyzer connected to the destination.  On a switch
+         port the switch does the copying.  A destination that is not a
+         port of the same switch gets the copies by way of the CPU.
+
+         The operational data holds the mirror only while it is in
+         effect.  It is missing when the switch cannot mirror to the
+         destination.";
+
+      leaf destination {
+        type if:interface-ref;
+        mandatory true;
+        must ". != ../../if:name" {
+          error-message "An interface cannot mirror to itself.";
+        }
+        description "Interface the copies are sent to.";
+      }
+
+      leaf direction {
+        type enumeration {
+          enum ingress {
+            description "Frames the interface receives.";
+          }
+          enum egress {
+            description "Frames the interface sends.";
+          }
+          enum both {
+            description "Frames the interface receives and sends.";
+          }
+        }
+        default both;
+        description "Traffic that is copied.";
       }
     }
   }

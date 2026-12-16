@@ -1,7 +1,7 @@
 From fd55eb46fc3296a704389ecf36367fd155a2b7cf Mon Sep 17 00:00:00 2001
 From: Iker Pedrosa <ikerpedrosam@gmail.com>
 Date: Mon, 11 May 2026 10:53:58 +0200
-Subject: [PATCH 094/166] mmc: sdhci-of-k1: add regulator and pinctrl voltage
+Subject: [PATCH 094/167] mmc: sdhci-of-k1: add regulator and pinctrl voltage
  switching support
 
 Add voltage switching infrastructure for UHS-I modes by integrating both

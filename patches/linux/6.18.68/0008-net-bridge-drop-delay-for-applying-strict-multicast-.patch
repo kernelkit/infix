@@ -1,7 +1,7 @@
 From 15350ada4eeb058ed381d5c68ad07ecae52d8c33 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 4 Apr 2024 16:36:30 +0200
-Subject: [PATCH 008/166] net: bridge: drop delay for applying strict multicast
+Subject: [PATCH 008/167] net: bridge: drop delay for applying strict multicast
  filtering
 
 This *local* patch drops the initial delay before applying strict multicast

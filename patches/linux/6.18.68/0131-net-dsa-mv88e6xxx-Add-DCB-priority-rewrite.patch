@@ -1,7 +1,7 @@
 From 8dcaf896b2a9d7402d56bbb74fa21bfee36b25c3 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Wed, 9 Sep 2026 17:12:40 +0200
-Subject: [PATCH 131/166] net: dsa: mv88e6xxx: Add DCB priority rewrite
+Subject: [PATCH 131/167] net: dsa: mv88e6xxx: Add DCB priority rewrite
 
 On egress the 6390 family looks up the frame priority assigned at
 ingress in the IEEE Priority Mapping Table to rewrite the PCP of tagged

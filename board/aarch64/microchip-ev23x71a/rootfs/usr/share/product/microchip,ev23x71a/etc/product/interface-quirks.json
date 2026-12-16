@@ -10,6 +10,7 @@
 	"sched-supported-cycle-max": 999999999,
 	"sched-supported-interval-max": 999999999,
 	"sched-queue-max-sdu": true,
-	"sched-tick-granularity": 10
+	"sched-tick-granularity": 10,
+	"mirror-monitor": "per-direction"
     }
 }

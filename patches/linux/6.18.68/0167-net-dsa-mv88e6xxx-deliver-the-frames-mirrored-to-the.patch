@@ -1,0 +1,217 @@
+From b05597a62c56484933e627e61aff290bb3d9c830 Mon Sep 17 00:00:00 2001
+From: Mattias Walström <lazzer@gmail.com>
+Date: Tue, 15 Dec 2026 10:01:39 +0100
+Subject: [PATCH 167/167] net: dsa: mv88e6xxx: deliver the frames mirrored to
+ the CPU
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+A matchall mirred rule from a port to an interface outside the switch
+is offloaded as a mirror to the CPU port, and the rule in software is
+expected to take the copies from there.  The switch sends them with a
+To_Sniffer tag, which the tagger drops, so only the frames that reach
+the CPU on their own were ever copied.  What a bridge forwards in
+hardware was never seen.
+
+Handing the copies to the stack as received on the port would let the
+bridge and the IP stack process every frame to the CPU twice, and a
+copy of a sent frame would look like a received one.  The tag names the
+port and the direction, so remember where the mirror of a port goes and
+let the tagger send each copy there.  The rule then needs no software
+half, which is allowed for a switch that tags its copies.
+
+Signed-off-by: Mattias Walström <lazzer@gmail.com>
+---
+ drivers/net/dsa/mv88e6xxx/chip.c |  1 +
+ include/net/dsa.h                | 14 +++++++++++
+ net/dsa/tag_dsa.c                | 43 +++++++++++++++++++++++++++++++-
+ net/dsa/user.c                   | 12 +++++++--
+ 4 files changed, 67 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/net/dsa/mv88e6xxx/chip.c b/drivers/net/dsa/mv88e6xxx/chip.c
+index 58e928e20c48..1b83fb2478a5 100644
+--- a/drivers/net/dsa/mv88e6xxx/chip.c
++++ b/drivers/net/dsa/mv88e6xxx/chip.c
+@@ -8192,6 +8192,7 @@ static int mv88e6xxx_register_switch(struct mv88e6xxx_chip *chip)
+ 	 * we indirectly address the queues.
+ 	 */
+ 	ds->num_tx_queues = 8;
++	ds->tags_cpu_mirror = true;
+ 
+ 	dev_set_drvdata(dev, ds);
+ 
+diff --git a/include/net/dsa.h b/include/net/dsa.h
+index 0555a543fd8d..7f45e7a337a7 100644
+--- a/include/net/dsa.h
++++ b/include/net/dsa.h
+@@ -210,6 +210,7 @@ enum dsa_port_mall_action_type {
+ struct dsa_mall_mirror_tc_entry {
+ 	u8 to_local_port;
+ 	bool ingress;
++	bool to_foreign;
+ };
+ 
+ /* TC port policer entry */
+@@ -302,6 +303,12 @@ struct dsa_port {
+ 	struct dsa_lag		*lag;
+ 	struct net_device	*hsr_dev;
+ 
++	/* Valid only on user ports of a switch that tags its CPU
++	 * mirror: ifindex of the interface the copies go to, zero for
++	 * none, for egress and ingress.
++	 */
++	int			mirror_ifindex[2];
++
+ 	struct list_head list;
+ 
+ 	/*
+@@ -448,6 +455,13 @@ struct dsa_switch {
+ 	 */
+ 	u32			traps_dhcp:1;
+ 
++	/* The tag tells a copy mirrored to the CPU from other frames,
++	 * and which direction it was copied in.  The tagger passes it
++	 * on to the target of the rule, which then needs no software
++	 * assist.
++	 */
++	u32			tags_cpu_mirror:1;
++
+ 	/* Drivers that have global DSCP mapping settings must set this to
+ 	 * true to automatically apply the settings to all ports.
+ 	 */
+diff --git a/net/dsa/tag_dsa.c b/net/dsa/tag_dsa.c
+index 35595aa21f52..2bb14a7fd6d9 100644
+--- a/net/dsa/tag_dsa.c
++++ b/net/dsa/tag_dsa.c
+@@ -200,10 +200,29 @@ static struct sk_buff *dsa_xmit_ll(struct sk_buff *skb, struct net_device *dev,
+ 	return skb;
+ }
+ 
++/* Pass a copy the switch mirrored to the CPU on to the target of the
++ * rule.  The caller frees the original.
++ */
++static void dsa_rcv_mirrored(struct sk_buff *skb, struct net_device *to)
++{
++	skb = skb_clone(skb, GFP_ATOMIC);
++	if (!skb)
++		return;
++
++	skb_push(skb, ETH_HLEN);
++	skb_reset_mac_header(skb);
++	skb_set_network_header(skb, ETH_HLEN);
++	skb->protocol = eth_hdr(skb)->h_proto;
++	skb->ip_summed = CHECKSUM_NONE;
++	skb->dev = to;
++	dev_queue_xmit(skb);
++}
++
+ static struct sk_buff *dsa_rcv_ll(struct sk_buff *skb, struct net_device *dev,
+ 				  u8 extra)
+ {
+-	bool trap = false, trunk = false;
++	bool trap = false, trunk = false, mirrored = false;
++	struct net_device *mirror_dev = NULL;
+ 	int source_device, source_port;
+ 	enum dsa_code code;
+ 	enum dsa_cmd cmd;
+@@ -251,6 +270,10 @@ static struct sk_buff *dsa_rcv_ll(struct sk_buff *skb, struct net_device *dev,
+ 
+ 		break;
+ 
++	case DSA_CMD_TO_SNIFFER:
++		mirrored = true;
++		break;
++
+ 	default:
+ 		return NULL;
+ 	}
+@@ -276,6 +299,19 @@ static struct sk_buff *dsa_rcv_ll(struct sk_buff *skb, struct net_device *dev,
+ 	if (!skb->dev)
+ 		return NULL;
+ 
++	if (mirrored) {
++		struct dsa_port *dp = dsa_user_to_port(skb->dev);
++		bool ingress = !!(dsa_header[1] & 4);
++		int ifindex;
++
++		ifindex = READ_ONCE(dp->mirror_ifindex[ingress]);
++		if (ifindex)
++			mirror_dev = dev_get_by_index_rcu(dev_net(skb->dev),
++							  ifindex);
++		if (!mirror_dev || !netif_running(mirror_dev))
++			return NULL;
++	}
++
+ 	/* Ideally we would have a way of configuring the mapping of PCP
+ 	 * bits to skb->priority on DSA ports (like ingress-qos-map for
+ 	 * vlan interfaces). For now, assume that a 1:1 mapping is more
+@@ -334,6 +370,11 @@ static struct sk_buff *dsa_rcv_ll(struct sk_buff *skb, struct net_device *dev,
+ 		dsa_strip_etype_header(skb, DSA_HLEN + extra);
+ 	}
+ 
++	if (mirror_dev) {
++		dsa_rcv_mirrored(skb, mirror_dev);
++		return NULL;
++	}
++
+ 	return skb;
+ }
+ 
+diff --git a/net/dsa/user.c b/net/dsa/user.c
+index e9809fda8d89..0c97e783b609 100644
+--- a/net/dsa/user.c
++++ b/net/dsa/user.c
+@@ -1376,6 +1376,7 @@ dsa_user_add_cls_matchall_mirred(struct net_device *dev,
+ 	struct dsa_mall_tc_entry *mall_tc_entry;
+ 	struct dsa_switch *ds = dp->ds;
+ 	struct flow_action_entry *act;
++	bool to_foreign = false;
+ 	struct dsa_port *to_dp;
+ 	int err;
+ 
+@@ -1414,14 +1415,15 @@ dsa_user_add_cls_matchall_mirred(struct net_device *dev,
+ 	} else {
+ 		/* Handle mirroring to foreign target ports as a mirror towards
+ 		 * the CPU. The software tc rule will take the packets from
+-		 * there.
++		 * there, unless the tagger knows them and passes them on.
+ 		 */
+-		if (cls->common.skip_sw) {
++		if (cls->common.skip_sw && !ds->tags_cpu_mirror) {
+ 			NL_SET_ERR_MSG_MOD(extack,
+ 					   "Can only mirred to CPU if filter also runs in software");
+ 			return -EOPNOTSUPP;
+ 		}
+ 		to_dp = dp->cpu_dp;
++		to_foreign = true;
+ 	}
+ 
+ 	if (dp->ds != to_dp->ds) {
+@@ -1439,6 +1441,7 @@ dsa_user_add_cls_matchall_mirred(struct net_device *dev,
+ 	mirror = &mall_tc_entry->mirror;
+ 	mirror->to_local_port = to_dp->index;
+ 	mirror->ingress = ingress;
++	mirror->to_foreign = to_foreign;
+ 
+ 	err = ds->ops->port_mirror_add(ds, dp->index, mirror, ingress, extack);
+ 	if (err) {
+@@ -1446,6 +1449,9 @@ dsa_user_add_cls_matchall_mirred(struct net_device *dev,
+ 		return err;
+ 	}
+ 
++	if (to_foreign && ds->tags_cpu_mirror)
++		WRITE_ONCE(dp->mirror_ifindex[ingress], act->dev->ifindex);
++
+ 	list_add_tail(&mall_tc_entry->list, &p->mall_tc_list);
+ 
+ 	return err;
+@@ -1556,6 +1562,8 @@ static void dsa_user_del_cls_matchall(struct net_device *dev,
+ 
+ 	switch (mall_tc_entry->type) {
+ 	case DSA_PORT_MALL_MIRROR:
++		if (mall_tc_entry->mirror.to_foreign)
++			WRITE_ONCE(dp->mirror_ifindex[mall_tc_entry->mirror.ingress], 0);
+ 		if (ds->ops->port_mirror_del)
+ 			ds->ops->port_mirror_del(ds, dp->index,
+ 						 &mall_tc_entry->mirror);

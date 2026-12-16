@@ -1,7 +1,7 @@
 From 49206f2b256a39a591fba99fb0752404c5f62da9 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 3 Dec 2026 15:05:03 +0100
-Subject: [PATCH 164/166] net: sparx5: queue frames by the ETS managed object
+Subject: [PATCH 164/167] net: sparx5: queue frames by the ETS managed object
 
 The queue system looks up the queue of a frame per egress port, from
 the frame's priority, in XQS:QMAP_SE_TBL.  The table was written from

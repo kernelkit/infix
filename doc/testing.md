@@ -482,6 +482,14 @@ switch1:eth0 -- switch2:eth0 [provides="ptp-hwts"]
 | `ieee-mc`         | Link carries IEEE multicast traffic (required by LAG and some L2 tests) |
 | `link-ctrl copper`| Link supports copper speed/duplex control                               |
 | `ptp-hwts`        | Both ends of this link support PTP hardware timestamping (PHC); required for sub-microsecond accuracy |
+| `mirrorable`     | The DUT port of this link can mirror to the other ports marked the same way; only needed on a DUT where not every port can |
+| `mirrorable-to-cpu` | The DUT port of this link can mirror to the CPU; only needed on a DUT where not every port can |
+
+A capability that only some rigs need to mark goes in the `prefers`
+attribute of a logical link instead of `requires`.  It binds only where
+the physical topology marks a link between the same two nodes with it.
+On a DUT where every port qualifies nothing is marked, and the link
+maps to any port.
 
 ### Test Development
 

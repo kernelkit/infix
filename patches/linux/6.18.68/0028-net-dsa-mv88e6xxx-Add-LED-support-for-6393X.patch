@@ -1,7 +1,7 @@
 From 9444650aebdf90fb5cb84ca68a204dd55b148b85 Mon Sep 17 00:00:00 2001
 From: Mattias Walström <lazzer@gmail.com>
 Date: Wed, 14 Jan 2026 18:22:41 +0100
-Subject: [PATCH 028/166] net: dsa: mv88e6xxx: Add LED support for 6393X
+Subject: [PATCH 028/167] net: dsa: mv88e6xxx: Add LED support for 6393X
 
 Original commit:
 commit 462277b926140ee2d231317e92afb6cabf640268

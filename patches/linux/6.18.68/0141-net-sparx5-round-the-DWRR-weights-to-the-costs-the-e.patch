@@ -1,7 +1,7 @@
 From ff25557ffcad6f32e47ecaf6c360bd91d54e0f09 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Fri, 6 Nov 2026 13:33:31 +0100
-Subject: [PATCH 141/166] net: sparx5: round the DWRR weights to the costs the
+Subject: [PATCH 141/167] net: sparx5: round the DWRR weights to the costs the
  element holds
 
 The scheduler serves a weighted input in inverse proportion to a cost

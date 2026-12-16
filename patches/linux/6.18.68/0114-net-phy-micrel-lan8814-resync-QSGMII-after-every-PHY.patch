@@ -1,7 +1,7 @@
 From aab01e79392d6f4fefc3b74cfe8df8226cda417f Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 13 Oct 2026 15:42:34 +0200
-Subject: [PATCH 114/166] net: phy: micrel: lan8814: resync QSGMII after every
+Subject: [PATCH 114/167] net: phy: micrel: lan8814: resync QSGMII after every
  PHY reset
 
 On a LAN969x switch with LAN8804 quad PHYs, a copper port can come up

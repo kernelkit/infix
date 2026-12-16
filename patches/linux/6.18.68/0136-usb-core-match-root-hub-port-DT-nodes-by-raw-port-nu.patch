@@ -1,7 +1,7 @@
 From 1ad08a13678dcf180d3ddf565354b2166f037063 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Sun, 1 Nov 2026 17:33:47 +0100
-Subject: [PATCH 136/166] usb: core: match root hub port DT nodes by raw port
+Subject: [PATCH 136/167] usb: core: match root hub port DT nodes by raw port
  number
 
 A device on a root hub port gets its device tree node from the child

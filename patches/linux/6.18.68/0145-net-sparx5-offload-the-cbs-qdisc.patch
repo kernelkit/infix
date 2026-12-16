@@ -1,7 +1,7 @@
 From 7e55bdba24ccfcccd10ee13d31ca4a8b4f2e6614 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 3 Nov 2026 13:30:28 +0100
-Subject: [PATCH 145/166] net: sparx5: offload the cbs qdisc
+Subject: [PATCH 145/167] net: sparx5: offload the cbs qdisc
 
 A credit-based shaper on a switch port shapes only what the CPU
 sends; the chip forwards everything else past the qdisc.

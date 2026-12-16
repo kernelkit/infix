@@ -1,7 +1,7 @@
 From 73dddac33daa337d0dff0da202d6c4a0a1d0e076 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 13 Oct 2026 15:34:01 +0200
-Subject: [PATCH 112/166] net: phy: micrel: move lan8842 errata tables before
+Subject: [PATCH 112/167] net: phy: micrel: move lan8842 errata tables before
  lan8814
 
 The LAN8814 has the same short center tap and EEE wake timer errata as

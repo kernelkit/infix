@@ -1,7 +1,7 @@
 From aab2f1d276f2f21508246a9c6dbb8659a3c87ee4 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Thu, 5 Nov 2026 15:08:36 +0100
-Subject: [PATCH 151/166] net: sparx5: remark the DSCP of frames sent by the
+Subject: [PATCH 151/167] net: sparx5: remark the DSCP of frames sent by the
  CPU
 
 The rewriter updates the DSCP of a frame when the egress port has

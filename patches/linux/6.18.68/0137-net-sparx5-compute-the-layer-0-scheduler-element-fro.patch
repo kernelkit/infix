@@ -1,7 +1,7 @@
 From 9049e03a74297c398e7d45af20b06cd82909cc43 Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 3 Nov 2026 13:25:50 +0100
-Subject: [PATCH 137/166] net: sparx5: compute the layer 0 scheduler element
+Subject: [PATCH 137/167] net: sparx5: compute the layer 0 scheduler element
  from the chip constants
 
 A tbf qdisc below the root is offloaded on the layer 0 scheduler

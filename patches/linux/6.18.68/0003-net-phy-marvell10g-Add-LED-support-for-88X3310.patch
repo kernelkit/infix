@@ -1,7 +1,7 @@
 From 2a0811e77197ec8127a866c4578b334f2333a34c Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Wed, 15 Nov 2023 20:58:42 +0100
-Subject: [PATCH 003/166] net: phy: marvell10g: Add LED support for 88X3310
+Subject: [PATCH 003/167] net: phy: marvell10g: Add LED support for 88X3310
 
 Pickup the LEDs from the state in which the hardware reset or
 bootloader left them, but also support further configuration via

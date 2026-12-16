@@ -1,7 +1,7 @@
 From 418aaf8614da2c994927b51914875b5cc92f902f Mon Sep 17 00:00:00 2001
 From: Iker Pedrosa <ikerpedrosam@gmail.com>
 Date: Fri, 15 May 2026 12:49:01 +0200
-Subject: [PATCH 091/166] riscv: dts: spacemit: k1-bananapi-f3: add SD card
+Subject: [PATCH 091/167] riscv: dts: spacemit: k1-bananapi-f3: add SD card
  support with UHS modes
 
 Add complete SD card controller support with UHS high-speed modes.

@@ -10,27 +10,34 @@
 	"qos-pcp-encoded": true,
 	"qos-queue-counters": "out_queue_",
 	"qos-offload": ["classification", "remarking", "transmission-selection", "egress-shaper"],
-	"qos-root-qdisc": ["ets"]
+	"qos-root-qdisc": ["ets"],
+	"mirror-monitor": "per-direction",
+	"mirror-to-cpu": true
     },
     "@driver=mt7530-mdio": {
 	"comment": "MediaTek MT7531 switch ports; a trusted tag gives its PCP as the priority, there is no table",
 	"qos-trust-order": ["pcp", "dscp", "pcp-dscp", "dscp-pcp"],
 	"qos-ets-table": true,
 	"qos-offload": ["classification", "remarking", "transmission-selection", "egress-shaper"],
-	"qos-root-qdisc": ["ets"]
+	"qos-root-qdisc": ["ets"],
+	"mirror-monitor": "shared",
+	"mirror-to-cpu": true
     },
     "@driver=mt7530-mmio": {
 	"comment": "MediaTek MT7988 built-in switch ports; a trusted tag gives its PCP as the priority, there is no table",
 	"qos-trust-order": ["pcp", "dscp", "pcp-dscp", "dscp-pcp"],
 	"qos-ets-table": true,
 	"qos-offload": ["classification", "remarking", "transmission-selection", "egress-shaper"],
-	"qos-root-qdisc": ["ets"]
+	"qos-root-qdisc": ["ets"],
+	"mirror-monitor": "shared",
+	"mirror-to-cpu": true
     },
     "@driver=lan966x-switch": {
 	"comment": "Microchip LAN966x switch ports",
 	"qos-trust-order": ["pcp", "dscp", "dscp-pcp"],
 	"qos-offload": ["classification", "remarking", "transmission-selection", "egress-shaper"],
-	"qos-root-qdisc": ["ets"]
+	"qos-root-qdisc": ["ets"],
+	"mirror-monitor": "shared"
     },
     "@driver=pasw-saline": {
 	"comment": "Packet Architects FlexSwitch ports on Saline; strict priority only, shapers and gates per queue",

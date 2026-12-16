@@ -1,7 +1,7 @@
 From c4a4349d0e6db8a4f70dd3b4372966634762246e Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 3 Nov 2026 13:40:19 +0100
-Subject: [PATCH 146/166] net: sparx5: offload the taprio qdisc
+Subject: [PATCH 146/167] net: sparx5: offload the taprio qdisc
 
 A time-aware shaper on a switch port gates only what the CPU sends;
 the chip forwards everything else past the qdisc.

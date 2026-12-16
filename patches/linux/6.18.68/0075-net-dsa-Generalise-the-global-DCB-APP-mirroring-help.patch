@@ -1,7 +1,7 @@
 From 7719b223d339e8fe2eb51c5ffde2aa45fa2b795d Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Tue, 22 Sep 2026 13:51:07 +0200
-Subject: [PATCH 075/166] net: dsa: Generalise the global DCB APP mirroring
+Subject: [PATCH 075/167] net: dsa: Generalise the global DCB APP mirroring
  helper
 
 A switch with one classification table for all its ports programs it

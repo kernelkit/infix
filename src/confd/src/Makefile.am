@@ -56,6 +56,7 @@ confd_plugin_la_SOURCES =			\
 	  if-gre.c				\
 	  if-vxlan.c				\
 	  if-qos.c				\
+	  if-mirror.c				\
 	  if-wifi.c				\
           if-wireguard.c			\
 	  if-modem.c				\

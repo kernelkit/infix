@@ -1,7 +1,7 @@
 From 67c9a8f047dd7e672571209947f86046b7cb52ec Mon Sep 17 00:00:00 2001
 From: Felix Fietkau <nbd@nbd.name>
 Date: Wed, 25 Nov 2026 18:36:09 +0100
-Subject: [PATCH 162/166] wifi: mt76: mt7915: reset on an MCU timeout only once
+Subject: [PATCH 162/167] wifi: mt76: mt7915: reset on an MCU timeout only once
  the hw is registered
 
 mt7915_mcu_parse_response() queues reset_work on every MCU timeout, also

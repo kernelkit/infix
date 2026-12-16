@@ -17,12 +17,24 @@ def compatible(physical, logical):
     return logical["requires"].issubset(physical["provides"])
 
 def edge_mappings(les, pes):
+    """Map logical edges to physical ones that provide what they require
+
+    A logical edge may also list capabilities in prefers.  Those bind
+    only where the physical topology marks some edge between the two
+    nodes with them, so a device where every port qualifies needs no
+    marking.
+    """
     les = les.values()
     pes = pes.values()
 
+    marked = set().union(*(pe["provides"] for pe in pes))
+
+    def preferred(le, pe):
+        return (le["prefers"] & marked).issubset(pe["provides"])
+
     for perm in permutations(pes, len(les)):
         candidate = tuple(zip(les, perm))
-        if all(map(lambda pair: compatible(pair[1], pair[0]), candidate)):
+        if all(compatible(pe, le) and preferred(le, pe) for le, pe in candidate):
             yield candidate
 
 
@@ -38,7 +50,7 @@ class Topology:
 
             repr(n.get_attributes())
             attrs = { _qstrip(k): _qstrip(v) for k, v in n.get_attributes().items() if k != "label" }
-            for attr in ("requires", "provides"):
+            for attr in ("requires", "provides", "prefers"):
                 attrs[attr] = set(attrs.get(attr, "").split())
 
             self.g.add_node(name, **attrs)
@@ -55,7 +67,7 @@ class Topology:
             attrs[sn] = sp
             attrs[dn] = dp
 
-            for attr in ("requires", "provides"):
+            for attr in ("requires", "provides", "prefers"):
                 attrs[attr] = set(attrs.get(attr, "").split())
 
             self.g.add_edge(sn, dn, **attrs)

@@ -1,7 +1,7 @@
 From 8f010f38730f10905edb46cc2b6a53b44ce6a8fe Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Thu, 21 Mar 2024 19:12:15 +0100
-Subject: [PATCH 021/166] net: dsa: Support EtherType based priority overrides
+Subject: [PATCH 021/167] net: dsa: Support EtherType based priority overrides
 
 ---
  include/net/dsa.h |  4 ++++
