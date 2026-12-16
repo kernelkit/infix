@@ -3,14 +3,24 @@
 #include <sys/prctl.h>
 #include <sys/wait.h>
 
+#include <srx/srx_val.h>
+
 #include "diagnostics.h"
 
 #define MAX_USER	4
 #define MAX_LINE	(64 * 1024)
+#define WATCH_PERIOD	15
+#define WATCH_MISSES	4
+
+#define SESSION_XPATH	"/" DIAG_MODULE ":diagnostics/session[id='%u']/"
+#define FOLLOWERS_XPATH	"/sysrepo-monitoring:sysrepo-state/module[name='" DIAG_MODULE "']" \
+			"/subscriptions/notification-sub"
 
 static TAILQ_HEAD(, session) sessions = TAILQ_HEAD_INITIALIZER(sessions);
 static uint32_t last_id;
 static pid_t main_pid;
+static sr_session_ctx_t *oper;
+static ev_timer watch;
 
 /* NULL for a local session without a name, which only root can open */
 static const char *caller(sr_session_ctx_t *session, const char **via)
@@ -189,6 +199,80 @@ static int collect(struct session *s)
 	return 0;
 }
 
+/* The running sessions, as operational data */
+static void publish(void)
+{
+	struct session *s;
+
+	if (!oper)
+		return;
+
+	sr_discard_oper_changes(oper, DIAG_MODULE, 0);
+	TAILQ_FOREACH(s, &sessions, link) {
+		struct tm tm;
+		char when[64];
+
+		gmtime_r(&s->started, &tm);
+		strftime(when, sizeof(when), "%Y-%m-%dT%H:%M:%SZ", &tm);
+
+		srx_set_str(oper, s->ops->op, 0, SESSION_XPATH "operation", s->id);
+		srx_set_str(oper, s->target, 0, SESSION_XPATH "target", s->id);
+		if (s->user[0])
+			srx_set_str(oper, s->user, 0, SESSION_XPATH "user", s->id);
+		srx_set_str(oper, when, 0, SESSION_XPATH "started", s->id);
+	}
+
+	if (sr_apply_changes(oper, 0))
+		ERROR("failed publishing the running sessions");
+}
+
+/* Number of subscribers to the notifications, -1 when it cannot be told */
+static int followers(void)
+{
+	sr_data_t *data = NULL;
+	struct ly_set *set;
+	int num = -1;
+
+	if (!oper || sr_get_data(oper, FOLLOWERS_XPATH, 0, 0, 0, &data))
+		return -1;
+	if (!data)
+		return 0;
+
+	if (!lyd_find_xpath(data->tree, FOLLOWERS_XPATH, &set)) {
+		num = set->count;
+		ly_set_free(set, NULL);
+	}
+	sr_release_data(data);
+
+	return num;
+}
+
+/* The child ends on SIGINT, session_cb() takes it from there */
+static void session_stop(struct session *s)
+{
+	s->stopped = true;
+	kill(s->pid, SIGINT);
+}
+
+/* The results of a session are only notifications, one that nobody follows is stopped */
+static void watch_cb(struct ev_loop *loop, ev_timer *w, int revents)
+{
+	int num = followers();
+	struct session *s;
+
+	TAILQ_FOREACH(s, &sessions, link) {
+		if (num) {
+			s->unwatched = 0;
+			continue;
+		}
+		if (++s->unwatched < WATCH_MISSES || s->stopped)
+			continue;
+
+		AUDIT("Session %u stopped, nobody follows it.", s->id);
+		session_stop(s);
+	}
+}
+
 static void session_end(struct session *s)
 {
 	struct lyd_node *notif;
@@ -236,6 +320,10 @@ static void session_end(struct session *s)
 	free(s->line);
 	free(s->data);
 	free(s);
+
+	if (TAILQ_EMPTY(&sessions))
+		ev_timer_stop(EV_DEFAULT_ &watch);
+	publish();
 }
 
 static void session_cb(struct ev_loop *loop, ev_io *w, int revents)
@@ -360,7 +448,14 @@ int diag_start(sr_session_ctx_t *session, const struct session_ops *ops, void *d
 	s->timer.data = s;
 	if (limit)
 		ev_timer_start(EV_DEFAULT_ &s->timer);
+	strlcpy(s->target, target, sizeof(s->target));
+	s->started = time(NULL);
 	TAILQ_INSERT_TAIL(&sessions, s, link);
+	if (!ev_is_active(&watch)) {
+		ev_timer_init(&watch, watch_cb, WATCH_PERIOD, WATCH_PERIOD);
+		ev_timer_start(EV_DEFAULT_ &watch);
+	}
+	publish();
 
 	AUDIT("%s of %s started by user \"%s\" over %s, session %u.", ops->what, target,
 	      user ?: "unknown", via, s->id);
@@ -412,8 +507,7 @@ static int rpc_stop(sr_session_ctx_t *session, uint32_t sub_id, const char *path
 
 	AUDIT("Session %u stopped by user \"%s\" over %s.", id, user ?: "unknown", via);
 
-	s->stopped = true;
-	kill(s->pid, SIGINT);
+	session_stop(s);
 
 	return SR_ERR_OK;
 }
@@ -443,6 +537,8 @@ int diagnostics_rpc_init(struct confd *confd)
 	int rc;
 
 	main_pid = getpid();
+	if (sr_session_start(confd->conn, SR_DS_OPERATIONAL, &oper))
+		ERROR("no session for the operational data");
 
 	for (size_t i = 0; i < NELEMS(tools); i++) {
 		snprintf(path, sizeof(path), "/" DIAG_MODULE ":%s", tools[i]->rpc);

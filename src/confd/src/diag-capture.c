@@ -230,6 +230,7 @@ static void summary(struct session *s, struct lyd_node *notif)
 
 static const struct session_ops raw_ops = {
 	.what    = "Capture",
+	.op      = "capture",
 	.nothing = "The capture could not run",
 	.parse   = parse,
 	.raw     = raw,
@@ -281,6 +282,7 @@ static int start(sr_session_ctx_t *session, const struct lyd_node *input, struct
 
 const struct session_ops diag_capture_ops = {
 	.what    = "Capture",
+	.op      = "capture",
 	.rpc     = "start-capture",
 	.nothing = "The capture could not run",
 	.start   = start,

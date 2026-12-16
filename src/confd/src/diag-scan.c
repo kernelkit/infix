@@ -114,6 +114,7 @@ static int start(sr_session_ctx_t *session, const struct lyd_node *input, struct
 
 const struct session_ops diag_scan_ops = {
 	.what    = "Port scan",
+	.op      = "port-scan",
 	.rpc     = "start-port-scan",
 	.nothing = "The scan could not run",
 	.start   = start,

@@ -90,6 +90,7 @@ static int start(sr_session_ctx_t *session, const struct lyd_node *input, struct
 
 const struct session_ops diag_lookup_ops = {
 	.what    = "Lookup",
+	.op      = "lookup",
 	.rpc     = "start-lookup",
 	.nothing = "No answer",
 	.start   = start,
