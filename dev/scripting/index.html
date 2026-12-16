@@ -3166,7 +3166,7 @@ not hiding behind a connectivity issue at least.</p>
 trigger an upgrade you (currently) need an FTP/TFTP or HTTP/HTTPS server
 where RAUC can fetch the upgrade from.  In this example we use an FTP
 server to upgrade the currently inactive "slot":</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>~$ ssh admin@infix.local%eth0 rauc install ftp://server.local/infix-aarch64-24.06.0.pkg
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>~$ ssh admin@infix.local%eth0 sudo rauc install ftp://server.local/infix-aarch64-24.06.0.pkg
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>admin@infix.local%eth0's password: *****
 <a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>installing
 <a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>  0% Installing
@@ -3210,7 +3210,7 @@ the command:</p>
 <a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>infix-aarch64-24.06.0.pkg                              100%  296   601.4KB/s   00:00
 </code></pre></div>
 <p>And the upgrade command itself:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>~$ ssh admin@infix.local%eth0 rauc install /var/tmp/upload/infix-aarch64-24.06.0.pkg
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>~$ ssh admin@infix.local%eth0 sudo rauc install /var/tmp/upload/infix-aarch64-24.06.0.pkg
 <a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>admin@infix.local%eth0's password: *****
 <a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>.
 <a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>.
