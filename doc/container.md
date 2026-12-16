@@ -111,6 +111,33 @@ This message shows that your installation appears to be working correctly.
 
 ### Example: Web Server
 
+A small web server that shares the network of the system, which is the
+simplest way to give a container a network.  It listens on port 8080,
+port 80 is taken by the web server of the system itself:
+
+<pre class="cli"><code>admin@example:/> <b>configure</b>
+admin@example:/config/> <b>edit container web</b>
+admin@example:/config/container/web/> <b>set image docker://ghcr.io/kernelkit/curios-httpd:edge</b>
+admin@example:/config/container/web/> <b>set command "/usr/sbin/httpd -f -v -p 8080"</b>
+admin@example:/config/container/web/> <b>set network host</b>
+admin@example:/config/container/web/> <b>leave</b>
+admin@example:/> <b>show container</b>
+</code></pre>
+
+Exit to the shell and verify the service with curl:
+
+<pre class="cli"><code>admin@example:~$ <b>curl http://localhost:8080</b>
+</code></pre>
+
+A container with host networking sees every interface of the system,
+and anything it listens on is reachable on every address of the system.
+To give a container a network of its own instead, hand it an interface,
+as in the next example and in [Networking and
+Containers](#networking-and-containers), which also shows the classic
+setup with containers behind a `docker0` bridge.
+
+### Example: Web Server with Its Own Address
+
 A web server with [nginx][], connected to the host with a VETH pair.
 The `web` end of the pair is handed to the container, with its address
 and a default route back to the host:
@@ -661,17 +688,17 @@ the rest of the world, is what most container setups use.
 It is built from parts you already know: a bridge with an address, a
 VETH pair per container with one end as a port in the bridge, and the
 firewall for anything that should pass between the containers and
-other networks.  Here a bridge `br0`, on the common 172.17.0.0/16
+other networks.  Here a bridge `docker0`, on the common 172.17.0.0/16
 subnet, and a container `web` at 172.17.0.2:
 
 <pre class="cli"><code>admin@example:/> <b>configure</b>
-admin@example:/config/> <b>edit interface br0</b>
-admin@example:/config/interface/br0/> <b>set ipv4 address 172.17.0.1 prefix-length 16</b>
-admin@example:/config/interface/br0/> <b>set ipv4 forwarding</b>
-admin@example:/config/interface/br0/> <b>end</b>
+admin@example:/config/> <b>edit interface docker0</b>
+admin@example:/config/interface/docker0/> <b>set ipv4 address 172.17.0.1 prefix-length 16</b>
+admin@example:/config/interface/docker0/> <b>set ipv4 forwarding</b>
+admin@example:/config/interface/docker0/> <b>end</b>
 admin@example:/config/> <b>edit interface veth0a</b>
 admin@example:/config/interface/veth0a/> <b>set veth peer veth0b</b>
-admin@example:/config/interface/veth0a/> <b>set bridge-port bridge br0</b>
+admin@example:/config/interface/veth0a/> <b>set bridge-port bridge docker0</b>
 admin@example:/config/interface/veth0a/> <b>end</b>
 admin@example:/config/> <b>edit interface veth0b</b>
 admin@example:/config/interface/veth0b/> <b>set ipv4 address 172.17.0.2 prefix-length 16</b>
@@ -702,7 +729,7 @@ admin@example:/config/firewall/…/tcp/> <b>set to port 80</b>
 admin@example:/config/firewall/…/tcp/> <b>end</b>
 admin@example:/config/firewall/> <b>edit zone lan</b>
 admin@example:/config/firewall/…/lan/> <b>set action accept</b>
-admin@example:/config/firewall/…/lan/> <b>set interface br0</b>
+admin@example:/config/firewall/…/lan/> <b>set interface docker0</b>
 admin@example:/config/firewall/…/lan/> <b>end</b>
 admin@example:/config/firewall/> <b>edit policy lan-to-wan</b>
 admin@example:/config/firewall/…/lan-to-wan/> <b>set ingress lan</b>
@@ -943,7 +970,7 @@ Example Containers
 ### System Container
 
 Let's try out what we've learned by setting up a system container, a
-container providing multiple services, behind the bridge `br0` from
+container providing multiple services, behind the bridge `docker0` from
 [Container Behind a Bridge](#container-behind-a-bridge), with a second
 VETH pair `veth1a` and `veth1b` set up the same way, at 172.17.0.3:
 
@@ -972,7 +999,7 @@ Available containers can be accessed from admin-exec:
 
 <pre class="cli"><code>admin@example:/> <b>show container</b>
 <span class="header">NAME     STATUS        NETWORK  MEMORY (KiB)  CPU%</span>
-system   Up 16 hours   br0           136/512  0.02
+system   Up 16 hours   veth1b        136/512  0.02
 </code></pre>
 
 This is a system container, so you can "attach" to it by starting a
