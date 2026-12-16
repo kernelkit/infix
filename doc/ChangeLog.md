@@ -109,6 +109,10 @@ All notable changes to the project are documented in this file.
 
 ### Fixes
 
+- CLI: a command still running when its SSH session was lost is now
+  stopped, before it ran on with nobody able to stop it
+- CLI: the last lines a command prints after Ctrl-C, like the statistics
+  of a ping, were sometimes cut off
 - WebUI: "Reboot after successful upgrade" had no effect when the
   bundle was uploaded from the browser, and the progress of the
   installation was not shown

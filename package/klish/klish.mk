@@ -4,7 +4,7 @@
 #
 ################################################################################
 
-KLISH_VERSION = 2a1773aaf9d48932f7b4be79757f4011729b3432
+KLISH_VERSION = 54a4b8547a0eb7e3310c953e65ad5773f72a5097
 KLISH_SITE = https://github.com/kernelkit/klish.git
 #KLISH_VERSION = tags/3.0.0
 #KLISH_SITE = https://src.libcode.org/pkun/klish.git
