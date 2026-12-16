@@ -675,7 +675,7 @@ Open the stream within a minute, or the device removes the subscription:
 ```
 
 The stream stays open until the client closes it.  One client address
-can have up to 16 streams open at a time.  The device answers the next
+can have up to 32 streams open at a time.  The device answers the next
 one with 429 Too Many Requests.
 
 The address in the reply has the same host name or IP address as the
@@ -709,7 +709,7 @@ with a stream that breaks:
   with 400 Bad Request
 
 A client that goes away without closing its connection keeps its
-stream, and its place among the 16, until the device notices.  That
+stream, and its place among the 32, until the device notices.  That
 can take up to 15 minutes.  Close the stream, or end the subscription
 with `delete-subscription` and the `id` from the reply, when you are
 done.
