@@ -1006,13 +1006,13 @@ This is a system container, so you can "attach" to it by starting a
 shell (or logging in with SSH):
 
 <pre class="cli"><code>admin@example:/> <b>container shell system</b>
-root@439af2917b44:/#
+root@system:/#
 </code></pre>
 
 Notice how the hostname inside the container changes.  By default the
-container ID (hash) is used, but this can be easily changed:
+name of the container is used, but this can be easily changed:
 
-<pre class="cli"><code>root@439af2917b44:/# <b>exit</b>
+<pre class="cli"><code>root@system:/# <b>exit</b>
 admin@example:/> <b>configure</b>
 admin@example:/config/> <b>edit container system</b>
 admin@example:/config/container/system/> <b>set hostname sys101</b>
