@@ -42,7 +42,7 @@
     </ACTION>
   </COMMAND>
 
-  <COMMAND name="exec" help="Execute command in a running container, default: sh">
+  <COMMAND name="exec" help="Execute command in a running container, default: a shell">
     <PARAM name="name" ptype="/CONTAINERS" help="Container name" />
     <SWITCH name="optional" min="0">
       <COMMAND name="command" help="Command to run">
@@ -52,9 +52,10 @@
     <ACTION sym="script" in="tty" out="tty" interrupt="true">
       if [ -z "$KLISH_PARAM_name" ]; then
         echo "Missing container name."
+      elif [ -z "$KLISH_PARAM_command" ]; then
+        doas ixcont shell $KLISH_PARAM_name
       else
-        cmd=${KLISH_PARAM_command:-sh}
-        doas ixcont exec $KLISH_PARAM_name $cmd
+        doas ixcont exec $KLISH_PARAM_name $KLISH_PARAM_command
       fi
     </ACTION>
   </COMMAND>

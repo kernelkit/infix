@@ -340,17 +340,25 @@ def upgrade(name, reset_volumes=False):
 
 # --- admin CLI ------------------------------------------------------------
 
-def exec_(name, cmd, tty):
+def _terminal():
+    """A session someone is typing in, the only kind that a terminal in
+    the container can be connected to."""
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
+def exec_(name, cmd, tty=False):
+    """Run cmd in the container.  Its input and output are ours, so they
+    can be piped, unless a terminal of its own is asked for."""
     if not running(name):
         raise ContainerError(f"{name}: container is not running")
-    args = ["crun", "exec"] + (["-t"] if tty else []) + [name] + cmd
+    args = ["crun", "exec"] + (["-t"] if tty and _terminal() else []) + [name] + cmd
     os.execvp("crun", args)
 
 
 def shell(name, cmd):
     if cmd:
-        exec_(name, ["sh", "-c", " ".join(cmd)], False)
-    exec_(name, ["sh", "-l"], True)
+        exec_(name, ["sh", "-c", " ".join(cmd)])
+    exec_(name, ["sh", "-l"], tty=True)
 
 
 def run(ref, cmd, detach=False):
@@ -365,7 +373,7 @@ def run(ref, cmd, detach=False):
         _mount_rootfs(rt, img)
         _etc_files(rt, cfg, name, None)
         config = bundle.build(cfg, img, rt, None)
-        config["process"]["terminal"] = sys.stdin.isatty() and not detach
+        config["process"]["terminal"] = _terminal() and not detach
         with open(os.path.join(rt, "config.json"), "w") as f:
             json.dump(config, f)
         argv = ["crun", "run", "--bundle", rt]
@@ -536,6 +544,7 @@ def _parser():
     p.add_argument("-R", "--reset-volumes", action="store_true", help="upgrade: reset named volumes")
     p.add_argument("--net", metavar="IFNAME", help="find: interface to look up")
     p.add_argument("-d", "--detach", action="store_true", help="run: detach")
+    p.add_argument("-t", "--tty", action="store_true", help="exec: give the command a terminal")
     p.add_argument("-c", "--creds", metavar="USER[:PASS]", help="pull/load: registry credentials")
     sub = p.add_subparsers(dest="cmd")
 
@@ -605,7 +614,7 @@ def main(argv=None):
                 return 1
             print(p)
         elif args.cmd == "exec":
-            exec_(args.name, args.command, sys.stdin.isatty())
+            exec_(args.name, args.command, args.tty)
         elif args.cmd == "shell":
             shell(args.name, args.command)
         elif args.cmd == "run":
