@@ -63,10 +63,10 @@ In the CLI, containers can be run in one of two ways:
  2. enter `configure` context, then `edit container NAME`
 
 The first is useful mostly for testing, or running single commands in
-an image.  Nothing of it persists.  The command replaces the default
-command of the image, not its entrypoint: with an image that has an
-entrypoint, e.g., an init process, the command is passed to that
-entrypoint as arguments.
+an image.  Nothing of it persists, and it ends when you press Ctrl-C or
+leave the session.  The command replaces the default command of the
+image, not its entrypoint: with an image that has an entrypoint, e.g.,
+an init process, the command is passed to that entrypoint as arguments.
 
 The second creates a read-only container that by default automatically
 starts at every boot.

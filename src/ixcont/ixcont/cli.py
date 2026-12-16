@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import syslog
@@ -361,31 +362,40 @@ def shell(name, cmd):
     exec_(name, ["sh", "-l"], tty=True)
 
 
-def run(ref, cmd, detach=False):
-    """Run an image interactively, with host networking, nothing persists."""
+def _ended(signo, _frame):
+    raise SystemExit(128 + signo)
+
+
+def run(ref, cmd):
+    """Run an image in the foreground, with host networking.
+
+    Nothing of it persists, and it ends with the session it was started
+    from.  A command that would be PID 1 gets an init, so it ends on
+    Ctrl-C and SIGTERM even if it handles neither.
+    """
     name = f"run-{os.getpid()}"
     rt = paths.rundir(name)
     cfg = {"name": name, "network": {"host": True}}
     if cmd:
         cfg["command"] = " ".join(cmd)
+    ending = (signal.SIGHUP, signal.SIGINT, signal.SIGTERM)
+    for signo in ending:
+        signal.signal(signo, _ended)
     img = images.resolve(ref)
     try:
         _mount_rootfs(rt, img)
         _etc_files(rt, cfg, name, None)
-        config = bundle.build(cfg, img, rt, None)
-        config["process"]["terminal"] = _terminal() and not detach
+        config = bundle.build(cfg, img, rt, init=True)
+        config["process"]["terminal"] = _terminal()
         with open(os.path.join(rt, "config.json"), "w") as f:
             json.dump(config, f)
-        argv = ["crun", "run", "--bundle", rt]
-        if detach:
-            argv.append("--detach")
-        argv.append(name)
-        return subprocess.call(argv)
+        return subprocess.call(["crun", "run", "--bundle", rt, name])
     finally:
-        if not detach:
-            sh("crun", "delete", "-f", name, check=False, quiet=True)
-            _umount_rootfs(rt)
-            shutil.rmtree(rt, ignore_errors=True)
+        # A session seldom ends with one signal only
+        for signo in ending:
+            signal.signal(signo, signal.SIG_IGN)
+        _teardown_runtime(name)
+        shutil.rmtree(rt, ignore_errors=True)
 
 
 def find(ifname, inner_pid=None):
@@ -543,7 +553,6 @@ def _parser():
     p.add_argument("-a", "--all", action="store_true", help="include stopped containers")
     p.add_argument("-R", "--reset-volumes", action="store_true", help="upgrade: reset named volumes")
     p.add_argument("--net", metavar="IFNAME", help="find: interface to look up")
-    p.add_argument("-d", "--detach", action="store_true", help="run: detach")
     p.add_argument("-t", "--tty", action="store_true", help="exec: give the command a terminal")
     p.add_argument("-c", "--creds", metavar="USER[:PASS]", help="pull/load: registry credentials")
     sub = p.add_subparsers(dest="cmd")
@@ -618,7 +627,7 @@ def main(argv=None):
         elif args.cmd == "shell":
             shell(args.name, args.command)
         elif args.cmd == "run":
-            return run(args.image, args.command, args.detach)
+            return run(args.image, args.command)
         elif args.cmd == "find":
             if not args.net:
                 raise ContainerError("find needs --net IFNAME")
