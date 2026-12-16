@@ -81,7 +81,8 @@ update_probe() {
     [ -z "$UPDATE_URL" ] && return 3
     ALLOW_PRERELEASE=$(update_read_prerelease)
 
-    FEED=$(curl -sSfL --max-time 10 "$UPDATE_URL" 2>/dev/null) || return 2
+    FEED=$(curl -sSfL --max-time 10 --proto '=http,https' --proto-redir '=http,https' \
+        -- "$UPDATE_URL" 2>/dev/null) || return 2
 
     # Every feed entry links to its release page, ".../releases/tag/<tag>",
     # which is the only place the tag appears in machine-readable form.

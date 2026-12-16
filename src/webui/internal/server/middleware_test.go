@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 
@@ -160,5 +161,100 @@ func TestHomeUserIsKeptOnHomePage(t *testing.T) {
 		if tc.want == http.StatusSeeOther && w.Header().Get("Location") != "/stats" {
 			t.Errorf("%q %s: redirected to %q, want /stats", tc.home, tc.path, w.Header().Get("Location"))
 		}
+	}
+}
+
+func uploadBody(t *testing.T, csrf string, size int) (*bytes.Buffer, string) {
+	t.Helper()
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	mw.WriteField("csrf", csrf)
+	fw, err := mw.CreateFormFile("file", "blob")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fw.Write(make([]byte, size))
+	mw.Close()
+	return &body, mw.FormDataContentType()
+}
+
+func spooled(t *testing.T, dir string) int {
+	t.Helper()
+	files, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return len(files)
+}
+
+// An upload is spooled to disk while its handler runs and removed after,
+// and without a session the body is never read.
+func TestUploadsAreRemoved(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+
+	store := auth.NewSessionStore()
+	seen := -1
+	h := authMiddleware(store, nil, csrfMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seen = spooled(t, tmp)
+	})))
+
+	token, csrf, err := store.Create("user", "pw", nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	body, ct := uploadBody(t, csrf, 2*formMemMax)
+	r := httptest.NewRequest(http.MethodPost, "/software/upload", body)
+	r.Header.Set("Content-Type", ct)
+	r.AddCookie(&http.Cookie{Name: cookieName, Value: token})
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	if w.Code != http.StatusOK || seen != 1 {
+		t.Fatalf("with session: status %d, %d files spooled in the handler, want 200 and 1", w.Code, seen)
+	}
+	if n := spooled(t, tmp); n != 0 {
+		t.Errorf("with session: %d files left behind", n)
+	}
+
+	seen = -1
+	body, ct = uploadBody(t, csrf, 2*formMemMax)
+	r = httptest.NewRequest(http.MethodPost, "/software/upload", body)
+	r.Header.Set("Content-Type", ct)
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	if seen != -1 || body.Len() == 0 {
+		t.Errorf("without session: handler ran %v, %d bytes of body left unread", seen != -1, body.Len())
+	}
+	if n := spooled(t, tmp); n != 0 {
+		t.Errorf("without session: %d files left behind", n)
+	}
+}
+
+// The login form is all that is read without a session.
+func TestLoginBodyIsCapped(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+
+	ran := false
+	h := authMiddleware(auth.NewSessionStore(), nil, csrfMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ran = true
+	})))
+
+	tok, err := security.RandomToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, ct := uploadBody(t, tok, 2*formMemMax)
+	r := httptest.NewRequest(http.MethodPost, "/login", body)
+	r.Header.Set("Content-Type", ct)
+	r.AddCookie(&http.Cookie{Name: "csrf", Value: tok})
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	if ran || body.Len() == 0 {
+		t.Errorf("oversized login form: handler ran %v, %d bytes of body left unread", ran, body.Len())
+	}
+	if n := spooled(t, tmp); n != 0 {
+		t.Errorf("%d files left behind", n)
 	}
 }

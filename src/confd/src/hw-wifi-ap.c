@@ -344,6 +344,9 @@ void wifi_gen_ssid_config(FILE *hostapd, struct lyd_node *cif, struct lyd_node *
 		fprintf(hostapd, "wpa_pairwise=CCMP\n");
 		if (secret)
 			fprintf(hostapd, "wpa_passphrase=%s\n", secret);
+		/* hostapd refuses MBO on WPA2 without PMF, optional keeps old clients working */
+		if (enable_mbo)
+			fprintf(hostapd, "ieee80211w=1\n");
 	} else if (!strcmp(security_mode, "wpa3-personal")) {
 		fprintf(hostapd, "wpa=2\n");
 		/* SAE: Simultaneous Authentication of Equals, resistant to offline dictionary attacks */

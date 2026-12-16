@@ -31,6 +31,8 @@ the 5GHz BSS fetches the client's key from its 2.4GHz sibling, so the client
 is neither rejected nor disconnected on the way.  That is checked with the
 5GHz BSS stopped and started in hostapd alone; a configuration change
 restarts hostapd and with it every BSS, so the client then logs in afresh.
+Last, both BSSes are set to wpa2-personal, which band steering has to work
+with as well.
 
 Topology:
 ....
@@ -61,6 +63,12 @@ def steered(ap, client, client_mac):
         return True
     wifi.scan(client, "radio2")
     return False
+
+
+def wpa2_only(apsh, ifname):
+    """True once hostapd runs the BSS with WPA2 key management only."""
+    out = apsh.runsh(f"sudo hostapd_cli -i {ifname} get_config").stdout
+    return "key_mgmt=" in out and "SAE" not in out
 
 
 def ap_bss(name, radio_name):
@@ -211,5 +219,20 @@ with infamy.Test() as test:
         until(lambda: iface.address_exist(client, "wifi0", POOL_START) or
               iface.address_exist(client, "wifi0", POOL_END),
               attempts=30, interval=2)
+
+    with test.step("Set the security mode of both BSSes to wpa2-personal"):
+        ap.put_config_dicts({"ietf-interfaces": {"interfaces": {"interface": [
+            {"name": name, "infix-interfaces:wifi": {"access-point": {
+                "security": {"mode": "wpa2-personal"}}}}
+            for name in ("wifi0", "wifi1")]}}})
+
+    with test.step("Verify both BSSes run in hostapd with wpa2-personal"):
+        until(lambda: wpa2_only(apsh, "wifi0"), attempts=30, interval=2)
+        until(lambda: wpa2_only(apsh, "wifi1"), attempts=30, interval=2)
+
+    with test.step("Verify the client associates to the 'campus' SSID with wpa2-personal"):
+        until(lambda: wifi.associated(client, SSID), attempts=60, interval=2)
+        until(lambda: client_mac in wifi.ap_stations(ap, "wifi0") or
+              client_mac in wifi.ap_stations(ap, "wifi1"), attempts=30, interval=2)
 
     test.succeed()

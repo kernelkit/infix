@@ -17,6 +17,11 @@ import (
 
 const cookieName = "session"
 
+const (
+	anonBodyMax = 64 << 10 // request body without a session, the login form
+	formMemMax  = 1 << 20  // of a multipart form kept in memory, the rest is spooled
+)
+
 // authMiddleware checks the session cookie on every request, looks
 // the token up in the in-memory store, and attaches the session's
 // credentials to the context.  Unauthenticated requests are
@@ -107,9 +112,21 @@ func withToken(next http.HandlerFunc) http.HandlerFunc {
 
 func csrfMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// A session brings its own token, see authMiddleware.  Without
+		// one, the login form, the token is a cookie of its own.
 		token := security.TokenFromContext(r.Context())
-		token = security.EnsureToken(w, r, token)
-		r = r.WithContext(security.WithToken(r.Context(), token))
+		if token == "" {
+			token = security.EnsureToken(w, r, "")
+			r = r.WithContext(security.WithToken(r.Context(), token))
+			r.Body = http.MaxBytesReader(w, r.Body, anonBodyMax)
+		}
+		// net/http only removes the uploads of its own request, not of
+		// a WithContext copy.
+		defer func() {
+			if r.MultipartForm != nil {
+				r.MultipartForm.RemoveAll()
+			}
+		}()
 
 		switch r.Method {
 		case http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodTrace:
@@ -176,8 +193,9 @@ func validCSRF(r *http.Request, token string) bool {
 	if hdr := r.Header.Get("X-CSRF-Token"); hdr != "" {
 		return subtleConstantTimeEquals(hdr, token)
 	}
-	// FormValue parses both urlencoded and multipart bodies; a prior
-	// ParseForm would make it skip the multipart (FormData) case.
+	// Parses both urlencoded and multipart bodies; a prior ParseForm
+	// would make FormValue skip the multipart (FormData) case.
+	r.ParseMultipartForm(formMemMax)
 	return subtleConstantTimeEquals(r.FormValue("csrf"), token)
 }
 

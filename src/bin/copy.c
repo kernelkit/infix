@@ -409,11 +409,27 @@ static sr_session_ctx_t *sysrepo_session(const struct infix_ds *ds)
 	return sess;
 }
 
+/* Open a file as the user, without the group we have for sysrepo */
+static int open_as_user(const char *path, int flags)
+{
+	gid_t rgid, egid, sgid;
+	int fd;
+
+	if (getresgid(&rgid, &egid, &sgid))
+		return -1;
+
+	setfsgid(sgid);
+	fd = open(path, flags | O_CLOEXEC);
+	setfsgid(egid);
+
+	return fd;
+}
+
 static int sysrepo_export(const struct infix_ds *ds, const char *path)
 {
 	sr_session_ctx_t *sess;
 	sr_data_t *data = NULL;
-	int err;
+	int err, fd;
 
 	sess = sysrepo_session(ds);
 	if (!sess)
@@ -437,8 +453,17 @@ static int sysrepo_export(const struct infix_ds *ds, const char *path)
 				num, num == 1 ? "" : "s", ds->name);
 	}
 
-	err = lyd_print_path(path, data->tree, LYD_JSON, LYD_PRINT_SIBLINGS);
+	fd = open_as_user(path, O_WRONLY | O_TRUNC | O_NOFOLLOW);
+	if (fd < 0) {
+		warn("failed opening %s", path);
+		sr_release_data(data);
+		return 1;
+	}
+
+	err = lyd_print_fd(fd, data->tree, LYD_JSON, LYD_PRINT_SIBLINGS);
 	sr_release_data(data);
+	if (close(fd) && !err)
+		err = 1;
 
 	if (err) {
 		sysrepo_print_error(sess);
@@ -448,22 +473,6 @@ static int sysrepo_export(const struct infix_ds *ds, const char *path)
 	return err;
 }
 
-/* Open a file as the user, without the group we have for sysrepo */
-static int open_as_user(const char *path)
-{
-	gid_t rgid, egid, sgid;
-	int fd;
-
-	if (getresgid(&rgid, &egid, &sgid))
-		return -1;
-
-	setfsgid(sgid);
-	fd = open(path, O_RDONLY | O_CLOEXEC);
-	setfsgid(egid);
-
-	return fd;
-}
-
 static int sysrepo_import(const struct infix_ds *ds, const char *path)
 {
 	const struct ly_ctx *ly;
@@ -471,7 +480,7 @@ static int sysrepo_import(const struct infix_ds *ds, const char *path)
 	struct lyd_node *data;
 	int err, fd;
 
-	fd = open_as_user(path);
+	fd = open_as_user(path, O_RDONLY);
 	if (fd < 0) {
 		warn("%s", path);
 		return 1;

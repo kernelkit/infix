@@ -128,6 +128,8 @@ All notable changes to the project are documented in this file.
 - A Wi-Fi mesh point stayed down after a radio channel change, until it
   was restarted by hand
 - Mesh points no longer show up in the Wi-Fi network scan
+- Wi-Fi: an access point with security mode `wpa2-personal` and band
+  steering stopped all access points of the device
 - WebUI: an RSA or EC private key in PKCS#8 format, the default of
   OpenSSL 3, could not be added to the keystore
 - WebUI: the backup downloaded from the Backup page could not be picked

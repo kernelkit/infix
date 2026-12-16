@@ -33,6 +33,8 @@ the 5GHz BSS fetches the client's key from its 2.4GHz sibling, so the client
 is neither rejected nor disconnected on the way.  That is checked with the
 5GHz BSS stopped and started in hostapd alone; a configuration change
 restarts hostapd and with it every BSS, so the client then logs in afresh.
+Last, both BSSes are set to wpa2-personal, which band steering has to work
+with as well.
 
 Topology:
 ....
@@ -63,5 +65,8 @@ image::topology.svg[WiFi Band Steering across a dual-band Access Point topology,
 . Verify both BSSes are reported as access points with the SSID
 . Verify a scanning client is steered back to the 5GHz BSS
 . Verify the client still has its address after the move
+. Set the security mode of both BSSes to wpa2-personal
+. Verify both BSSes run in hostapd with wpa2-personal
+. Verify the client associates to the 'campus' SSID with wpa2-personal
 
 
