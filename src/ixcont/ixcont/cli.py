@@ -11,6 +11,7 @@ import hashlib
 import ipaddress
 import json
 import os
+import shlex
 import shutil
 import signal
 import subprocess
@@ -413,7 +414,7 @@ def run(ref, cmd):
     rt = paths.rundir(name)
     cfg = {"name": name, "network": {"host": True}}
     if cmd:
-        cfg["command"] = " ".join(cmd)
+        cfg["command"] = shlex.join(cmd)
     ending = (signal.SIGHUP, signal.SIGINT, signal.SIGTERM)
     for signo in ending:
         signal.signal(signo, _ended)
