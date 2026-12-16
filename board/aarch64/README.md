@@ -13,4 +13,5 @@ Board Specific Documentation
 - [Marvell ESPRESSObin](marvell-espressobin/)
 - [Microchip SparX-5i PCB135 (eMMC)](microchip-sparx5-pcb135/)
 - [NanoPi R2S](friendlyarm-nanopi-r2s/)
+- [Qualcomm Monaco EVK](qualcomm-monaco-evk/)
 - [Raspberry Pi 64-bit](raspberrypi-rpi64/)
