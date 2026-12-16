@@ -63,6 +63,6 @@ dwmci_s: Response Timeout.
 BOOT fail,Error is 0xffffffff
 ```
 
-[1]: https://doc-en.rvspace.org/Doc_Center/visionfive_2.html
+[1]: https://doc-en.rvspace.org/VisionFive2/Landing_Page/index.html
 [2]: https://doc-en.rvspace.org/VisionFive2/Quick_Start_Guide/VisionFive2_SDK_QSG/recovering_bootloader%20-%20vf2.html
 [3]: https://doc-en.rvspace.org/VisionFive2/Quick_Start_Guide/VisionFive2_SDK_QSG/boot_mode_settings.html

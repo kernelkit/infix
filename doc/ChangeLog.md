@@ -1446,7 +1446,7 @@ Noteworthy changes and additions in this release are marked below in bold text.
 - Fix #1169: Expected neighbors not shown in sysrepocfg
 - Fixes for unicode translation in log and pager outputs as well as `syslogd`
 
-[BPI-R3]: https://wiki.banana-pi.org/Banana_Pi_BPI-R3
+[BPI-R3]: https://docs.banana-pi.org/en/BPI-R3/BananaPi_BPI-R3
 
 [v25.08.0][] - 2025-09-01
 -------------------------
@@ -2467,7 +2467,7 @@ Currently supported models:
 [ietf-system]:     https://www.rfc-editor.org/rfc/rfc7317.html
 [ietf-interfaces]: https://www.rfc-editor.org/rfc/rfc7223.html
 [ietf-ip]:         https://www.rfc-editor.org/rfc/rfc8344.html
-[ietf-if-vlan-encapsulation]: https://www.ietf.org/id/draft-ietf-netmod-sub-intf-vlan-model-08.html
+[ietf-if-vlan-encapsulation]: https://datatracker.ietf.org/doc/draft-ietf-netmod-sub-intf-vlan-model/08/
 [ietf-routing]:     https://www.rfc-editor.org/rfc/rfc8349
 [ietf-ipv4-unicast-routing]: https://www.rfc-editor.org/rfc/rfc8349#page-29
 [ietf-ipv6-unicast-routing]: https://www.rfc-editor.org/rfc/rfc8349#page-37
@@ -2656,7 +2656,7 @@ Currently supported models:
 [ietf-system]:     https://www.rfc-editor.org/rfc/rfc7317.html
 [ietf-interfaces]: https://www.rfc-editor.org/rfc/rfc7223.html
 [ietf-ip]:         https://www.rfc-editor.org/rfc/rfc8344.html
-[ietf-if-vlan-encapsulation]: https://www.ietf.org/id/draft-ietf-netmod-sub-intf-vlan-model-08.html
+[ietf-if-vlan-encapsulation]: https://datatracker.ietf.org/doc/draft-ietf-netmod-sub-intf-vlan-model/08/
 [ietf-routing]:     https://www.rfc-editor.org/rfc/rfc8349
 [ietf-ipv4-unicast-routing]: https://www.rfc-editor.org/rfc/rfc8349#page-29
 [ieee802-dot1ab-lldp]: https://github.com/kernelkit/infix/blob/985c2fd/src/confd/yang/ieee802-dot1ab-lldp%402022-03-15.yang
@@ -2771,7 +2771,7 @@ Currently supported models:
 [ietf-system]:     https://www.rfc-editor.org/rfc/rfc7317.html
 [ietf-interfaces]: https://www.rfc-editor.org/rfc/rfc7223.html
 [ietf-ip]:         https://www.rfc-editor.org/rfc/rfc8344.html
-[ietf-if-vlan-encapsulation]: https://www.ietf.org/id/draft-ietf-netmod-sub-intf-vlan-model-08.html
+[ietf-if-vlan-encapsulation]: https://datatracker.ietf.org/doc/draft-ietf-netmod-sub-intf-vlan-model/08/
 [infix-if-bridge]: https://github.com/kernelkit/infix/blob/fc5310b/src/confd/yang/infix-if-bridge%402023-08-21.yang
 [infix-if-type]:   https://github.com/kernelkit/infix/tree/fc5310b/src/confd/yang/infix-if-type%402023-08-21.yang
 [infix-if-veth]:   https://github.com/kernelkit/infix/tree/fc5310b/src/confd/yang/infix-if-veth%402023-06-05.yang
@@ -2885,12 +2885,12 @@ Currently supported models:
    - [ieee802-dot1ab-lldp][]: stripped down to an `enabled` setting
    - [infix-services][]: support for enabling mDNS and SSDP discovery
 
-[br2023.02.2]:     https://git.busybox.net/buildroot/tag/?h=2023.02.2
+[br2023.02.2]:     https://gitlab.com/buildroot.org/buildroot/-/tags/2023.02.2
 [ieee802-dot1ab-lldp]: https://github.com/kernelkit/infix/tree/50a550b/src/confd/yang/ieee802-dot1ab-lldp%402022-03-15.yang
 [ietf-system]:     https://www.rfc-editor.org/rfc/rfc7317.html
 [ietf-interfaces]: https://www.rfc-editor.org/rfc/rfc7223.html
 [ietf-ip]:         https://www.rfc-editor.org/rfc/rfc8344.html
-[ietf-if-vlan-encapsulation]: https://www.ietf.org/id/draft-ietf-netmod-sub-intf-vlan-model-08.html
+[ietf-if-vlan-encapsulation]: https://datatracker.ietf.org/doc/draft-ietf-netmod-sub-intf-vlan-model/08/
 [infix-if-bridge]: https://github.com/kernelkit/infix/tree/784c175/src/confd/yang/infix-if-bridge%402023-08-21.yang
 [infix-if-type]:   https://github.com/kernelkit/infix/tree/784c175/src/confd/yang/infix-if-type%402023-08-21.yang
 [infix-if-veth]:   https://github.com/kernelkit/infix/tree/784c175/src/confd/yang/infix-if-veth%402023-06-05.yang
@@ -2954,12 +2954,12 @@ Currently supported models:
    - [ieee802-dot1ab-lldp][]: stripped down to an `enabled` setting
    - [infix-services][]: support for enabling mDNS and SSDP discovery
 
-[br2023.02.2]:     https://git.busybox.net/buildroot/tag/?h=2023.02.2
+[br2023.02.2]:     https://gitlab.com/buildroot.org/buildroot/-/tags/2023.02.2
 [ieee802-dot1ab-lldp]: https://github.com/kernelkit/infix/tree/50a550b/src/confd/yang/ieee802-dot1ab-lldp%402022-03-15.yang
 [ietf-system]:     https://www.rfc-editor.org/rfc/rfc7317.html
 [ietf-interfaces]: https://www.rfc-editor.org/rfc/rfc7223.html
 [ietf-ip]:         https://www.rfc-editor.org/rfc/rfc8344.html
-[ietf-if-vlan-encapsulation]: https://www.ietf.org/id/draft-ietf-netmod-sub-intf-vlan-model-08.html
+[ietf-if-vlan-encapsulation]: https://datatracker.ietf.org/doc/draft-ietf-netmod-sub-intf-vlan-model/08/
 [infix-if-bridge]: https://github.com/kernelkit/infix/tree/50a550b/src/confd/yang/infix-if-bridge%402023-08-21.yang
 [infix-if-veth]:   https://github.com/kernelkit/infix/tree/50a550b/src/confd/yang/infix-if-veth%402023-06-05.yang
 [infix-if-type]:   https://github.com/kernelkit/infix/tree/50a550b/src/confd/yang/infix-if-type%402023-08-21.yang
@@ -3032,11 +3032,11 @@ Supported YANG models in addition to those used by sysrepo and netopeer:
 > not be backwards compatible.  When upgrading to a new release, test on
 > a GNS3 staging environment first, or start over from a factory reset.
 
-[br2023.02.2]:     https://git.busybox.net/buildroot/tag/?h=2023.02.2
+[br2023.02.2]:     https://gitlab.com/buildroot.org/buildroot/-/tags/2023.02.2
 [ietf-system]:     https://www.rfc-editor.org/rfc/rfc7317.html
 [ietf-interfaces]: https://www.rfc-editor.org/rfc/rfc7223.html
 [ietf-ip]:         https://www.rfc-editor.org/rfc/rfc8344.html
-[ietf-if-vlan-encapsulation]: https://www.ietf.org/id/draft-ietf-netmod-sub-intf-vlan-model-08.html
+[ietf-if-vlan-encapsulation]: https://datatracker.ietf.org/doc/draft-ietf-netmod-sub-intf-vlan-model/08/
 [yang23.06]:       https://github.com/kernelkit/infix/blob/aea74842e0475441d8df834f2dcd8cbc21fa253d/src/confd/yang/infix-interfaces%402023-06-05.yang
 
 ### Changes
@@ -3071,7 +3071,7 @@ Supported YANG models in addition to those used by sysrepo and netopeer:
 [v25.11.0]:   https://github.com/kernelkit/infix/compare/v25.10.0...v25.11.0
 [v25.10.0]:   https://github.com/kernelkit/infix/compare/v25.09.0...v25.10.0
 [v25.09.0]:   https://github.com/kernelkit/infix/compare/v25.08.0...v25.09.0
-[v25.08.0]:   https://github.com/kernelkit/infix/compare/v25.06.1...v25.08.0
+[v25.08.0]:   https://github.com/kernelkit/infix/compare/v25.06.0...v25.08.0
 [v25.06.0]:   https://github.com/kernelkit/infix/compare/v25.05.1...v25.06.0
 [v25.05.1]:   https://github.com/kernelkit/infix/compare/v25.05.0...v25.05.1
 [v25.05.0]:   https://github.com/kernelkit/infix/compare/v25.04.0...v25.05.0

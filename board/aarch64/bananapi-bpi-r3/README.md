@@ -339,7 +339,7 @@ make aarch64
 [4]: https://github.com/kernelkit/infix/releases/download/latest-boot/bpi-r3-emmc-boot-2025.01-latest.tar.gz
 [5]: https://github.com/frank-w/u-boot/releases/download/CI-BUILD-2025-10-bpi-2025.10-2025-10-13_1032/bpi-r3_spim-nand_bl2.img
 [6]: https://github.com/frank-w/u-boot/releases/download/CI-BUILD-2025-10-bpi-2025.10-2025-10-13_1032/bpi-r3_spim-nand_fip.bin
-[7]: https://wiki.banana-pi.org/Banana_Pi_BPI-R3
+[7]: https://docs.banana-pi.org/en/BPI-R3/BananaPi_BPI-R3
 [8]: https://github.com/kernelkit/infix/releases/tag/latest-boot
 [9]: https://forum.banana-pi.org/t/bpi-r3-failed-to-start-wa-firmware/17025
 [10]: https://docs.banana-pi.org/en/BPI-R3/GettingStarted_BPI-R3

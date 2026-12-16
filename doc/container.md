@@ -1129,7 +1129,7 @@ in the system image, then see the tip at the end of [Upgrading a
 Container Image](#embedded-container-images) (above).
 
 [0]:      networking.md
-[1]:      https://github.com/kernelkit/infix/blob/main/src/confd/yang/infix-containers.yang
+[1]:      https://github.com/kernelkit/infix/blob/main/src/confd/yang/confd/infix-containers.yang
 [2]:      https://github.com/troglobit/mg
 [3]:      https://github.com/opencontainers/image-spec/blob/main/image-layout.md
 [4]:      system.md#ssh-authorized-key

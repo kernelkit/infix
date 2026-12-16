@@ -72,4 +72,4 @@ your first topology, see the blog post [Infix in GNS3][blog].
 [qeth]: https://github.com/wkz/qeneth
 [mket]: https://gns3.com/marketplace/appliances/infix
 [blog]: https://www.kernelkit.org/posts/infix-in-gns3/
-[APPL]: https://docs.gns3.com/docs/using-gns3/beginners/install-from-marketplace/
+[APPL]: https://docs.gns3.com/docs/using-gns3/beginners/install-from-marketplace
