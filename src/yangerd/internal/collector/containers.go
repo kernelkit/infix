@@ -17,8 +17,8 @@ const StateGlob = "/run/containers/*/state.json"
 
 const cgroupRoot = "/sys/fs/cgroup"
 
-// collectTimeout bounds one full collection: a crun stuck on a container
-// in a bad state must not wedge the container monitor.
+// collectTimeout bounds one full collection: an ip stuck on a network
+// namespace on its way out must not wedge the container monitor.
 const collectTimeout = 60 * time.Second
 
 // containerState is what ixcont writes to state.json.  Networks is nil
@@ -42,21 +42,29 @@ type containerNetwork struct {
 }
 
 // cpuSample remembers the last cgroup CPU reading per container, so
-// the next collection can report a percentage over the interval.
+// the next read can report a percentage over the interval.
 type cpuSample struct {
 	usec uint64
 	at   time.Time
 }
 
+// netSample is the traffic of a container's interfaces, as of the last
+// container or network event.  Reading it takes a fork per container,
+// which a read of the table may not cost.
+type netSample struct {
+	rx, tx uint64
+}
+
 var (
-	cpuMu   sync.Mutex
-	cpuPrev = map[string]cpuSample{}
+	sampleMu sync.Mutex
+	cpuPrev  = map[string]cpuSample{}
+	netLast  = map[string]netSample{}
 )
 
-// containerCollector gathers infix-containers operational data.
+// containerCollector gathers infix-containers operational data from
+// what ixcont wrote and what the cgroup of each container says.
 type containerCollector struct {
-	cmd CommandRunner
-	fs  FileReader
+	fs FileReader
 }
 
 // loadStates reads every container state file, in name order.
@@ -100,15 +108,30 @@ func ContainerNetworks(fs FileReader) map[string][]string {
 // CollectContainers runs a full container collection and returns the
 // result as JSON suitable for tree.Set("infix-containers:containers"),
 // or nil when no container exists, so an enabled but idle container
-// feature does not surface as operational data.
+// feature does not surface as operational data.  It is for the events
+// that change the set of containers, and the only place that forks.
 func CollectContainers(cmd CommandRunner, fs FileReader) json.RawMessage {
 	ctx, cancel := context.WithTimeout(context.Background(), collectTimeout)
 	defer cancel()
 
-	c := &containerCollector{cmd: cmd, fs: fs}
+	states := loadStates(fs)
+	sampleNetIO(ctx, cmd, states)
+	return containerTable(fs, states)
+}
+
+// LiveContainers is the on-demand view of the same table.  Whether a
+// container runs, for how long and what it uses changes without any
+// event, so it is read when asked for: the state files and the cgroup
+// of each container, a handful of small files.
+func LiveContainers(fs FileReader) json.RawMessage {
+	return containerTable(fs, loadStates(fs))
+}
+
+func containerTable(fs FileReader, states []containerState) json.RawMessage {
+	c := &containerCollector{fs: fs}
 	containers := []interface{}{}
-	for _, st := range loadStates(fs) {
-		containers = append(containers, c.container(ctx, st))
+	for _, st := range states {
+		containers = append(containers, c.container(st))
 	}
 	if len(containers) == 0 {
 		return nil
@@ -121,15 +144,18 @@ func CollectContainers(cmd CommandRunner, fs FileReader) json.RawMessage {
 	return data
 }
 
-// running asks crun, the only authority on whether the process is alive.
-func (c *containerCollector) running(ctx context.Context, name string) bool {
-	var st struct {
-		Status string `json:"status"`
-	}
-	if err := runJSON(ctx, c.cmd, &st, "crun", "state", name); err != nil {
+// running is true while the cgroup of the container holds a process.
+// crun removes the cgroup when the container is gone.
+func (c *containerCollector) running(st containerState) bool {
+	if st.Cgroup == "" {
 		return false
 	}
-	return st.Status == "running"
+	for _, line := range strings.Split(c.cgroupFile(st, "cgroup.events"), "\n") {
+		if fields := strings.Fields(line); len(fields) == 2 && fields[0] == "populated" {
+			return fields[1] == "1"
+		}
+	}
+	return false
 }
 
 func (c *containerCollector) cgroupFile(st containerState, name string) string {
@@ -189,7 +215,21 @@ func ioStatBytes(stat string) (uint64, uint64) {
 	return rd, wr
 }
 
-func (c *containerCollector) netIO(ctx context.Context, st containerState) (uint64, uint64, bool) {
+// sampleNetIO reads the traffic of every container with a network
+// namespace of its own, and forgets that of the ones that are gone.
+func sampleNetIO(ctx context.Context, cmd CommandRunner, states []containerState) {
+	samples := map[string]netSample{}
+	for _, st := range states {
+		if rx, tx, ok := netIO(ctx, cmd, st); ok {
+			samples[st.Name] = netSample{rx: rx, tx: tx}
+		}
+	}
+	sampleMu.Lock()
+	netLast = samples
+	sampleMu.Unlock()
+}
+
+func netIO(ctx context.Context, cmd CommandRunner, st containerState) (uint64, uint64, bool) {
 	if st.Networks == nil {
 		return 0, 0, false
 	}
@@ -204,7 +244,7 @@ func (c *containerCollector) netIO(ctx context.Context, st containerState) (uint
 			} `json:"tx"`
 		} `json:"stats64"`
 	}
-	if err := runJSON(ctx, c.cmd, &links, "ip", "-n", st.Name, "-s", "-j", "link", "show"); err != nil {
+	if err := runJSON(ctx, cmd, &links, "ip", "-n", st.Name, "-s", "-j", "link", "show"); err != nil {
 		return 0, 0, false
 	}
 	var rx, tx uint64
@@ -218,7 +258,7 @@ func (c *containerCollector) netIO(ctx context.Context, st containerState) (uint
 	return rx, tx, true
 }
 
-func (c *containerCollector) usage(ctx context.Context, st containerState) map[string]interface{} {
+func (c *containerCollector) usage(st containerState) map[string]interface{} {
 	rusage := make(map[string]interface{})
 
 	if mem, err := strconv.ParseUint(c.cgroupFile(st, "memory.current"), 10, 64); err == nil {
@@ -227,10 +267,11 @@ func (c *containerCollector) usage(ctx context.Context, st containerState) map[s
 
 	now := time.Now()
 	usec := cpuStatUsage(c.cgroupFile(st, "cpu.stat"))
-	cpuMu.Lock()
+	sampleMu.Lock()
 	prev, ok := cpuPrev[st.Name]
 	cpuPrev[st.Name] = cpuSample{usec: usec, at: now}
-	cpuMu.Unlock()
+	net, sampled := netLast[st.Name]
+	sampleMu.Unlock()
 	if ok && usec >= prev.usec && now.After(prev.at) {
 		pct := float64(usec-prev.usec) / float64(now.Sub(prev.at).Microseconds()) * 100
 		rusage["cpu"] = fmt.Sprintf("%.2f", pct)
@@ -249,13 +290,13 @@ func (c *containerCollector) usage(ctx context.Context, st containerState) map[s
 		rusage["block-io"] = bio
 	}
 
-	if rx, tx, ok := c.netIO(ctx, st); ok && (rx > 0 || tx > 0) {
+	if sampled && (net.rx > 0 || net.tx > 0) {
 		nio := make(map[string]interface{})
-		if rx > 0 {
-			nio["received"] = strconv.FormatUint(rx/1024, 10)
+		if net.rx > 0 {
+			nio["received"] = strconv.FormatUint(net.rx/1024, 10)
 		}
-		if tx > 0 {
-			nio["sent"] = strconv.FormatUint(tx/1024, 10)
+		if net.tx > 0 {
+			nio["sent"] = strconv.FormatUint(net.tx/1024, 10)
 		}
 		rusage["net-io"] = nio
 	}
@@ -279,13 +320,22 @@ func (c *containerCollector) network(st containerState) map[string]interface{} {
 	return map[string]interface{}{"interface": ifaces}
 }
 
-func (c *containerCollector) container(ctx context.Context, st containerState) map[string]interface{} {
-	running := c.running(ctx, st.Name)
-
-	status := st.Status
-	if running {
-		status = "Up " + time.Since(time.Unix(int64(st.Started), 0)).Round(time.Second).String()
+// status says in a few words what the container is up to.  ixcont
+// records when it starts and stops one, not when it exits by itself,
+// so a container recorded as running without a process has exited.
+func status(st containerState, running bool) string {
+	switch {
+	case running:
+		return "Up " + time.Since(time.Unix(int64(st.Started), 0)).Round(time.Second).String()
+	case st.Status == "running":
+		return "exited"
 	}
+	return st.Status
+}
+
+func (c *containerCollector) container(st containerState) map[string]interface{} {
+	running := c.running(st)
+	status := status(st, running)
 
 	out := map[string]interface{}{
 		"name":    st.Name,
@@ -304,7 +354,7 @@ func (c *containerCollector) container(ctx context.Context, st containerState) m
 		out["resource-limit"] = limits
 	}
 	if running {
-		out["resource-usage"] = c.usage(ctx, st)
+		out["resource-usage"] = c.usage(st)
 	}
 
 	return out

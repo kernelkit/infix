@@ -267,6 +267,9 @@ func main() {
 		}
 		ctrmon.SetOnUpdate(kick)
 		spawn("containermonitor", ctrmon.Run)
+		t.RegisterProvider("infix-containers:containers", func() json.RawMessage {
+			return collector.LiveContainers(fs)
+		})
 		spawn("ctrnet", func(ctx context.Context) error {
 			watcher := ctrnet.NewWatcher(kick, slogLog)
 			defer watcher.Close()

@@ -3,6 +3,7 @@ package collector
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/kernelkit/infix/src/yangerd/internal/testutil"
@@ -44,12 +45,16 @@ func fixture(states map[string]string, files map[string][]byte) *testutil.MockFi
 	return fs
 }
 
-func runner(running ...string) *testutil.MockRunner {
-	r := &testutil.MockRunner{Results: map[string][]byte{}, Errors: map[string]error{}}
-	for _, name := range running {
-		r.Results["crun state "+name] = []byte(`{"id":"` + name + `","status":"running","pid":1234}`)
+func runner() *testutil.MockRunner {
+	return &testutil.MockRunner{Results: map[string][]byte{}, Errors: map[string]error{}}
+}
+
+// run marks containers as running: their cgroup holds a process.
+func run(fs *testutil.MockFileReader, names ...string) *testutil.MockFileReader {
+	for _, name := range names {
+		fs.Files["/sys/fs/cgroup/system/container@"+name+"/payload/cgroup.events"] = []byte("populated 1\nfrozen 0\n")
 	}
-	return r
+	return fs
 }
 
 func collectContainers(t *testing.T, r *testutil.MockRunner, fs *testutil.MockFileReader) []map[string]interface{} {
@@ -71,7 +76,7 @@ func collectContainers(t *testing.T, r *testutil.MockRunner, fs *testutil.MockFi
 
 func TestContainerBasicInfo(t *testing.T) {
 	fs := fixture(map[string]string{"web": webState}, nil)
-	containers := collectContainers(t, runner("web"), fs)
+	containers := collectContainers(t, runner(), run(fs, "web"))
 	if len(containers) != 1 {
 		t.Fatalf("expected 1 container, got %d", len(containers))
 	}
@@ -93,7 +98,7 @@ func TestContainerBasicInfo(t *testing.T) {
 
 func TestContainerHostNetwork(t *testing.T) {
 	fs := fixture(map[string]string{"ntpd": hostState}, nil)
-	c := collectContainers(t, runner("ntpd"), fs)[0]
+	c := collectContainers(t, runner(), run(fs, "ntpd"))[0]
 
 	net, ok := c["network"].(map[string]interface{})
 	if !ok {
@@ -106,7 +111,7 @@ func TestContainerHostNetwork(t *testing.T) {
 
 func TestContainerInterfaceNetwork(t *testing.T) {
 	fs := fixture(map[string]string{"web": webState}, nil)
-	c := collectContainers(t, runner("web"), fs)[0]
+	c := collectContainers(t, runner(), run(fs, "web"))[0]
 
 	net := c["network"].(map[string]interface{})
 	ifaces := net["interface"].([]interface{})
@@ -153,7 +158,8 @@ func TestContainerResourceStats(t *testing.T) {
 		"/sys/fs/cgroup/system/container@web/payload/pids.current":   []byte("3\n"),
 		"/sys/fs/cgroup/system/container@web/payload/io.stat":        []byte("8:0 rbytes=2048 wbytes=4096 rios=1 wios=2\n"),
 	})
-	r := runner("web")
+	r := runner()
+	run(fs, "web")
 	r.Results["ip -n web -s -j link show"] = []byte(`[
 		{"ifname": "lo", "stats64": {"rx": {"bytes": 999}, "tx": {"bytes": 999}}},
 		{"ifname": "eth0", "stats64": {"rx": {"bytes": 10240}, "tx": {"bytes": 20480}}}
@@ -195,9 +201,53 @@ func TestContainerStopped(t *testing.T) {
 	}
 }
 
+// A container that exited by itself: ixcont still has it as running,
+// the cgroup is what tells.
+func TestContainerExited(t *testing.T) {
+	fs := fixture(map[string]string{"web": `{"name": "web", "status": "running", "started": 1700000000,
+		"cgroup": "system/container@web/payload"}`}, map[string][]byte{
+		"/sys/fs/cgroup/system/container@web/payload/cgroup.events": []byte("populated 0\nfrozen 0\n"),
+	})
+	c := collectContainers(t, runner(), fs)[0]
+
+	if c["running"] != false || c["status"] != "exited" {
+		t.Fatalf("status/running: %v", c)
+	}
+}
+
+// What a read gets is as of the read, not of the last event, and it
+// takes no command to get it.
+func TestContainerLive(t *testing.T) {
+	fs := run(fixture(map[string]string{"web": webState}, map[string][]byte{
+		"/sys/fs/cgroup/system/container@web/payload/memory.current": []byte("1048576\n"),
+	}), "web")
+
+	var out struct {
+		Container []map[string]interface{} `json:"container"`
+	}
+	if err := json.Unmarshal(LiveContainers(fs), &out); err != nil || len(out.Container) != 1 {
+		t.Fatalf("live containers: %v, %v", err, out)
+	}
+	c := out.Container[0]
+	if c["running"] != true || !strings.HasPrefix(c["status"].(string), "Up ") {
+		t.Fatalf("status/running: %v", c)
+	}
+	if usage := c["resource-usage"].(map[string]interface{}); usage["memory"] != "1024" {
+		t.Fatalf("memory: %v", usage)
+	}
+
+	delete(fs.Files, "/sys/fs/cgroup/system/container@web/payload/cgroup.events")
+	if err := json.Unmarshal(LiveContainers(fs), &out); err != nil {
+		t.Fatal(err)
+	}
+	if c := out.Container[0]; c["running"] != false || c["status"] != "created" {
+		t.Fatalf("status/running after exit: %v", c)
+	}
+}
+
 func TestContainerMultiple(t *testing.T) {
 	fs := fixture(map[string]string{"web": webState, "ntpd": hostState}, nil)
-	containers := collectContainers(t, runner("web"), fs)
+	containers := collectContainers(t, runner(), run(fs, "web"))
 	if len(containers) != 2 {
 		t.Fatalf("expected 2 containers, got %d", len(containers))
 	}

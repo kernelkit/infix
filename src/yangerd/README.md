@@ -123,7 +123,9 @@ build vendors them from `go.sum`.
 | `ieee1588-ptp-tt:ptp` | port state, time status, parent | event | ptp4l subscription, near-static sets refreshed every 30 s |
 | | the set of ptp4l instances | poll 10 s | configuration files |
 | `ieee802-dot1ab-lldp:lldp` | neighbours | event | `lldpcli watch` |
-| `infix-containers:containers` | containers | event | inotify on `/run/containers`, re-read from ixcont state, `crun state` and cgroups |
+| `infix-containers:containers` | containers | event | inotify on `/run/containers`, re-read from ixcont state |
+| | running, status, resource usage | on demand | ixcont state and the cgroup of the container |
+| | traffic of a container | event | `ip -n`, as of the last container or network event |
 | `infix-dhcp-server:dhcp-server` | leases | event | dnsmasq D-Bus signals |
 | `infix-dhcp-relay:dhcp-relay` | gateway address, counters, last client per port | event | inotify on the dhcprelayd status file |
 | `infix-firewall:firewall` | zones, policies, services | event | firewalld D-Bus signals |

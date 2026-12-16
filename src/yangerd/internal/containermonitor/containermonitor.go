@@ -3,9 +3,11 @@
 // when it creates a container, when crun has started it (OCI poststart
 // hook) and when it has stopped, so inotify on that directory is the
 // event.  On every event the full container table is re-read from the
-// state files, crun and the cgroup tree (collector.CollectContainers) and
-// the subtree replaced, so removed containers disappear and containers
-// present before yangerd started are picked up.
+// state files and the cgroup tree (collector.CollectContainers) and the
+// subtree replaced, so removed containers disappear and containers
+// present before yangerd started are picked up.  What changes without
+// an event, like the resource usage of a container, is read on demand
+// by a tree provider, collector.LiveContainers.
 package containermonitor
 
 import (
