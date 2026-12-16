@@ -673,6 +673,16 @@ echo "Public:  $pub"
     </SWITCH>
   </COMMAND>
 
+  <COMMAND name="diagnostics" help="Show the running ping, traceroute and capture sessions">
+    <ACTION sym="script">
+      copy operational -x /infix-diagnostics:diagnostics \
+        | jq -r '.["infix-diagnostics:diagnostics"].session // [] | .[]
+                 | [.id, .operation, .target, .user // "-", .started] | @tsv' \
+        | awk -F'\t' 'BEGIN { printf "%-4s %-15s %-30s %-12s %s\n", "ID", "OPERATION", "TARGET", "USER", "STARTED" }
+                      { printf "%-4s %-15s %-30s %-12s %s\n", $1, $2, $3, $4, $5 }'
+    </ACTION>
+  </COMMAND>
+
   <COMMAND name="dns" help="Show DNS (client) status">
     <!-- Show static/configured nameservers and then all learned ones from DHCP clients -->
     <ACTION sym="script" in="tty" out="tty" interrupt="true">
