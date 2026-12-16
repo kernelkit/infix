@@ -418,7 +418,7 @@ All notable changes to the project are documented in this file.
     a port forward or tunnel
 
 [ietf-alarms]: https://www.rfc-editor.org/rfc/rfc8632.html
-[parc]:  https://www.packetarchitects.com/
+[parc]:  https://www.packetarc.com/
 [saline]: https://github.com/kernelkit/infix/blob/main/board/x86_64/sailfish-saline/README.md
 [webui-home]: https://github.com/kernelkit/infix/blob/main/src/webui/README.md
 [alarms]: https://www.kernelkit.org/infix/latest/alarms/
