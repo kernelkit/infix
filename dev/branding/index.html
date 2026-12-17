@@ -3096,8 +3096,7 @@ models get upgraded), you may need to upgrade your static files.</p>
 <p>First, for one-off builds (one image per product), the simplest way is
 to override the location where the system looks for the files, <code>/etc</code>
 already at build time.  This can be done using a Buildroot rootfs
-overlay providing, e.g., <code>/etc/factory-config.cfg</code>.  Example: <a href="https://github.com/kernelkit/infix/blob/main/board/aarch64/r2s/rootfs/etc/factory-config.cfg">NanoPi
-R2S</a> in <code>${INFIX}/board/aarch64/r2s/rootfs/etc/factory-config.cfg</code>.</p>
+overlay providing, e.g., <code>/etc/factory-config.cfg</code>.</p>
 <p>Second, to support multiple products in a single image, we can employ
 another method to install a <code>/etc/factory-config.cfg</code> override -- at
 runtime.  This relies on the very early system <code>probe</code> that detects the
@@ -3113,6 +3112,8 @@ after <code>00-probe</code> has run. The lower case version of the string is use
 <li><code>/usr/share/product/&lt;PRODUCT&gt;/etc/factory-config.cfg</code></li>
 <li><code>/usr/share/product/&lt;PRODUCT&gt;/etc/failure-config.cfg</code></li>
 </ul>
+<p>Example: <a href="https://github.com/kernelkit/infix/tree/main/board/aarch64/friendlyarm-nanopi-r2s/rootfs/usr/share/product">NanoPi R2S</a> in
+<code>${INFIX}/board/aarch64/friendlyarm-nanopi-r2s/rootfs/usr/share/product/</code>.</p>
 <h3 id="dynamically-generated">Dynamically Generated<a class="headerlink" href="#dynamically-generated" title="Permanent link">¶</a></h3>
 <p>The generated <code>factory-config</code> and <code>failure-config</code> files consist of
 both static JSON files and part generated files at runtime for each

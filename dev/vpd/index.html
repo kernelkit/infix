@@ -3004,7 +3004,7 @@ the password defaults to <code>admin</code>, and the base MAC address is the low
 port MAC address minus one.</p>
 <h2 id="json-encoding">JSON Encoding<a class="headerlink" href="#json-encoding" title="Permanent link">¶</a></h2>
 <p>To make EEPROM binary generation less cumbersome, Infix defines a JSON
-encoding of an ONIE TLV, and provides a tool, <a href="https://github.com/kernelkit/infix/blob/main/board/common/rootfs/usr/bin/onieprom">onieprom</a>, to translate
+encoding of an ONIE TLV, and provides a tool, <a href="https://github.com/kernelkit/infix/tree/main/src/onieprom">onieprom</a>, to translate
 from one encoding to another. I.e. a JSON object can be translated to
 its binary equivalent, and vice versa.</p>
 <p>A mapping between TLV attribute IDs and JSON keys is defined, using
@@ -3208,7 +3208,7 @@ appropriately quoted.</p>
 <a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>  -d, --decode  Decode binary input to JSON output
 </code></pre></div>
 <p>To convert a compatible JSON document (using the first example above)
-to its binary equivalent, we ask <a href="https://github.com/kernelkit/infix/blob/main/board/common/rootfs/usr/bin/onieprom">onieprom</a> to <em>encode</em> it for us:</p>
+to its binary equivalent, we ask <a href="https://github.com/kernelkit/infix/tree/main/src/onieprom">onieprom</a> to <em>encode</em> it for us:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>~$<span class="w"> </span>onieprom<span class="w"> </span>-e<span class="w"> </span>example.json<span class="w"> </span>&gt;example.bin
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>~$<span class="w"> </span>hexdump<span class="w"> </span>-C<span class="w"> </span>example.bin
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="m">00000000</span><span class="w">  </span><span class="m">54</span><span class="w"> </span>6c<span class="w"> </span><span class="m">76</span><span class="w"> </span><span class="m">49</span><span class="w"> </span>6e<span class="w"> </span><span class="m">66</span><span class="w"> </span>6f<span class="w"> </span><span class="m">00</span><span class="w">  </span><span class="m">01</span><span class="w"> </span><span class="m">00</span><span class="w"> </span>2d<span class="w"> </span><span class="m">25</span><span class="w"> </span><span class="m">13</span><span class="w"> </span><span class="m">30</span><span class="w"> </span><span class="m">32</span><span class="w"> </span>2f<span class="w">  </span><span class="p">|</span>TlvInfo...-%.02/<span class="p">|</span>
