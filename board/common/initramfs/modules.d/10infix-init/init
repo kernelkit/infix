@@ -118,6 +118,9 @@ internal_inflate()
 
     getkopt rd.nointernal && return 0
 
+    # A disk in volatile memory has no room to grow into.
+    [ -f /dev/ramboot ] && return 0
+
     GPT_PART_GROWFS_BIT=59
 
     [ -b /dev/disk/by-designation/internal ] || return 0
@@ -208,6 +211,11 @@ bootdisk_probe()
     # Name each partition of the boot medium, and of no other disk,
     # after its GPT label.
     _disk=$(realpath /sys/class/block/$(basename "$_part")/..)
+
+    # Make a note to userspace when the boot medium is an image in
+    # volatile memory.
+    grep -qsx nd_volatile "$_disk"/device/../devtype && touch /dev/ramboot
+
     mkdir -p /dev/disk/by-designation
 
     for _p in "$_disk"/*/partition; do
