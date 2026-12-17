@@ -1,6 +1,6 @@
 #!/bin/bash
 
-progs="dmsetup kpartx jq lvm sgdisk sfdisk veritysetup"
+progs="dmsetup kpartx jq losetup lvm mount sgdisk sfdisk veritysetup"
 
 check() {
     require_binaries $progs || return 1

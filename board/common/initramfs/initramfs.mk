@@ -17,6 +17,8 @@ define LINUX_PRE_BUILD_INITRAMFS
 	@$(call IXMSG,"Creating Infix initramfs")
 	mkdir -p $(IX_INITRAMFS_BUILD)
 	cp -a $(IX_INITRAMFS_DIR)/modules.d/* $(HOST_DIR)/lib/dracut/modules.d/
+	PATH=$(BR_PATH) DRACUT_ARCH="$(ARCH)" \
+	DRACUT_INSTALL_PATH=$(BR2_SYSTEM_DEFAULT_PATH) \
 	$(HOST_DIR)/bin/fakeroot $(HOST_DIR)/bin/dracut \
 		-c $(IX_INITRAMFS_DIR)/dracut.conf \
 		--kver $(LINUX_VERSION) --no-kernel \
