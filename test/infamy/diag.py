@@ -23,3 +23,22 @@ def verify_end(events, sid, reason, timeout):
     assert end["reason"] == reason, f"Unexpected reason: {end}"
 
     return end
+
+
+class Diagnostics:
+    """Tests run from the DUT itself, followed on a subscription of its own"""
+
+    def __init__(self, target):
+        self.target = target
+        self.events = target.subscribe({
+            "stream": "NETCONF",
+            "stream-xpath-filter": f"/{MODULE}:session-ended"
+        })
+
+    def reaches(self, destination, **args):
+        """Send one probe to destination, True when it is answered"""
+        sid = start(self.target, "start-reachability",
+                    {"destination": destination, "count": 1, **args})
+        end = wait_end(self.events, sid, 30)
+
+        return end.get("summary", {}).get("received", 0) > 0
