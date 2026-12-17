@@ -35,7 +35,7 @@ image ${ARTIFACT}.disk {
 	}
 
 	partition esp-backup {
-		partition-type-uuid = "esp"
+		partition-type-uuid = "xbootldr"
 		image = "$BINARIES_DIR/barebox-esp.vfat"
 	}
 
