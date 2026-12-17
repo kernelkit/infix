@@ -9,6 +9,7 @@ on the hostname.  Tests log sink scenario with multiple remote clients.
 import infamy
 from infamy.util import parallel, until
 import infamy.iface as iface
+from infamy.diag import Diagnostics
 
 TEST_MESSAGES = [
     ("router1", "Message from router1"),
@@ -45,6 +46,7 @@ with infamy.Test() as test:
                                                         lambda: env.attach("server", "mgmt"),
                                                         lambda: env.attach("client", "mgmt", "ssh"),
                                                         lambda: env.attach("server", "mgmt", "ssh"))
+        diag = Diagnostics(client)
 
     with test.step("Clean up old log files on server"):
         serverssh.runsh("sudo rm -f /var/log/router1 /var/log/router2 /var/log/all-hosts")
@@ -169,7 +171,7 @@ with infamy.Test() as test:
         until(lambda: iface.address_exist(client, client_link, "10.0.0.2", proto="static"), attempts=20)
 
     with test.step("Verify network connectivity between client and server"):
-        until(lambda: clientssh.runsh("ping -c 1 -W 1 10.0.0.1 >/dev/null 2>&1").returncode == 0)
+        until(lambda: diag.reaches("10.0.0.1"))
 
     with test.step("Send log messages with different hostnames"):
         for hostname, message in TEST_MESSAGES:
