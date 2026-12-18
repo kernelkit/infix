@@ -7,8 +7,9 @@
 # present, but the "rw" LV is missing, one will be provisioned, along
 # with the required BTRFS subvolumes.
 #
-# In all other scenarios where the subvolumes are not available, the
-# system will fall back to temporary storage for all mount points.
+# When booted from an image in RAM, and in all other scenarios where
+# the subvolumes are not available, the system will fall back to
+# temporary storage for all mount points.
 #
 # For /etc, a writable, tmpfs backed, layer is always overlayed on top
 # of the read-only contents from the OS image.
@@ -234,6 +235,19 @@ tmpfs_etc_mount || {
     code=1
     logcrit "Failed to make /etc writable"
 }
+
+# An image in RAM has no room for persistent storage, and nothing
+# written to it would survive a reboot anyway.
+if [ -f /dev/ramboot ]; then
+    lognote "Running from RAM disk, using ephemeral tmpfs storage"
+
+    print_start "Using ephemeral tmpfs storage"
+    tmpfs_rw_mount || code=1
+    print_end $code
+
+    print_restore
+    exit $code
+fi
 
 internal_activate || {
     print_end 1 "Activating internal volume"

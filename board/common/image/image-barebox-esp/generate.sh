@@ -3,12 +3,24 @@
 set -e
 
 case "$BR2_ARCH" in
+    aarch64)
+	BOOT_EFI=BOOTAA64.EFI
+	;;
     x86_64)
 	BOOT_EFI=BOOTX64.EFI
 	;;
     *)
 	echo "Unknown EFI boot path for $BR2_ARCH" >&2
 	exit 1
+	;;
+esac
+
+case "${SECT_4K}" in
+    y)
+	blksz=4096
+	;;
+    *)
+	blksz=512
 	;;
 esac
 
@@ -26,6 +38,7 @@ cat <<EOF >"${WORKDIR}"/genimage.cfg
 image barebox-esp.vfat {
 	size = "16M"
 	vfat {
+		extraargs = "-S ${blksz}"
 		file EFI/BOOT/$BOOT_EFI {
 			image = $BINARIES_DIR/barebox.efi.signed
 		}

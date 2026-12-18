@@ -205,6 +205,27 @@ appendroot()
 			  | tr -d '-' | tr 'A-F' 'a-f')
 }
 
+# Without an EFI loader to report which disk it started us from, tell
+# the initramfs where the ESP is.
+appendloaderdev()
+{
+    local _disk _uuid
+
+    if [ "$IX_QEMU_DISK_SYS_FULL" ]; then
+	_disk=$(binpath "$IX_QEMU_BIN_DISK")
+    elif [ "$IX_QEMU_DISK_SYS_SPLIT" ]; then
+	_disk=$(binpath "$IX_QEMU_BIN_LVM_STUB")
+    else
+	return
+    fi
+
+    _uuid=$(sfdisk -J "$_disk" \
+		| jq -r '.partitiontable.partitions[] | select(.name == "esp") | .uuid')
+    [ "$_uuid" ] || die "Unable to find the ESP on $_disk"
+
+    append rd.loaderdevicepartuuid="$_uuid"
+}
+
 gen_machine()
 {
     q sect machine
@@ -265,6 +286,7 @@ gen_loader()
     if [ "$IX_QEMU_LOADER_QEMU" ]; then
 	q sect kernel $(binpath "$IX_QEMU_BIN_KERNEL")
 	appendroot
+	appendloaderdev
     elif [ "$IX_QEMU_LOADER_OVMF" ]; then
 	gen_pflash_ovmf_code
 	gen_pflash_ovmf_vars

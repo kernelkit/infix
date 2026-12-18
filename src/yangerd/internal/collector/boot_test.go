@@ -262,24 +262,26 @@ func TestBootSoftwareBareboxBootname(t *testing.T) {
 	}
 }
 
-func TestBareboxStateDevice(t *testing.T) {
-	fs := &testutil.MockFileReader{
-		Files: map[string][]byte{
-			"/etc/partition-uuid": []byte("AUX_UUID=\"78460f84-de84-4fe7-89bd-4c1f433b2230\"\n" +
-				"BAREBOX_STATE_UUID=\"80ca5554-c020-11f1-ba4d-b3c49d5dbf47\"\n"),
+func TestBootSoftwareSlotWithoutBootname(t *testing.T) {
+	runner := &testutil.MockRunner{
+		Results: map[string][]byte{
+			"rauc status --detailed --output-format=json": []byte(`{
+  "booted": "internal-primary",
+  "slots": [{"esp.0": {"bootname": null, "class": "esp", "state": "inactive"}}]
+}`),
+		},
+		Errors: map[string]error{
+			"fw_printenv BOOT_ORDER":                    fmt.Errorf("not found"),
+			"/usr/libexec/confd/bareboxcfg --get-order": fmt.Errorf("not found"),
 		},
 	}
 
-	dev := BareboxStateDevice(fs)
-	if dev != "/dev/disk/by-partuuid/80ca5554-c020-11f1-ba4d-b3c49d5dbf47" {
-		t.Fatalf("unexpected device %q", dev)
-	}
-}
+	var result map[string]map[string]interface{}
+	json.Unmarshal(BootSoftware(context.Background(), runner), &result)
+	sw := result["infix-system:software"]
 
-func TestBareboxStateDeviceMissing(t *testing.T) {
-	fs := &testutil.MockFileReader{Files: map[string][]byte{}}
-
-	if dev := BareboxStateDevice(fs); dev != "" {
-		t.Fatalf("expected empty, got %q", dev)
+	slot := sw["slot"].([]interface{})[0].(map[string]interface{})
+	if bootname, ok := slot["bootname"]; ok {
+		t.Fatalf("bootname: expected none, got %v", bootname)
 	}
 }

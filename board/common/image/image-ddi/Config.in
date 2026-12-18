@@ -18,6 +18,13 @@ menuconfig IX_IMAGE_DDI
 
 	  https://uapi-group.org/specifications/specs/discoverable_disk_image/
 
+config IX_IMAGE_DDI_SECT_4K
+	bool "Generate images for 4K native devices"
+	depends on IX_IMAGE_DDI
+	help
+	  Say yes if you are deploying to a storage device which uses
+	  a 4kB sector size, like some UFS and NVMe disks.
+
 config IX_IMAGE_DDI_KEY
 	string "signing key"
 	depends on IX_IMAGE_DDI

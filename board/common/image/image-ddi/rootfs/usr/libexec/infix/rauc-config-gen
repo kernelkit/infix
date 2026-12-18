@@ -27,12 +27,14 @@ EOF
     [ -b /dev/internal/primary ] && cat <<EOF
 
 [slot.rootfs.0]
+type=raw
 device=/dev/internal/primary
 bootname=internal-primary
 EOF
     [ -b /dev/internal/secondary ] && cat <<EOF
 
 [slot.rootfs.1]
+type=raw
 device=/dev/internal/secondary
 bootname=internal-secondary
 EOF
@@ -40,8 +42,23 @@ EOF
     cat <<EOF
 
 [slot.net.0]
+type=raw
 device=/dev/mapper/root
 bootname=net
+EOF
+
+    [ -b /dev/disk/by-partlabel/esp ] && cat <<EOF
+
+[slot.esp.0]
+type=vfat
+device=/dev/disk/by-partlabel/esp
+EOF
+
+    [ -b /dev/disk/by-partlabel/esp-backup ] && cat <<EOF
+
+[slot.esp.1]
+type=vfat
+device=/dev/disk/by-partlabel/esp-backup
 EOF
 } >/etc/rauc/system.conf
 

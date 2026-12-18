@@ -426,13 +426,13 @@ func main() {
 		slogLog.Debug("fswatcher boot-order watch skipped", "path", "/mnt/aux/uboot.env", "err", err)
 	}
 	// barebox-state writes the partition in place through its device
-	// node, so watch the node the by-partuuid link resolves to.
-	if link := collector.BareboxStateDevice(fs); link != "" {
-		if dev, err := filepath.EvalSymlinks(link); err != nil {
-			slogLog.Debug("fswatcher boot-order watch skipped", "path", link, "err", err)
-		} else if err := fsw.Watch(dev, bootOrderHandler); err != nil {
-			slogLog.Warn("fswatcher watch failed", "path", dev, "err", err)
-		}
+	// node, so watch the node behind the link the initramfs set up for
+	// the medium we were booted from.
+	const stateLink = "/dev/disk/by-designation/barebox-state"
+	if dev, err := filepath.EvalSymlinks(stateLink); err != nil {
+		slogLog.Debug("fswatcher boot-order watch skipped", "path", stateLink, "err", err)
+	} else if err := fsw.Watch(dev, bootOrderHandler); err != nil {
+		slogLog.Warn("fswatcher watch failed", "path", dev, "err", err)
 	}
 	dnsHandler := fswatcher.WatchHandler{
 		TreeKey:  "ietf-system:system-state",

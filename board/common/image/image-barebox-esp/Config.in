@@ -5,6 +5,11 @@ menuconfig IX_IMAGE_BAREBOX_ESP
 	help
 	  An EFI System Partition (ESP) with Barebox installed.
 
+config IX_IMAGE_BAREBOX_ESP_SECT_4K
+	bool
+	depends on IX_IMAGE_BAREBOX_ESP
+	default y if IX_IMAGE_DDI_SECT_4K
+
 config IX_IMAGE_BAREBOX_ESP_KEY
 	string "signing key"
 	depends on IX_IMAGE_BAREBOX_ESP

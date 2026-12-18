@@ -1,0 +1,376 @@
+From ebc10728e47f18132cef9b15817b4b805214f6a9 Mon Sep 17 00:00:00 2001
+From: Tobias Waldekranz <tobias@waldekranz.com>
+Date: Fri, 18 Dec 2026 07:58:29 +0000
+Subject: [PATCH 3/3] image-hd: Add sector-size option
+Organization: Wires
+
+MBR and GPT store all addresses in units of the device's logical
+sector size. genimage has always assumed 512 bytes, so its images
+could not be used on devices with 4k sectors, like some UFS and NVMe
+disks: the firmware and OS look for the GPT header at byte 4096 and
+read every LBA as a multiple of 4096.
+
+Add a sector-size option to hdimage. It defaults to 512, which leaves
+existing images unchanged. The GPT header is placed in sector 1, the
+array defaults to sector 2, and the default alignment is one sector.
+The array still holds 128 entries, so at 4k it takes up 4 sectors
+instead of 32.
+
+Signed-off-by: Tobias Waldekranz <tobias@waldekranz.com>
+---
+ README.rst |  14 ++++---
+ image-hd.c | 108 ++++++++++++++++++++++++++++++++---------------------
+ 2 files changed, 75 insertions(+), 47 deletions(-)
+
+diff --git a/README.rst b/README.rst
+index 39f7566..5e69f13 100644
+--- a/README.rst
++++ b/README.rst
+@@ -401,11 +401,11 @@ For example::
+ 
+ This tells ``genimage`` that despite the ``bootloader`` partition
+ overlapping both the last 72 bytes of the MBR (where the DOS partition
+-table is located) and the GPT header occupying the sector starting at
+-offset 512, this is all OK because ``bootloader.img`` does not contain
++table is located) and the GPT header occupying sector 1, this is all
++OK because ``bootloader.img`` does not contain
+ useful data in that range. Further, in this example, the bootloader
+ image has been carefully crafted to also allow placing the GPT array
+-at offset 64K (the GPT header is always at offset 512).
++at offset 64K (the GPT header is always in sector 1).
+ 
+ If the bootloader image is not declared explicitly and only used once then
+ the holes can also be configured in the partition. This simplifies the
+@@ -451,7 +451,11 @@ Generates DOS partition images.
+ 
+ Options:
+ 
+-:align:			Partition alignment. Defaults to 512 bytes
++:align:			Partition alignment. Defaults to one sector
++:sector-size:		Logical sector size of the target device, in bytes. Used as
++			the unit for all addresses in the partition table. Must be a
++			power of 2. Set this to 4096 for devices with 4k sectors
++			(4Kn disks, some UFS and NVMe devices). Defaults to 512.
+ :partition-table:	Boolean. If true, writes a partition table. If false, no
+ 			partition table is generated. Defaults to true.
+ 			Deprecated: use ``partition-table-type`` instead.
+@@ -479,7 +483,7 @@ Options:
+ 			table away from where a bootloader is placed due to hardware
+ 			requirements.  All partitions in the table must begin after this
+ 			table.  Regardless of this setting, the GPT header will still be
+-			placed at 512 bytes (sector 1).  Defaults to 1024 bytes (sector 2).
++			placed at sector 1.  Defaults to sector 2.
+ :gpt-no-backup:         Boolean. If true, then the backup partition table at the end of
+                         the image is not written.
+ :gpt-protective-first:  Boolean. If true, then for ``hybrid`` partition tables, the GPT
+diff --git a/image-hd.c b/image-hd.c
+index 4513322..0201908 100644
+--- a/image-hd.c
++++ b/image-hd.c
+@@ -41,6 +41,7 @@ struct hdimage {
+ 	unsigned int extended_partition_index;
+ 	struct partition *extended_partition;
+ 	unsigned long long align;
++	unsigned int sector_size;
+ 	uint32_t disksig;
+ 	const char *disk_uuid;
+ 	int table_type;
+@@ -102,7 +103,6 @@ struct gpt_partition_entry {
+ ct_assert(sizeof(struct gpt_partition_entry) == 128);
+ 
+ #define GPT_ENTRIES	 128
+-#define GPT_SECTORS	 (1 + GPT_ENTRIES * sizeof(struct gpt_partition_entry) / 512)
+ #define GPT_REVISION_1_0 0x00010000
+ 
+ #define GPT_PE_FLAG_BOOTABLE  (1ULL << 2)
+@@ -111,6 +111,18 @@ ct_assert(sizeof(struct gpt_partition_entry) == 128);
+ #define GPT_PE_FLAG_HIDDEN    (1ULL << 62)
+ #define GPT_PE_FLAG_NO_AUTO   (1ULL << 63)
+ 
++static unsigned long long gpt_sectors(const struct hdimage *hd)
++{
++	unsigned long long table_size = GPT_ENTRIES * sizeof(struct gpt_partition_entry);
++
++	return 1 + roundup(table_size, hd->sector_size) / hd->sector_size;
++}
++
++static unsigned long long gpt_size(const struct hdimage *hd)
++{
++	return gpt_sectors(hd) * hd->sector_size;
++}
++
+ static unsigned long long partition_end(const struct partition *part)
+ {
+ 	return part->offset + part->size;
+@@ -169,7 +181,7 @@ static int hdimage_insert_mbr(struct image *image, struct list_head *partitions)
+ 		entry->boot = 0x00;
+ 		entry->partition_type = 0xee;
+ 		entry->relative_sectors = 1;
+-		entry->total_sectors = hd->gpt_location / 512 + GPT_SECTORS - 2;
++		entry->total_sectors = hd->gpt_location / hd->sector_size + gpt_sectors(hd) - 2;
+ 		hdimage_setup_chs(entry, 0);
+ 		i = 1;
+ 	}
+@@ -187,8 +199,8 @@ static int hdimage_insert_mbr(struct image *image, struct list_head *partitions)
+ 
+ 		entry->boot = part->bootable ? 0x80 : 0x00;
+ 		entry->partition_type = part->partition_type;
+-		entry->relative_sectors = part->offset / 512;
+-		entry->total_sectors = part->size / 512;
++		entry->relative_sectors = part->offset / hd->sector_size;
++		entry->total_sectors = part->size / hd->sector_size;
+ 		hdimage_setup_chs(entry, 0);
+ 
+ 		image_debug(image, "[MBR entry %d]: type=%x start=%d size=%d\n",
+@@ -207,7 +219,7 @@ static int hdimage_insert_mbr(struct image *image, struct list_head *partitions)
+ 		entry->boot = 0x00;
+ 		entry->partition_type = 0xee;
+ 		entry->relative_sectors = 1;
+-		entry->total_sectors = hd->gpt_location / 512 + GPT_SECTORS - 2;
++		entry->total_sectors = hd->gpt_location / hd->sector_size + gpt_sectors(hd) - 2;
+ 
+ 		hdimage_setup_chs(entry, 0);
+ 	}
+@@ -235,7 +247,7 @@ static int hdimage_insert_ebr(struct image *image, struct partition *part)
+ 	int ret;
+ 	unsigned long long ebr_offset = part->offset - hd->align + 446;
+ 
+-	image_debug(image, "writing EBR to sector %llu\n", ebr_offset / 512);
++	image_debug(image, "writing EBR to sector %llu\n", ebr_offset / hd->sector_size);
+ 
+ 	memset(ebr, 0, sizeof(ebr));
+ 	part_table = ebr;
+@@ -243,11 +255,11 @@ static int hdimage_insert_ebr(struct image *image, struct partition *part)
+ 
+ 	entry->boot = 0x00;
+ 	entry->partition_type = part->partition_type;
+-	entry->relative_sectors = hd->align / 512;
+-	entry->total_sectors = part->size / 512;
++	entry->relative_sectors = hd->align / hd->sector_size;
++	entry->total_sectors = part->size / hd->sector_size;
+ 	// absolute CHS address of the logical partition
+ 	// equals to absolute partition offset
+-	hdimage_setup_chs(entry, (part->offset - hd->align) / 512);
++	hdimage_setup_chs(entry, (part->offset - hd->align) / hd->sector_size);
+ 	struct partition *p = part;
+ 	list_for_each_entry_continue(p, &image->partitions, list) {
+ 		if (!p->logical)
+@@ -255,11 +267,11 @@ static int hdimage_insert_ebr(struct image *image, struct partition *part)
+ 		++entry;
+ 		entry->boot = 0x00;
+ 		entry->partition_type = PARTITION_TYPE_EXTENDED;
+-		entry->relative_sectors = (p->offset - hd->align - hd->extended_partition->offset) / 512;
+-		entry->total_sectors = (p->size + hd->align) / 512;
++		entry->relative_sectors = (p->offset - hd->align - hd->extended_partition->offset) / hd->sector_size;
++		entry->total_sectors = (p->size + hd->align) / hd->sector_size;
+ 		// absolute CHS address of the next EBR
+ 		// equals to relative address within extended partition + partition start
+-		hdimage_setup_chs(entry, hd->extended_partition->offset / 512);
++		hdimage_setup_chs(entry, hd->extended_partition->offset / hd->sector_size);
+ 		break;
+ 	}
+ 
+@@ -461,6 +473,7 @@ gpt_partition_type_lookup(const char *shortcut)
+ 
+ static int hdimage_insert_protective_mbr(struct image *image)
+ {
++	struct hdimage *hd = image->handler_priv;
+ 	struct partition mbr;
+ 	struct list_head mbr_list = LIST_HEAD_INIT(mbr_list);
+ 	int ret = 0;
+@@ -468,8 +481,8 @@ static int hdimage_insert_protective_mbr(struct image *image)
+ 	image_info(image, "writing protective MBR\n");
+ 
+ 	memset(&mbr, 0, sizeof(struct partition));
+-	mbr.offset = 512;
+-	mbr.size = image->size - 512;
++	mbr.offset = hd->sector_size;
++	mbr.size = image->size - hd->sector_size;
+ 	mbr.in_partition_table = 1;
+ 	mbr.partition_type = 0xee;
+ 	list_add_tail(&mbr.list, &mbr_list);
+@@ -500,11 +513,11 @@ static int hdimage_insert_gpt(struct image *image, struct list_head *partitions)
+ 	header.revision = htole32(GPT_REVISION_1_0);
+ 	header.header_size = htole32(sizeof(struct gpt_header));
+ 	header.current_lba = htole64(1);
+-	header.backup_lba = htole64(hd->gpt_no_backup ? 1 : image->size / 512 - 1);
++	header.backup_lba = htole64(hd->gpt_no_backup ? 1 : image->size / hd->sector_size - 1);
+ 	header.first_usable_lba = htole64(~0ULL);
+-	header.last_usable_lba = htole64(image->size / 512 - 1 - GPT_SECTORS);
++	header.last_usable_lba = htole64(image->size / hd->sector_size - 1 - gpt_sectors(hd));
+ 	uuid_parse(hd->disk_uuid, header.disk_uuid);
+-	header.starting_lba = htole64(hd->gpt_location / 512);
++	header.starting_lba = htole64(hd->gpt_location / hd->sector_size);
+ 	header.number_entries = htole32(GPT_ENTRIES);
+ 	header.entry_size = htole32(sizeof(struct gpt_partition_entry));
+ 
+@@ -519,8 +532,8 @@ static int hdimage_insert_gpt(struct image *image, struct list_head *partitions)
+ 
+ 		uuid_parse(part->partition_type_uuid, table[i].type_uuid);
+ 		uuid_parse(part->partition_uuid, table[i].uuid);
+-		table[i].first_lba = htole64(part->offset / 512);
+-		table[i].last_lba = htole64((partition_end(part)) / 512 - 1);
++		table[i].first_lba = htole64(part->offset / hd->sector_size);
++		table[i].last_lba = htole64((partition_end(part)) / hd->sector_size - 1);
+ 		table[i].flags =
+ 			(part->bootable ? GPT_PE_FLAG_BOOTABLE : 0) |
+ 			(part->growfs ? GPT_PE_FLAG_GROWFS : 0) |
+@@ -550,12 +563,12 @@ static int hdimage_insert_gpt(struct image *image, struct list_head *partitions)
+ 		if (end <= smallest_offset && end > first_usable_offset)
+ 			first_usable_offset = end;
+ 	}
+-	header.first_usable_lba = htole64(roundup(first_usable_offset, 512) / 512);
++	header.first_usable_lba = htole64(roundup(first_usable_offset, hd->sector_size) / hd->sector_size);
+ 
+ 	header.table_crc = htole32(crc32(table, sizeof(table)));
+ 
+ 	header.header_crc = htole32(crc32(&header, sizeof(header)));
+-	ret = insert_data(image, &header, outfile, sizeof(header), 512);
++	ret = insert_data(image, &header, outfile, sizeof(header), hd->sector_size);
+ 	if (ret) {
+ 		image_error(image, "failed to write GPT\n");
+ 		return ret;
+@@ -575,18 +588,18 @@ static int hdimage_insert_gpt(struct image *image, struct list_head *partitions)
+ 		}
+ 
+ 		header.header_crc = 0;
+-		header.current_lba = htole64(image->size / 512 - 1);
++		header.current_lba = htole64(image->size / hd->sector_size - 1);
+ 		header.backup_lba = htole64(1);
+-		header.starting_lba = htole64(image->size / 512 - GPT_SECTORS);
++		header.starting_lba = htole64(image->size / hd->sector_size - gpt_sectors(hd));
+ 		header.header_crc = htole32(crc32(&header, sizeof(header)));
+ 		ret = insert_data(image, &table, outfile, sizeof(table),
+-				  image->size - GPT_SECTORS * 512);
++				  image->size - gpt_size(hd));
+ 		if (ret) {
+ 			image_error(image, "failed to write backup GPT table\n");
+ 			return ret;
+ 		}
+ 		ret = insert_data(image, &header, outfile, sizeof(header),
+-				  image->size - 512);
++				  image->size - hd->sector_size);
+ 		if (ret) {
+ 			image_error(image, "failed to write backup GPT\n");
+ 			return ret;
+@@ -927,7 +940,7 @@ static int setup_part_autoresize(struct image *image, struct partition *part, bo
+ 
+ 	partsize = image->size - part->offset;
+ 	if (hd->table_type & TYPE_GPT)
+-		partsize -= GPT_SECTORS * 512;
++		partsize -= gpt_size(hd);
+ 	partsize = rounddown(partsize, part->align);
+ 	if (partsize <= 0) {
+ 		image_error(image, "partitions exceed device size\n");
+@@ -998,6 +1011,7 @@ static int hdimage_setup(struct image *image, cfg_t *cfg)
+ 
+ 	image->handler_priv = hd;
+ 	hd->align = cfg_getint_suffix(cfg, "align");
++	hd->sector_size = cfg_getint_suffix(cfg, "sector-size");
+ 	hd->extended_partition_index = cfg_getint(cfg, "extended-partition");
+ 	table_type = cfg_getstr(cfg, "partition-table-type");
+ 	hd->gpt_location = cfg_getint_suffix(cfg, "gpt-location");
+@@ -1039,13 +1053,20 @@ static int hdimage_setup(struct image *image, cfg_t *cfg)
+ 		image_info(image, "The option 'gpt' is deprecated. Use 'partition-table-type' instead\n");
+ 	}
+ 
++	if (hd->sector_size < 512 || (hd->sector_size & (hd->sector_size - 1))) {
++		image_error(image, "sector size (%u) must be a power of 2, "
++				   "and at least 512 bytes\n",
++			    hd->sector_size);
++		return -EINVAL;
++	}
++
+ 	if (!hd->align)
+-		hd->align = hd->table_type == TYPE_NONE ? 1 : 512;
++		hd->align = hd->table_type == TYPE_NONE ? 1 : hd->sector_size;
+ 
+-	if ((hd->table_type != TYPE_NONE) && ((hd->align % 512) || (hd->align == 0))) {
++	if ((hd->table_type != TYPE_NONE) && ((hd->align % hd->sector_size) || (hd->align == 0))) {
+ 		image_error(image, "partition alignment (%lld) must be a "
+-				   "multiple of 1 sector (512 bytes)\n",
+-			    hd->align);
++				   "multiple of 1 sector (%u bytes)\n",
++			    hd->align, hd->sector_size);
+ 		return -EINVAL;
+ 	}
+ 
+@@ -1058,11 +1079,11 @@ static int hdimage_setup(struct image *image, cfg_t *cfg)
+ 		return ret;
+ 
+ 	if (hd->gpt_location == 0) {
+-		hd->gpt_location = 2 * 512;
+-	} else if (hd->gpt_location % 512) {
++		hd->gpt_location = 2 * hd->sector_size;
++	} else if (hd->gpt_location % hd->sector_size) {
+ 		image_error(image, "GPT table location (%lld) must be a "
+-				   "multiple of 1 sector (512 bytes)\n",
+-			    hd->gpt_location);
++				   "multiple of 1 sector (%u bytes)\n",
++			    hd->gpt_location, hd->sector_size);
+ 	}
+ 
+ 	if (hd->table_type != TYPE_NONE) {
+@@ -1075,14 +1096,14 @@ static int hdimage_setup(struct image *image, cfg_t *cfg)
+ 			struct partition *gpt_header, *gpt_array;
+ 			unsigned long long backup_offset, backup_size;
+ 
+-			gpt_header = fake_partition("[GPT header]", 512, 512);
+-			gpt_array = fake_partition("[GPT array]", hd->gpt_location, (GPT_SECTORS - 1) * 512);
++			gpt_header = fake_partition("[GPT header]", hd->sector_size, hd->sector_size);
++			gpt_array = fake_partition("[GPT array]", hd->gpt_location, gpt_size(hd) - hd->sector_size);
+ 			list_add_tail(&gpt_header->list, &image->partitions);
+ 			list_add_tail(&gpt_array->list, &image->partitions);
+ 			now = partition_end(gpt_array);
+ 
+ 			/* Includes both the backup header and array. */
+-			backup_size = GPT_SECTORS * 512;
++			backup_size = gpt_size(hd);
+ 			backup_offset = image->size ? image->size - backup_size : 0;
+ 			gpt_backup = fake_partition("[GPT backup]", backup_offset, backup_size);
+ 			list_add_tail(&gpt_backup->list, &image->partitions);
+@@ -1162,8 +1183,10 @@ static int hdimage_setup(struct image *image, cfg_t *cfg)
+ 			 * Make sure the backup, and hence the whole
+ 			 * image, ends at a 4K boundary.
+ 			 */
++			unsigned int end_align = hd->sector_size > 4096 ? hd->sector_size : 4096;
++
+ 			now += part->size;
+-			part->offset = roundup(now, 4096) - part->size;
++			part->offset = roundup(now, end_align) - part->size;
+ 		}
+ 		if (!part->offset && (part->in_partition_table || hd->table_type == TYPE_NONE)) {
+ 			part->offset = roundup(now, part->align);
+@@ -1198,17 +1221,17 @@ static int hdimage_setup(struct image *image, cfg_t *cfg)
+ 				    part->name);
+ 			return -EINVAL;
+ 		}
+-		if (part->in_partition_table && (part->size % 512)) {
++		if (part->in_partition_table && (part->size % hd->sector_size)) {
+ 			image_error(image, "part %s size (%lld) must be a "
+-					   "multiple of 1 sector (512 bytes)\n",
+-				    part->name, part->size);
++					   "multiple of 1 sector (%u bytes)\n",
++				    part->name, part->size, hd->sector_size);
+ 			return -EINVAL;
+ 		}
+ 		if (partition_end(part) > now)
+ 			now = partition_end(part);
+ 
+ 		if (part->logical) {
+-			size_t file_size = part->offset - hd->align + 512;
++			size_t file_size = part->offset - hd->align + hd->sector_size;
+ 			if (file_size > hd->file_size)
+ 				hd->file_size = file_size;
+ 		}
+@@ -1245,6 +1268,7 @@ static int hdimage_setup(struct image *image, cfg_t *cfg)
+ 
+ static cfg_opt_t hdimage_opts[] = {
+ 	CFG_STR("align", NULL, CFGF_NONE),
++	CFG_STR("sector-size", "512", CFGF_NONE),
+ 	CFG_STR("disk-signature", NULL, CFGF_NONE),
+ 	CFG_STR("disk-uuid", NULL, CFGF_NONE),
+ 	CFG_BOOL("partition-table", cfg_false, CFGF_NODEFAULT),
+-- 
+2.43.0
+

@@ -26,7 +26,7 @@ endmenu
 
 menuconfig IX_KERNEL_SIGN
 	bool "Sign Linux Kernel"
-	default y if BR2_x86_64
+	default y if IX_IMAGE_DDI
 
 config IX_KERNEL_SIGN_KEY
 	string "signing key"

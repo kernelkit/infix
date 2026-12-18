@@ -46,12 +46,28 @@ genimage \
     --config     "${WORKDIR}"/genimage-verity.cfg
 
 case "${BR2_ARCH}" in
+    "aarch64")
+	arch=arm64
+	;;
     "x86_64")
 	arch=x86-64
 	;;
     *)
 	echo "ERROR: missing mapping from ${BR2_ARCH} to genimage arch" >&2
 	exit 1
+	;;
+esac
+
+case "${SECT_4K}" in
+    y)
+	blksz=4096
+	blkmask=4095
+	blkshift=12
+	;;
+    *)
+	blksz=512
+	blkmask=511
+	blkshift=9
 	;;
 esac
 
@@ -68,17 +84,19 @@ hashuuid=$(uuidfmt $(echo $roothash | rev | cut -c -32 | rev))
 # which means that we won't get GPT location warnings from Barebox
 # when we activate the LV.
 ALIGN_K=32
-blks=$((2+32+32))
-blks=$((blks + (($(stat -c%s "${BINARIES_DIR}"/rootfs.squashfs) + 511) >> 9)))
-blks=$((blks + (($(stat -c%s "${WORKDIR}"/verity/rootfs.verity) + 511) >> 9)))
-blks=$((blks + (($(stat -c%s "${WORKDIR}"/verity/rootfs.verity-sig) + 511) >> 9)))
-size=$((((blks << 9) + ((ALIGN_K << 10) - 1)) & ~((ALIGN_K << 10) - 1)))
+gptblks=$(((16 << 10) >> blkshift))
+blks=$((3 + 2 * gptblks))
+blks=$((blks + (($(stat -c%s "${BINARIES_DIR}"/rootfs.squashfs) + blkmask) >> blkshift)))
+blks=$((blks + (($(stat -c%s "${WORKDIR}"/verity/rootfs.verity) + blkmask) >> blkshift)))
+blks=$((blks + (($(stat -c%s "${WORKDIR}"/verity/rootfs.verity-sig) + blkmask) >> blkshift)))
+size=$((((blks << blkshift) + ((ALIGN_K << 10) - 1)) & ~((ALIGN_K << 10) - 1)))
 
 cat <<EOF >"${WORKDIR}"/genimage-ddi.cfg
 image ${ARTIFACT}.raw {
 	size = ${size}
 	hdimage {
 		partition-table-type = "gpt"
+		sector-size = ${blksz}
 	}
 
 	partition root {
