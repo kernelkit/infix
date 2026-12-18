@@ -32,6 +32,9 @@ const (
 	// queryTimeout bounds one vty table read, so a wedged zebra cannot
 	// stall the refresh worker for good.
 	queryTimeout = 5 * time.Second
+
+	// retryDelay is the wait before a failed table read is tried again.
+	retryDelay = time.Second
 )
 
 // subscribeTypes are the route types we ask zebra to redistribute.  We do
@@ -71,7 +74,8 @@ type ZAPIWatcher struct {
 	querier RouteQuerier
 	log     *slog.Logger
 	refresh chan struct{}
-	socket  string // zserv API socket; overridable in tests
+	socket  string        // zserv API socket; overridable in tests
+	retry   time.Duration // wait after a failed read; overridable in tests
 
 	// onChange runs after each RIB snapshot.  A route change means the
 	// protocols moved too, and FRR gives no other event for that.
@@ -93,6 +97,7 @@ func New(t *tree.Tree, querier RouteQuerier, log *slog.Logger) *ZAPIWatcher {
 		log:     log,
 		refresh: make(chan struct{}, 1),
 		socket:  zapiSocketPath,
+		retry:   retryDelay,
 	}
 }
 
@@ -207,23 +212,33 @@ func (w *ZAPIWatcher) refreshLoop(ctx context.Context) {
 		default:
 		}
 
-		w.writeRibs(ctx)
+		if w.writeRibs(ctx) {
+			continue
+		}
+
+		// No ZAPI event is guaranteed to follow, so ask again ourselves.
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(w.retry):
+		}
+		w.triggerRefresh()
 	}
 }
 
 // writeRibs reads the full IPv4 and IPv6 routing tables from zebra and
 // replaces the ribs subtree.  On a query error it leaves the previous
-// data untouched rather than blanking the table.
-func (w *ZAPIWatcher) writeRibs(ctx context.Context) {
+// data untouched rather than blanking the table, and reports false.
+func (w *ZAPIWatcher) writeRibs(ctx context.Context) bool {
 	ipv4, err := w.collectRoutes(ctx, "ipv4")
 	if err != nil {
 		w.log.Warn("zapi watcher: read ipv4 routes", "err", err)
-		return
+		return false
 	}
 	ipv6, err := w.collectRoutes(ctx, "ipv6")
 	if err != nil {
 		w.log.Warn("zapi watcher: read ipv6 routes", "err", err)
-		return
+		return false
 	}
 
 	ribs := map[string]any{
@@ -244,13 +259,14 @@ func (w *ZAPIWatcher) writeRibs(ctx context.Context) {
 	data, err := json.Marshal(map[string]any{"ribs": ribs})
 	if err != nil {
 		w.log.Error("zapi watcher: marshal ribs", "err", err)
-		return
+		return false
 	}
 
 	w.tree.Merge(routingTreeKey, data)
 	if w.onChange != nil {
 		w.onChange()
 	}
+	return true
 }
 
 // collectRoutes runs "show ip route json" / "show ipv6 route json" and

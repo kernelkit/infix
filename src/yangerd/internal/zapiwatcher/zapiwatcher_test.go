@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -384,5 +385,38 @@ func TestCollectRoutesSortedByPrefix(t *testing.T) {
 				t.Fatalf("got %v, want %v", got, want)
 			}
 		}
+	}
+}
+
+// flakyQuerier fails the first calls, as zebra does while it is starved.
+type flakyQuerier struct{ failures *atomic.Int32 }
+
+func (f flakyQuerier) Query(_ context.Context, _ string) ([]byte, error) {
+	if f.failures.Add(-1) >= 0 {
+		return nil, context.DeadlineExceeded
+	}
+	return []byte("{}"), nil
+}
+
+// A failed read is retried without waiting for another ZAPI event.
+func TestRefreshRetriesAfterQueryError(t *testing.T) {
+	var failures atomic.Int32
+	failures.Store(2)
+
+	tr := tree.New()
+	w := New(tr, flakyQuerier{&failures}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	w.retry = time.Millisecond
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go w.refreshLoop(ctx)
+	w.triggerRefresh()
+
+	deadline := time.Now().Add(5 * time.Second)
+	for tr.Get(routingTreeKey) == nil {
+		if time.Now().After(deadline) {
+			t.Fatal("ribs never written after a failed read")
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }
