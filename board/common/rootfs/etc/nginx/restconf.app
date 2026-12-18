@@ -12,7 +12,7 @@ location ~ ^/(restconf|yang|.well-known)/ {
 location /streams/ {
     include /etc/nginx/restconf-access.conf;
     include /etc/nginx/restconf-rate-limit.conf;
-    limit_conn restconf_streams 16;
+    limit_conn restconf_streams 32;
     limit_conn_status 429;
     grpc_read_timeout 120s;
     include /etc/nginx/restconf-proxy.conf;

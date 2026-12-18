@@ -675,7 +675,7 @@ Open the stream within a minute, or the device removes the subscription:
 ```
 
 The stream stays open until the client closes it.  One client address
-can have up to 16 streams open at a time.  The device answers the next
+can have up to 32 streams open at a time.  The device answers the next
 one with 429 Too Many Requests.
 
 The address in the reply has the same host name or IP address as the
@@ -709,7 +709,7 @@ with a stream that breaks:
   with 400 Bad Request
 
 A client that goes away without closing its connection keeps its
-stream, and its place among the 16, until the device notices.  That
+stream, and its place among the 32, until the device notices.  That
 can take up to 15 minutes.  Close the stream, or end the subscription
 with `delete-subscription` and the `id` from the reply, when you are
 done.
@@ -779,6 +779,262 @@ closed can be missing.
 A NETCONF client can make the same subscription.  Its notifications
 arrive on the session that subscribed, so there is no stream to open,
 and the subscription ends when the session does.
+
+### Capture Packets
+
+The network diagnostics report their results as notifications: ping,
+traceroute, name lookup, port scan and packet capture.  This example
+lists the ICMP packets on the loopback interface, as `tcpdump lo
+expression icmp` does in the CLI.  Only an administrator can run it.
+
+Subscribe first, packets from before the subscription are not
+repeated:
+
+```bash
+~$ curl -sk -u admin:admin -X POST                                   \
+        -H 'Content-Type: application/yang-data+json'                \
+        -d '{"ietf-subscribed-notifications:input":{
+               "stream":"NETCONF",
+               "encoding":"encode-json",
+               "stream-xpath-filter":"/infix-diagnostics:packet | /infix-diagnostics:session-ended"}}' \
+        https://example.local/restconf/operations/ietf-subscribed-notifications:establish-subscription
+```
+
+Open the stream from the reply in one terminal, as shown above.  Then
+start the capture from another:
+
+```bash
+~$ curl -sk -u admin:admin -X POST                                   \
+        -H 'Content-Type: application/yang-data+json'                \
+        -d '{"infix-diagnostics:input":{"interface":"lo","filter":"icmp","count":2}}' \
+        https://example.local/restconf/operations/infix-diagnostics:start-capture
+{
+  "infix-diagnostics:output": {
+    "id": 1
+  }
+}
+```
+
+The reply has the `id` of the session.  Every packet is then a `packet`
+notification with that `id` on the stream, and `session-ended` is the
+last one:
+
+```json
+{
+  "ietf-restconf:notification": {
+    "infix-diagnostics:packet": {
+      "id": 1,
+      "time": "2026-12-16T09:39:37.955930Z",
+      "text": "IP 127.0.0.1 > 127.0.0.1: ICMP echo request, id 3168, seq 1, length 64"
+    },
+    "eventTime": "2026-12-16T09:39:38.003927643+00:00"
+  }
+}
+```
+
+```json
+{
+  "ietf-restconf:notification": {
+    "infix-diagnostics:session-ended": {
+      "id": 1,
+      "reason": "completed",
+      "summary": {},
+      "capture": {
+        "packets": 2,
+        "dropped": 0
+      }
+    },
+    "eventTime": "2026-12-16T09:39:38.016567638+00:00"
+  }
+}
+```
+
+The stream carries every running session, so only act on the
+notifications with your own `id`.
+
+Without `count` and `duration` a capture runs until it is stopped.  To
+stop it, call `stop` with the `id`:
+
+```bash
+~$ curl -sk -u admin:admin -X POST                                   \
+        -H 'Content-Type: application/yang-data+json'                \
+        -d '{"infix-diagnostics:input":{"id":1}}'                    \
+        https://example.local/restconf/operations/infix-diagnostics:stop
+```
+
+A session that nobody is subscribed to for a minute is stopped by the
+device, so a script that dies does not leave a capture running.  The
+sessions that are running are listed in the operational data:
+
+```bash
+~$ curl -sk -u admin:admin                                           \
+        https://example.local/restconf/data/infix-diagnostics:diagnostics
+{
+  "infix-diagnostics:diagnostics": {
+    "session": [
+      {
+        "id": 1,
+        "operation": "capture",
+        "target": "lo",
+        "user": "admin",
+        "started": "2026-12-16T13:13:16Z"
+      }
+    ]
+  }
+}
+```
+
+A capture on the interface you reach the device over also sees the
+stream itself.  Leave it out with a filter, e.g. `not port 443`.
+
+With `"format":"raw"` in the input of `start-capture` a packet is
+reported as its bytes instead of as text:
+
+```json
+{
+  "ietf-restconf:notification": {
+    "infix-diagnostics:packet": {
+      "id": 6,
+      "time": "2026-12-17T14:50:52.269050Z",
+      "data": "AAAAAAAAAAAAAAAACABFAABUNTRAAEABB3N/AAABfwAAAQgAR+wTwwABzPYjawAAAADpGgQAAAAAABAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc=",
+      "length": 98,
+      "link-type": 1
+    },
+    "eventTime": "2026-12-17T14:50:53.224409033+00:00"
+  }
+}
+```
+
+The `data` is base64 encoded and starts with the link layer header,
+`link-type` is its pcap link type and `length` the size of the packet
+before `snap-length` cut it.  That is what a pcap file needs.
+
+### Follow a Capture in Wireshark
+
+This script does the steps above and writes the packets as a pcap
+file to its standard output, so you can follow the traffic on an
+interface of the device live in Wireshark on your own computer.  It
+needs Python 3 and nothing else:
+
+```python
+#!/usr/bin/env python3
+"""Usage: capture.py HOST IFNAME [FILTER] | wireshark -k -i -"""
+import base64
+import calendar
+import json
+import os
+import ssl
+import struct
+import sys
+import time
+import urllib.request
+from urllib.parse import urlparse
+
+HOST, IFNAME = sys.argv[1:3]
+FILTER = sys.argv[3] if len(sys.argv) > 3 else "not port 443"
+AUTH = "Basic " + base64.b64encode(b"admin:admin").decode()
+TLS = ssl._create_unverified_context()
+DIAG = "infix-diagnostics"
+SUBS = "ietf-subscribed-notifications"
+
+
+def request(path, body=None, accept="application/yang-data+json"):
+    req = urllib.request.Request(f"https://{HOST}{path}", headers={
+        "Authorization": AUTH,
+        "Accept": accept,
+        "Content-Type": "application/yang-data+json"
+    }, data=json.dumps(body).encode() if body else None)
+
+    return urllib.request.urlopen(req, context=TLS)
+
+
+def call(module, operation, args):
+    reply = request(f"/restconf/operations/{module}:{operation}",
+                    {f"{module}:input": args}).read()
+
+    return json.loads(reply)[f"{module}:output"] if reply else {}
+
+
+def events(stream):
+    data = b""
+    for line in stream:
+        if line.startswith(b"data:"):
+            data += line[5:]
+        elif not line.strip() and data:
+            yield json.loads(data)["ietf-restconf:notification"]
+            data = b""
+
+
+sub = call(SUBS, "establish-subscription", {
+    "stream": "NETCONF",
+    "encoding": "encode-json",
+    "stream-xpath-filter": f"/{DIAG}:packet | /{DIAG}:session-ended"
+})
+uri = sub["ietf-restconf-subscribed-notifications:uri"]
+stream = request(urlparse(uri).path, accept="text/event-stream")
+
+sid = call(DIAG, "start-capture", {
+    "interface": IFNAME,
+    "filter": FILTER,
+    "format": "raw"
+})["id"]
+
+out = sys.stdout.buffer
+started = False
+try:
+    for event in events(stream):
+        end = event.get(f"{DIAG}:session-ended")
+        if end and end["id"] == sid:
+            if end["reason"] == "failed":
+                sys.exit(end.get("text"))
+            sid = None
+            break
+
+        pkt = event.get(f"{DIAG}:packet")
+        if not pkt or pkt["id"] != sid:
+            continue
+
+        if not started:
+            out.write(struct.pack("=IHHiIII", 0xa1b2c3d4, 2, 4, 0, 0, 262144,
+                                  pkt["link-type"]))
+            started = True
+
+        data = base64.b64decode(pkt["data"])
+        when = pkt["time"]
+        sec = calendar.timegm(time.strptime(when[:19], "%Y-%m-%dT%H:%M:%S"))
+        out.write(struct.pack("=IIII", sec, int(when[20:26]), len(data),
+                              pkt["length"]))
+        out.write(data)
+        out.flush()
+except BrokenPipeError:
+    os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+except KeyboardInterrupt:
+    pass
+finally:
+    if sid:
+        call(DIAG, "stop", {"id": sid})
+```
+
+Save it as `capture.py` and give it the device and the interface.  The
+capture stops when Wireshark is closed:
+
+```bash
+~$ python3 capture.py example.local e1 | wireshark -k -i -
+```
+
+A third argument is the filter.  Without one the script leaves out
+port 443, which is its own connection to the device:
+
+```bash
+~$ python3 capture.py example.local e1 "icmp" > icmp.pcap
+```
+
+Stop a capture to a file with Ctrl-C.  With SSH access to the device
+there is a shorter way, see [tcpdump](cli/tcpdump.md#live-capture-in-wireshark).
+
+The other diagnostics work the same way, with `start-reachability`,
+`start-path-discovery`, `start-lookup` or `start-port-scan` in place of
+`start-capture`.
 
 ## Advanced Examples
 

@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <sys/stat.h>
 #include <libite/lite.h>
+#include <sysrepo.h>
 
 #define CFG_DIR        "/cfg/"
 #define STARTUP_CONFIG CFG_DIR "startup-config.cfg"
