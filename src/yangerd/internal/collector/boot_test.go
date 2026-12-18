@@ -283,3 +283,27 @@ func TestBareboxStateDeviceMissing(t *testing.T) {
 		t.Fatalf("expected empty, got %q", dev)
 	}
 }
+
+func TestBootSoftwareSlotWithoutBootname(t *testing.T) {
+	runner := &testutil.MockRunner{
+		Results: map[string][]byte{
+			"rauc status --detailed --output-format=json": []byte(`{
+  "booted": "internal-primary",
+  "slots": [{"esp.0": {"bootname": null, "class": "esp", "state": "inactive"}}]
+}`),
+		},
+		Errors: map[string]error{
+			"fw_printenv BOOT_ORDER":                    fmt.Errorf("not found"),
+			"/usr/libexec/confd/bareboxcfg --get-order": fmt.Errorf("not found"),
+		},
+	}
+
+	var result map[string]map[string]interface{}
+	json.Unmarshal(BootSoftware(context.Background(), runner), &result)
+	sw := result["infix-system:software"]
+
+	slot := sw["slot"].([]interface{})[0].(map[string]interface{})
+	if bootname, ok := slot["bootname"]; ok {
+		t.Fatalf("bootname: expected none, got %v", bootname)
+	}
+}

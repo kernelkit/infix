@@ -135,11 +135,11 @@ func softwareSlots(raucData map[string]interface{}) []interface{} {
 
 func softwareSlot(name string, val map[string]interface{}) map[string]interface{} {
 	s := map[string]interface{}{
-		"name":     name,
-		"bootname": val["bootname"],
-		"class":    val["class"],
-		"state":    val["state"],
+		"name":  name,
+		"class": val["class"],
+		"state": val["state"],
 	}
+	// Slots that are not booted from, like an ESP, have no bootname.
 	if bootname, ok := val["bootname"].(string); ok {
 		s["bootname"] = strings.TrimPrefix(bootname, "internal-")
 	}
