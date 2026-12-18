@@ -139,14 +139,6 @@ func (w *ZAPIWatcher) connect(ctx context.Context) (net.Conn, error) {
 		return nil, fmt.Errorf("send hello: %w", err)
 	}
 
-	for _, afi := range []uint8{zapi.AFIIPv4, zapi.AFIIPv6} {
-		msg := zapi.BuildMessage(zapi.CmdRouterIDAdd, zapi.DefaultVrf, zapi.EncodeRouterIDAdd(afi))
-		if _, err := conn.Write(msg); err != nil {
-			conn.Close()
-			return nil, fmt.Errorf("send router-id-add: %w", err)
-		}
-	}
-
 	for _, rt := range subscribeTypes {
 		for _, afi := range []uint8{zapi.AFIIPv4, zapi.AFIIPv6} {
 			msg := zapi.BuildMessage(zapi.CmdRedistributeAdd, zapi.DefaultVrf, zapi.EncodeRedistributeAdd(afi, rt))
