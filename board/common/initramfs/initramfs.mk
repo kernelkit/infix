@@ -31,6 +31,12 @@ define LINUX_PRE_BUILD_INITRAMFS
 endef
 LINUX_PRE_BUILD_HOOKS += LINUX_PRE_BUILD_INITRAMFS
 
+define IX_INITRAMFS_LINUX_CONFIG_FIXUPS
+	$(call KCONFIG_SET_OPT,CONFIG_INITRAMFS_SOURCE,"infix-initramfs.cpio")
+	$(call KCONFIG_ENABLE_OPT,CONFIG_INITRAMFS_COMPRESSION_ZSTD)
+endef
+PACKAGES_LINUX_CONFIG_FIXUPS += $(IX_INITRAMFS_LINUX_CONFIG_FIXUPS)$(sep)
+
 # We are late to the party here, buildroot/linux/linux.mk has already
 # been sourced, so in addition to the dependency list, we also need to
 # "manually" extend the deps for the kernel's configure target.
