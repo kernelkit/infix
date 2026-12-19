@@ -56,7 +56,7 @@ on:
 env:
   TARGET: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.target || inputs.target }}
   VARIANT: ${{ inputs.variant }}
-  PREFIX: ${{ inputs.variant && format('{0}-', inputs.variant) || '' }}
+  ARTIFACT_PREFIX: ${{ inputs.variant && format('{0}-', inputs.variant) || '' }}
   INFIX_REPO: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.infix_repo || inputs.infix_repo }}
   INFIX_BRANCH: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.infix_branch || inputs.infix_branch }}
   NINEPM_CONF: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.ninepm-conf || inputs.ninepm-conf }}
@@ -105,7 +105,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          pattern: "${{ env.PREFIX }}artifact-*"
+          pattern: "${{ env.ARTIFACT_PREFIX }}artifact-*"
           merge-multiple: true
 
       - name: Restore ${{ env.TARGET }} output/
@@ -144,7 +144,7 @@ jobs:
       - name: Upload Test Report as Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ env.PREFIX }}test-report
+          name: ${{ env.ARTIFACT_PREFIX }}test-report
           path: output/images/test-report.pdf
 
       - name: Generate XPath Coverage Report for ${{ env.TARGET }}
@@ -156,14 +156,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ env.PREFIX }}xpath-coverage-report
+          name: ${{ env.ARTIFACT_PREFIX }}xpath-coverage-report
           path: output/images/xpath-coverage-report.pdf
 
       - name: Upload Support Bundles as Artifact
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ env.PREFIX }}support-bundles
+          name: ${{ env.ARTIFACT_PREFIX }}support-bundles
           path: ${{ env.TEST_PATH }}/.log/last/support
           if-no-files-found: ignore
 
@@ -171,6 +171,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ env.PREFIX }}dut-syslog
+          name: ${{ env.ARTIFACT_PREFIX }}dut-syslog
           path: ${{ env.TEST_PATH }}/.log/last/logs.tar.gz
           if-no-files-found: ignore

@@ -64,7 +64,7 @@ env:
   NAME: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.name || inputs.name }}
   TARGET: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.target || inputs.target }}
   VARIANT: ${{ inputs.variant }}
-  PREFIX: ${{ inputs.variant && format('{0}-', inputs.variant) || '' }}
+  ARTIFACT_PREFIX: ${{ inputs.variant && format('{0}-', inputs.variant) || '' }}
   INFIX_REPO: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.infix_repo || inputs.infix_repo }}
   INFIX_BRANCH: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.infix_branch || inputs.infix_branch }}
 
@@ -194,4 +194,4 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           path: output/${{ steps.vars.outputs.tgz }}
-          name: ${{ env.PREFIX }}artifact-${{ env.TARGET }}
+          name: ${{ env.ARTIFACT_PREFIX }}artifact-${{ env.TARGET }}
