@@ -46,6 +46,9 @@ All notable changes to the project are documented in this file.
   reports every result in a notification.  The CLI `ping` and `tcpdump`
   commands and the WebUI Diagnostics page now use them, so NACM decides
   who may run a test
+- Operators can run every diagnostics tool, guests can ping and look up
+  names, see [NACM][nacm].  The rules for that are added to existing
+  configurations on upgrade
 - New CLI command `traceroute`, with `rounds` it shows loss and
   round-trip time per hop
 - New CLI command `show diagnostics`, lists the running ping,
