@@ -142,6 +142,7 @@ jobs:
           make test-dir="$(pwd)/$TEST_PATH" test-report
 
       - name: Upload Test Report as Artifact
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: ${{ env.ARTIFACT_PREFIX }}test-report
