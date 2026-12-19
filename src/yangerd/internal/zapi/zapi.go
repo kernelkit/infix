@@ -1,8 +1,8 @@
 // Package zapi implements a minimal ZAPI v6 client for FRR 10.5.
 //
 // It speaks only the subset of the Zebra wire protocol needed by
-// yangerd: Hello, RouterIDAdd, RedistributeAdd, and reading message
-// headers, which is all a change trigger needs.
+// yangerd: Hello, RedistributeAdd, and reading message headers, which
+// is all a change trigger needs.
 package zapi
 
 import (
@@ -122,12 +122,6 @@ func DecodeHeader(data []byte) (Header, error) {
 // We send zeros for everything (redistDefault=0 means ZEBRA_ROUTE_SYSTEM).
 func EncodeHello() []byte {
 	return make([]byte, 8)
-}
-
-// EncodeRouterIDAdd builds a RouterIDAdd message body.
-// Body is just the AFI value (1 byte).
-func EncodeRouterIDAdd(afi uint8) []byte {
-	return []byte{afi}
 }
 
 // EncodeRedistributeAdd builds a RedistributeAdd body.

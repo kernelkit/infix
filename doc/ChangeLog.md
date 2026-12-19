@@ -87,6 +87,8 @@ All notable changes to the project are documented in this file.
 
 ### Fixes
 
+- The routing table could be missing from the operational data until
+  the next route change, if the device was heavily loaded at boot
 - WebUI: "Reboot after successful upgrade" had no effect when the
   bundle was uploaded from the browser, and the progress of the
   installation was not shown
