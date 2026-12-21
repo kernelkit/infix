@@ -24,7 +24,7 @@ pid_t ctrnet_find(const char *ifname)
 	if (fexistf("/sys/class/net/%s", ifname))
 		return 0;      /* it's right here, not in a container */
 
-	pp = popenf("r", "ixcont --net %s find", ifname);
+	pp = popenf("r", "container --net %s find", ifname);
 	if (!pp)
 		return 0;
 
@@ -48,7 +48,7 @@ static char *ctrnet_find_ifalias(pid_t pid, const char *ifname)
 	char *ptr = NULL;
 	FILE *pp;
 
-	pp = popenf("r", "ixcont --net %s find ifname %d", ifname, pid);
+	pp = popenf("r", "container --net %s find ifname %d", ifname, pid);
 	if (!pp)
 		return NULL;
 
@@ -174,7 +174,7 @@ int ctrnet_netdag_gen_iface(struct dagger *net, const char *ifname,
 		fp = dagger_fopen_net_init(net, ifname, NETDAG_INIT_PRE, "ctrnet.sh");
 		if (!fp)
 			return -EIO;
-		fprintf(fp, "ixcont netchange %s\n", ifname);
+		fprintf(fp, "container netchange %s\n", ifname);
 		fclose(fp);
 	} else if (iface_is_ctrnet(dif)) {
 		/* No longer a container-network, give it back to the host. */
@@ -182,7 +182,7 @@ int ctrnet_netdag_gen_iface(struct dagger *net, const char *ifname,
 		if (!fp)
 			return -EIO;
 
-		fprintf(fp, "ixcont netdel %s\n", ifname);
+		fprintf(fp, "container netdel %s\n", ifname);
 		fprintf(fp, "rm -f " NETCONF_FILE "\n", ifname);
 
 		/* When both ends of a veth pair are in containers, neither end

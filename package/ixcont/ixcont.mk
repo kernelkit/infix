@@ -31,7 +31,7 @@ define IXCONT_INSTALL_TARGET_CMDS
 			--headers=$(TARGET_DIR)/usr/include/python$(PYTHON3_VERSION_MAJOR) \
 			--scripts=$(TARGET_DIR)/usr/libexec/ixcont \
 			--data=$(TARGET_DIR)
-	ln -sf /usr/libexec/ixcont/ixcont $(TARGET_DIR)/usr/sbin/ixcont
+	ln -sf /usr/libexec/ixcont/ixcont $(TARGET_DIR)/usr/sbin/container
 	$(INSTALL) -D -m 0644 $(IXCONT_PKGDIR)/container@.conf $(FINIT_D)/available/container@.conf
 	sed 's/restart:always/restart:10/' $(IXCONT_PKGDIR)/container@.conf \
 		> $(FINIT_D)/available/container-retry@.conf

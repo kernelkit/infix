@@ -368,10 +368,10 @@ cmd_collect()
     fi
 
     # Container information
-    if command -v ixcont >/dev/null 2>&1; then
-        collect containers/show.txt ixcont show
-        collect containers/images.txt ixcont show images
-        collect containers/volumes.txt ixcont show volumes
+    if command -v container >/dev/null 2>&1; then
+        collect containers/show.txt container show
+        collect containers/images.txt container show images
+        collect containers/volumes.txt container show volumes
         for state in /run/containers/*/state.json; do
             [ -f "$state" ] || continue
             name=$(basename "$(dirname "$state")")

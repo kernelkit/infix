@@ -109,7 +109,7 @@ All notable changes to the project are documented in this file.
   Infix itself, from the system image, e.g., a second web server or DNS
   and DHCP server with a configuration of its own as a content mount,
   see [Containers Without an Image][ctrsystem]
-  The `ixcont` tool replaces `podman` in the shell.  The admin-exec
+  The `container` tool replaces `podman` in the shell.  The admin-exec
   commands `container remove` and `container save`, and the port,
   detach and checksum options of `container run` and `container load`
   are gone, see [Containers][containers]

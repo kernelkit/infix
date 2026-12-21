@@ -103,7 +103,7 @@ static int del(const char *name)
 	erasef("%s/%s.json", _PATH_CONT, name);
 	systemf("initctl -bnq cond clear container-%s", name);
 	disable(name, NULL);
-	systemf("ixcont cleanup %s", name);
+	systemf("container cleanup %s", name);
 
 	return SR_ERR_OK;
 }
@@ -208,8 +208,8 @@ static int action(sr_session_ctx_t *session, uint32_t sub_id, const char *xpath,
 		return SR_ERR_INTERNAL;
 	cmd += 2;
 
-	DEBUG("RPC xpath %s, calling 'ixcont %s %s'", xpath, cmd, name);
-	if (systemf("ixcont %s %s >/dev/null", cmd, name))
+	DEBUG("RPC xpath %s, calling 'container %s %s'", xpath, cmd, name);
+	if (systemf("container %s %s >/dev/null", cmd, name))
 		return SR_ERR_INTERNAL;
 
 	return SR_ERR_OK;
@@ -225,7 +225,7 @@ static int oci_load(sr_session_ctx_t *session, uint32_t sub_id, const char *xpat
 	if (input_cnt > 1)
 		name = input[1].data.string_val;
 
-	if (systemf("ixcont load %s %s 2>&1 | logger -t confd -p local1.err -I $PPID", uri, name))
+	if (systemf("container load %s %s 2>&1 | logger -t confd -p local1.err -I $PPID", uri, name))
 		return SR_ERR_SYS;
 
 	return SR_ERR_OK;

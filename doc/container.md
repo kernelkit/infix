@@ -20,7 +20,7 @@ interface on the system.  Nothing is created or enabled behind your
 back.
 
 > [!IMPORTANT]
-> Containers are managed with the CLI commands, or the `ixcont` tool
+> Containers are managed with the CLI commands, or the `container` tool
 > from a shell prompt.  Calling `crun` directly bypasses the system's
 > bookkeeping.
 

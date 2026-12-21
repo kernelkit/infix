@@ -90,7 +90,7 @@ with infamy.Test() as test:
         until(lambda: c.running(RIGHT))
 
     with test.step(f"Verify {LEFT} reaches {RIGHT} over the internal VETH pair"):
-        pid = tgtssh.runsh(f"sudo ixcont pid {LEFT}").stdout.strip()
+        pid = tgtssh.runsh(f"sudo container pid {LEFT}").stdout.strip()
         assert pid.isdigit(), f"failed to get pid for container {LEFT}: {pid!r}"
 
         def reachable():

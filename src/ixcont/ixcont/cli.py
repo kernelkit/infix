@@ -209,7 +209,7 @@ def setup(name):
     netns = net.netns_path(name) if networks is not None else None
     config = bundle.build(cfg, img, rt, netns)
     # Records in our state that crun has started the container, and when
-    config["hooks"] = {"poststart": [{"path": "/usr/sbin/ixcont", "args": ["ixcont", "poststart"]}]}
+    config["hooks"] = {"poststart": [{"path": "/usr/sbin/container", "args": ["container", "poststart"]}]}
     with open(os.path.join(rt, "config.json"), "w") as f:
         json.dump(config, f, indent=2)
 
@@ -587,7 +587,7 @@ def reconcile():
 # --- entry ----------------------------------------------------------------
 
 def _parser():
-    p = argparse.ArgumentParser(prog="ixcont", description="Infix container runtime")
+    p = argparse.ArgumentParser(prog="container", description="Infix container runtime")
     p.add_argument("-a", "--all", action="store_true", help="include stopped containers")
     p.add_argument("-R", "--reset-volumes", action="store_true", help="upgrade: reset named volumes")
     p.add_argument("--net", metavar="IFNAME", help="find: interface to look up")
@@ -702,7 +702,7 @@ def main(argv=None):
             return 1
     except ContainerError as e:
         err(str(e))
-        print(f"ixcont: {e}", file=sys.stderr)
+        print(f"container: {e}", file=sys.stderr)
         return 1
     except Exception as e:  # noqa: BLE001 - anything else is a bug, name it in the log
         err(f"{args.cmd or 'hook'}: {type(e).__name__}: {e}")

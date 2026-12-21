@@ -53,7 +53,7 @@ with infamy.Test() as test:
         until(lambda: MESG in (curl(url, silent=True) or ""), attempts=10)
 
     with test.step("Verify the hostname in container 'web-system' is 'web-system'"):
-        out = tgtssh.runsh(f"sudo ixcont exec {NAME} hostname").stdout
+        out = tgtssh.runsh(f"sudo container exec {NAME} hostname").stdout
         assert out.strip() == NAME, f"hostname in container: {out!r}"
 
     with test.step("Verify container 'web-system' reports no image, and the system version as image ID"):
