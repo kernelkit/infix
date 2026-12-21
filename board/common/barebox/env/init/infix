@@ -16,5 +16,14 @@ global ddi.require_trust=${efi.secure_mode}
 
 keys -l os @efi
 
-lvm activate
+if [ "$bootsource" = "harddisk" ]; then
+    internal="/dev/disk${bootsource_instance}.internal"
+else
+    echo "TODO: Unsupported bootsource: $bootsource"
+fi
+
+if [ -e "$internal" ] && lvm activate "$internal"; then
+else
+    echo "ERROR: Internal VG not available"
+fi
 

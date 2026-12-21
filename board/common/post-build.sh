@@ -93,9 +93,12 @@ rm -f "$TARGET_DIR/etc/os-release"
     fi
 } > "$TARGET_DIR/etc/os-release"
 
-if [ -f "$TARGET_DIR"/loader/entries/os.conf ]; then
-    sed -i "s/@TITLE@/$IX_NAME $INFIX_VERSION/" \
-	"$TARGET_DIR"/loader/entries/os.conf
+if [ -d "$TARGET_DIR"/loader/entries ]; then
+    # Kernel arguments common to all boot loader entries
+    options="loglevel=4 usbcore.authorized_default=2"
+
+    sed -i -e "s/@TITLE@/$IX_NAME $INFIX_VERSION/" -e "s/@OPTIONS@/$options/" \
+	"$TARGET_DIR"/loader/entries/*.conf
 fi
 
 echo "$IX_TAGLINE $INFIX_VERSION -- $(date +"%b %e %H:%M %Z %Y")" > "$TARGET_DIR/etc/version"

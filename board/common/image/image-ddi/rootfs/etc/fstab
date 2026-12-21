@@ -2,8 +2,8 @@ tmpfs		/run		tmpfs	mode=0755,nosuid,nodev	0	0
 tmpfs		/media		tmpfs	mode=1755,nosuid,nodev	0	0
 tmpfs		/mnt/tmp	tmpfs	defaults		0	0
 
-/dev/disk/by-partuuid/82bb760e-c08e-11f1-a791-7bd312fe0c17  /boot/efi         vfat  defaults  0  0
-/dev/disk/by-partuuid/835b97d8-c08e-11f1-a2f7-73ad4bbf39e9  /boot/efi-backup  vfat  defaults  0  0
+/dev/disk/by-designation/esp         /boot/efi         vfat  defaults  0  0
+/dev/disk/by-designation/esp-backup  /boot/efi-backup  vfat  defaults  0  0
 /boot/efi	/mnt/aux	none	defaults,bind		0	0
 
 # Locate and mount /cfg, /home, /root and /var from the internal

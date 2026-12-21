@@ -1,7 +1,7 @@
 From 13ebec3f62a9ee69c3211f68a0d71ad6678b3402 Mon Sep 17 00:00:00 2001
 From: Tobias Waldekranz <tobias@waldekranz.com>
 Date: Tue, 3 Mar 2026 10:02:34 +0000
-Subject: [PATCH 2/2] image-hd: Support GROWFS flag on GPT partitions
+Subject: [PATCH 2/3] image-hd: Support GROWFS flag on GPT partitions
 Organization: Wires
 
 This is an indication to the operating system that the contained

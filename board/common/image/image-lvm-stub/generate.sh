@@ -9,10 +9,6 @@ mkdir -p "${WORKDIR}"/tmp
 
 "${BR2_EXTERNAL_INFIX_PATH}"/utils/lvm-mkinternal >"${WORKDIR}"/stub.lvm
 
-. $BR2_EXTERNAL_INFIX_PATH/board/common/rootfs/etc/partition-uuid
-[ -n "${BAREBOX_STATE_UUID}" ]
-[ -n "${ESP_UUID}" ]
-[ -n "${ESP_BACKUP_UUID}" ]
 
 cat <<EOF >"${WORKDIR}"/genimage.cfg
 image lvm-stub.disk {
@@ -22,19 +18,16 @@ image lvm-stub.disk {
 
 	partition esp {
 		partition-type-uuid = "esp"
-		partition-uuid = "$ESP_UUID"
 		image = "$BINARIES_DIR/barebox-esp.vfat"
 	}
 
 	partition esp-backup {
 		partition-type-uuid = "esp"
-		partition-uuid = "$ESP_BACKUP_UUID"
 		image = "$BINARIES_DIR/barebox-esp.vfat"
 	}
 
 	partition barebox-state {
 		partition-type-uuid = "barebox-state"
-		partition-uuid = "$BAREBOX_STATE_UUID"
 		size = 2048
 	}
 

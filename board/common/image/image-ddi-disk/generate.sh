@@ -10,34 +10,38 @@ mkdir -p "${WORKDIR}"/tmp
 "${BR2_EXTERNAL_INFIX_PATH}"/utils/lvm-mkinternal \
 	primary "${BINARIES_DIR}"/"${ARTIFACT}".raw >"${WORKDIR}"/internal.lvm
 
-. $BR2_EXTERNAL_INFIX_PATH/board/common/rootfs/etc/partition-uuid
-[ -n "${BAREBOX_STATE_UUID}" ]
-[ -n "${ESP_UUID}" ]
-[ -n "${ESP_BACKUP_UUID}" ]
+case "${SECT_4K}" in
+    y)
+	blksz=4096
+	statesz=4096
+	;;
+    *)
+	blksz=512
+	statesz=2048
+	;;
+esac
 
 cat <<EOF >"${WORKDIR}"/genimage.cfg
 
 image ${ARTIFACT}.disk {
 	hdimage {
 		partition-table-type = "gpt"
+		sector-size = ${blksz}
 	}
 
 	partition esp {
 		partition-type-uuid = "esp"
-		partition-uuid = "$ESP_UUID"
 		image = "$BINARIES_DIR/barebox-esp.vfat"
 	}
 
 	partition esp-backup {
-		partition-type-uuid = "esp"
-		partition-uuid = "$ESP_BACKUP_UUID"
+		partition-type-uuid = "xbootldr"
 		image = "$BINARIES_DIR/barebox-esp.vfat"
 	}
 
 	partition barebox-state {
 		partition-type-uuid = "barebox-state"
-		partition-uuid = "$BAREBOX_STATE_UUID"
-		size = 2048
+		size = ${statesz}
 	}
 
 	partition internal {

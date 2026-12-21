@@ -113,7 +113,7 @@ ifeq ($(BR2_PACKAGE_FEATURE_WIFI_INTEL),y)
 FEATURE_WIFI_DEPENDENCIES += linux-firmware
 define FEATURE_WIFI_INSTALL_INTEL
 	$(INSTALL) -D -m 0644 -t $(TARGET_DIR)/lib/firmware \
-		$(LINUX_FIRMWARE_DIR)/iwlwifi-ty-a0-gf-a0{-89.ucode,.pnvm}
+		$(LINUX_FIRMWARE_DIR)/intel/iwlwifi/iwlwifi-ty-a0-gf-a0{-89.ucode,.pnvm}
 endef
 FEATURE_WIFI_POST_INSTALL_TARGET_HOOKS += FEATURE_WIFI_INSTALL_INTEL
 endif

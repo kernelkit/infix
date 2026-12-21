@@ -1,7 +1,7 @@
 From 557bb6ebede417249e3df2a8fb7340a5cae0684e Mon Sep 17 00:00:00 2001
 From: Joachim Wiberg <troglobit@gmail.com>
 Date: Sun, 8 Mar 2026 04:33:56 +0100
-Subject: [PATCH 1/2] hdimage: add gpt-protective-first option for hybrid MBR
+Subject: [PATCH 1/3] hdimage: add gpt-protective-first option for hybrid MBR
 Organization: Wires
 
 In a hybrid MBR the conventional layout (used by gdisk and others) is:

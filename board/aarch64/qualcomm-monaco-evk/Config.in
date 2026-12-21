@@ -1,0 +1,7 @@
+config BR2_PACKAGE_QUALCOMM_MONACO_EVK
+	bool "Qualcomm Monaco EVK"
+	depends on BR2_aarch64
+	select BR2_PACKAGE_LINUX_FIRMWARE
+	select BR2_PACKAGE_LINUX_FIRMWARE_QCOM_QUPV3
+	help
+	  Qualcomm Monaco (QCS8300) Evaluation Kit

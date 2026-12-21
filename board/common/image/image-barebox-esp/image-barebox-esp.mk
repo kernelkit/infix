@@ -4,6 +4,6 @@
 #
 ################################################################################
 
-IMAGE_BAREBOX_ESP_CONFIG_VARS := KEY CERT
+IMAGE_BAREBOX_ESP_CONFIG_VARS := SECT_4K KEY CERT
 
 $(eval $(ix-image))
