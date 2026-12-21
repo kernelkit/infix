@@ -1,5 +1,5 @@
 pkglibexec_SCRIPTS = bareboxcfg check-config gen-config gen-hostname gen-interfaces gen-motd \
-		     gen-hardware gen-version mstpd-wait-online wait-interface
+		     gen-hardware gen-version mstpd-wait-online wait-dad wait-interface
 if PPPOE
 pkglibexec_PROGRAMS = pppmon
 pppmon_SOURCES     = pppmon.c

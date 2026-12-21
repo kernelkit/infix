@@ -1,0 +1,15 @@
+#!/bin/sh
+#
+# Block until no interface with link has a tentative IPv6 address
+
+timeout=${1:-5}
+
+for _ in $(seq $((timeout * 10))); do
+    ip -6 -j addr show tentative | jq -e 'any(.[]; (.flags | index("LOWER_UP"))
+	and any(.addr_info[]; .dadfailed != true))' >/dev/null || exit 0
+    sleep .1
+done
+
+logger -I $$ -p user.warning -t wait-dad \
+       "Timeout waiting for IPv6 duplicate address detection"
+exit 1

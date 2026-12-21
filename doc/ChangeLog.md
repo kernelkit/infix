@@ -211,6 +211,8 @@ All notable changes to the project are documented in this file.
   failed with `Operation not supported (-95)`, now with the reason
 - A bridge with, e.g., LLDP in `ieee-group-forward` did not forward it
   between switch ports on LAN969x
+- WireGuard: a tunnel to a peer with an IPv6 endpoint could stay down
+  when both ends were configured, or booted, at the same time
 
 [upgrade-upload]: https://www.kernelkit.org/infix/latest/upgrade/#uploading-a-bundle
 [upgrade-check]: https://www.kernelkit.org/infix/latest/upgrade/#startup-configuration-check
