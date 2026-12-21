@@ -25,36 +25,37 @@
     {{/* One wrapping row: the target grows to fill the left; the per-tool
          option fields flow to its right, and Source interface + Address
          family always come last on the line.  Per-tool fields show/hide
-         via the [hidden] attr driven by JS keyed on data-tool. */}}
+         via the [hidden] attr driven by JS keyed on data-tools, and the
+         name of a field is its parameter in the request. */}}
     <div class="diag-row">
-      <label class="diag-field diag-field-grow">
+      <label class="diag-field diag-field-grow diag-opt" data-tools="ping traceroute scan dns">
         <span class="diag-label" data-target-label>Target host or address</span>
         <input type="text" class="cfg-input diag-target" name="target"
                placeholder="hostname or IP" list="diag-history">
       </label>
 
-      <label class="diag-field diag-opt" data-tool="ping">
+      <label class="diag-field diag-opt" data-tools="ping">
         <span class="diag-label">Count</span>
         <input type="number" class="cfg-input diag-count" name="count" value="3" min="1" max="100">
       </label>
-      <label class="diag-field diag-opt" data-tool="ping">
+      <label class="diag-field diag-opt" data-tools="ping">
         <span class="diag-label">Size</span>
         <input type="number" class="cfg-input diag-size" name="size" value="56" min="0" max="65500">
       </label>
 
-      <label class="diag-field diag-opt" data-tool="traceroute">
+      <label class="diag-field diag-opt" data-tools="traceroute">
         <span class="diag-label">Max hops</span>
         <input type="number" class="cfg-input diag-maxhops" name="maxhops" value="30" min="1" max="64">
       </label>
 
-      <label class="diag-field diag-opt" data-tool="traceroute">
+      <label class="diag-field diag-opt" data-tools="traceroute">
         <span class="diag-label">Rounds</span>
         <input type="number" class="cfg-input diag-rounds" name="rounds" value="1" min="1" max="3600">
       </label>
 
-      <label class="diag-field diag-opt" data-tool="scan">
+      <label class="diag-field diag-opt" data-tools="scan">
         <span class="diag-label">Scan type</span>
-        <select class="cfg-input diag-scan" name="scan">
+        <select class="cfg-input" name="scan">
           <option value="common-ports">Common ports (top 100)</option>
           <option value="ports">Ports (top 1000)</option>
           <option value="services">Services and versions</option>
@@ -62,20 +63,20 @@
         </select>
       </label>
 
-      <label class="diag-field diag-only-net">
+      <label class="diag-field diag-opt" data-tools="ping traceroute scan">
         <span class="diag-label">Source interface</span>
-        <select class="cfg-input diag-iface" name="iface">
+        <select class="cfg-input" name="iface">
           <option value="">Auto</option>
           {{range .Interfaces}}<option value="{{.}}">{{.}}</option>{{end}}
         </select>
       </label>
 
-      <label class="diag-field">
+      <label class="diag-field diag-opt" data-tools="ping traceroute scan dns">
         <span class="diag-label">Address family</span>
         <select class="cfg-input diag-family" name="family">
-          <option value="auto">Auto</option>
-          <option value="4">IPv4</option>
-          <option value="6">IPv6</option>
+          <option value="">Auto</option>
+          <option value="ipv4">IPv4</option>
+          <option value="ipv6">IPv6</option>
         </select>
       </label>
     </div>

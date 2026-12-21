@@ -336,11 +336,8 @@ func (h *DiagnosticsHandler) Run(w http.ResponseWriter, r *http.Request) {
 // setFamily puts the address family chosen in the form in the input of
 // a session, nothing for Auto.
 func setFamily(in map[string]any, family string) {
-	switch family {
-	case "4":
-		in["address-family"] = "ipv4"
-	case "6":
-		in["address-family"] = "ipv6"
+	if family == "ipv4" || family == "ipv6" {
+		in["address-family"] = family
 	}
 }
 

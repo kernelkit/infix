@@ -100,7 +100,7 @@ func TestPingStreamsSessionNotifications(t *testing.T) {
 			`{"sent":2,"received":1,"loss":50,"min":412,"avg":412,"max":412}}`)
 	srv, input := fakeDiagServer(t, "start-reachability", events, 0)
 
-	out := runRequest(srv, "tool=ping&target=192.0.2.1&count=2&family=4")
+	out := runRequest(srv, "tool=ping&target=192.0.2.1&count=2&family=ipv4")
 
 	in := input()
 	if in["destination"] != "192.0.2.1" || in["count"] != float64(2) || in["address-family"] != "ipv4" {
@@ -205,7 +205,7 @@ func TestResolveListsLookupAnswers(t *testing.T) {
 	tmpl := template.Must(template.ParseFS(os.DirFS("../../templates"), "pages/diagnostics.html"))
 	h := &DiagnosticsHandler{RC: restconf.NewClient(srv.URL, true), Template: tmpl}
 	rec := httptest.NewRecorder()
-	h.Resolve(rec, diagRequest("/maintenance/diagnostics/resolve?name=example.com&family=6"))
+	h.Resolve(rec, diagRequest("/maintenance/diagnostics/resolve?name=example.com&family=ipv6"))
 
 	in := input()
 	if in["host"] != "example.com" || in["address-family"] != "ipv6" {

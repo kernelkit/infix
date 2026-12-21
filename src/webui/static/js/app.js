@@ -3340,12 +3340,6 @@ function renderCfgLog() {
     }
   }
 
-  // Tools that take a network target + source interface (everything but
-  // DNS, which resolves a name and has no source-interface concept here).
-  function isNetTool(tool) {
-    return tool === 'ping' || tool === 'traceroute' || tool === 'scan';
-  }
-
   function setActiveTool(card, tool) {
     card.dataset.active = tool;
 
@@ -3353,14 +3347,9 @@ function renderCfgLog() {
       t.classList.toggle('active', t.getAttribute('data-tool') === tool);
     });
 
-    // Show only the option fields belonging to this tool.
+    // Show only the fields belonging to this tool.
     card.querySelectorAll('.diag-opt').forEach(function (o) {
-      o.hidden = o.getAttribute('data-tool') !== tool;
-    });
-
-    // Source interface only applies to the network tools.
-    card.querySelectorAll('.diag-only-net').forEach(function (el) {
-      el.hidden = !isNetTool(tool);
+      o.hidden = o.getAttribute('data-tools').split(' ').indexOf(tool) < 0;
     });
 
     // Retarget the input label/placeholder per tool.
@@ -3468,29 +3457,12 @@ function renderCfgLog() {
     c[7].textContent = hop.worst.toFixed(1);
   }
 
+  // The fields shown for the active tool, each under its name.
   function diagBuildURL(card) {
-    var tool = card.dataset.active;
-    var q = new URLSearchParams({ csrf: diagCSRF() });
-    q.set('tool', tool);
-    q.set('target', card.querySelector('.diag-target').value.trim());
-    q.set('family', card.querySelector('.diag-family').value);
-    if (isNetTool(tool)) {
-      q.set('iface', card.querySelector('.diag-iface').value);
-    }
-    if (tool === 'ping') {
-      var count = card.querySelector('.diag-count');
-      var size = card.querySelector('.diag-size');
-      if (count) q.set('count', count.value);
-      if (size) q.set('size', size.value);
-    } else if (tool === 'traceroute') {
-      var maxhops = card.querySelector('.diag-maxhops');
-      if (maxhops) q.set('maxhops', maxhops.value);
-      var rounds = card.querySelector('.diag-rounds');
-      if (rounds) q.set('rounds', rounds.value);
-    } else if (tool === 'scan') {
-      var scan = card.querySelector('.diag-scan');
-      if (scan) q.set('scan', scan.value);
-    }
+    var q = new URLSearchParams({ csrf: diagCSRF(), tool: card.dataset.active });
+    card.querySelectorAll('.diag-opt:not([hidden]) [name]').forEach(function (el) {
+      q.set(el.name, el.value.trim());
+    });
     return '/maintenance/diagnostics/run?' + q.toString();
   }
 
