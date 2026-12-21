@@ -7,7 +7,7 @@ of two reasons, with a directory each, see image.py.
 import os
 
 RUN = "/run/containers"               # confd writes <name>.json here
-NETCONF = os.path.join(RUN, "net")    # confd writes <ifname>.json here
+NETCONF = "/run/container-networks"   # confd writes <ifname>.json here
 NETNS = "/run/netns"
 
 VAR = "/var/lib/containers"

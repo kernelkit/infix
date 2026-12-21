@@ -7,7 +7,7 @@
 #include "ctrnet.h"
 #include "interfaces.h"
 
-#define NETCONF_DIR  "/run/containers/net"
+#define NETCONF_DIR  "/run/container-networks"
 #define NETCONF_FILE NETCONF_DIR "/%s.json"
 
 /*

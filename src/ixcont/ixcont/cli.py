@@ -575,7 +575,7 @@ def reconcile():
     names = conf_names()
     for entry in os.listdir(paths.RUN):
         path = os.path.join(paths.RUN, entry)
-        if os.path.isdir(path) and entry != "net" and entry not in names:
+        if os.path.isdir(path) and entry not in names:
             _teardown_runtime(entry)
             shutil.rmtree(path, ignore_errors=True)
     _adopt_volumes()

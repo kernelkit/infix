@@ -5,7 +5,7 @@ Each container with interfaces gets a named network namespace,
 in and addressed first.  An interface is created and connected by confd
 like any other, here it is only moved into the namespace, with the
 addresses of its ietf-ip configuration and the routes of the container,
-which confd describes in /run/containers/net/<ifname>.json.
+which confd describes in /run/container-networks/<ifname>.json.
 
 The host's name of a moved interface is kept in ifalias, so yangerd can
 report it under its configured name.  What is to be given back is in the
