@@ -3437,6 +3437,12 @@ make apply-ext4         # build an ext4 rootfs (needed for boards
 make apply-mirror       # prefer an internal download mirror
                         # (BR2_PRIMARY_SITE) over upstream sites,
                         # see utils/mirror-sync.sh for populating it
+make apply-aarch64-ddi  # build DDI images booted by Barebox as an
+                        # EFI payload, instead of FIT images
+                        # (aarch64 only)
+make apply-ddi-4k       # generate DDI images for storage with
+                        # 4096 byte sectors, e.g. some UFS and
+                        # NVMe disks
 </code></pre></div>
 <p>The <code>apply-*</code> targets require an existing <code>.config</code> (i.e. you must have
 already run a <code>make &lt;board&gt;_defconfig</code>).  The snippet is merged using
