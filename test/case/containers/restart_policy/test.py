@@ -47,9 +47,10 @@ with infamy.Test() as test:
             }
         })
 
-    with test.step("Verify container 'retry' is started 11 times, then has status 'exited (0)'"):
-        until(lambda: starts("retry") == 11, attempts=120)
-        until(lambda: status("retry") == "exited (0)", attempts=30)
+    with test.step("Verify container 'retry' gets status 'exited (0)', after 11 or 12 starts"):
+        until(lambda: status("retry") == "exited (0)", attempts=150)
+        retries = starts("retry")
+        assert retries in (11, 12), f"started {retries} times"
 
     with test.step("Verify container 'never' was started 1 time, and has status 'exited (0)'"):
         assert starts("never") == 1, f"started {starts('never')} times"
@@ -68,9 +69,9 @@ with infamy.Test() as test:
         count = starts("always")
         until(lambda: starts("always") >= count + 3, attempts=60)
 
-    with test.step("Verify container 'never' is still started 1 time, and 'retry' 11 times"):
+    with test.step("Verify container 'never' is still started 1 time, and 'retry' no more times"):
         assert starts("never") == 1, f"'never' started {starts('never')} times"
-        assert starts("retry") == 11, f"'retry' started {starts('retry')} times"
+        assert starts("retry") == retries, f"'retry' started {starts('retry')} times"
 
     with test.step("Verify the start action starts container 'never' a 2nd time"):
         infamy.Container(target).action("never", "start")

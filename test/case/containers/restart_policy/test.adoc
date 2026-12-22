@@ -23,11 +23,11 @@ image::topology.svg[Container Restart Policy topology, align=center, scaledwidth
 
 . Set up topology and attach to target DUT
 . Create containers 'never', 'retry' and 'always', running /bin/sleep 1
-. Verify container 'retry' is started 11 times, then has status 'exited (0)'
+. Verify container 'retry' gets status 'exited (0)', after 11 or 12 starts
 . Verify container 'never' was started 1 time, and has status 'exited (0)'
 . Set hostname to 'changed'
 . Verify container 'always' is started 3 more times
-. Verify container 'never' is still started 1 time, and 'retry' 11 times
+. Verify container 'never' is still started 1 time, and 'retry' no more times
 . Verify the start action starts container 'never' a 2nd time
 
 
