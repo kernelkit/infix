@@ -49,6 +49,12 @@ submodule infix-if-wifi {
      - Security: WPA2/WPA3 with keystore integration
      - Operational state: Connection status, RSSI, client lists";
 
+  revision 2026-12-22 {
+    description
+      "Correct the description of mesh-point forwarding.";
+    reference "internal";
+  }
+
   revision 2026-12-10 {
     description
       "Add the get-mesh-paths action to mesh-point, lists the mesh
@@ -873,12 +879,17 @@ submodule infix-if-wifi {
               type boolean;
               default true;
               description
-                "Enable layer-2 mesh forwarding (mesh_fwding).
+                "Relay traffic between other mesh points.
 
-                 When true, the mesh interface can be added to a Linux
-                 bridge for transparent L2 connectivity (mesh portal).
+                 When true, mesh points that are out of range of each
+                 other can communicate through this one.
 
-                 When false, only locally destined traffic is received.";
+                 When false, this mesh point only handles its own traffic
+                 and that of the bridge it is a port of.  Mesh points that
+                 depend on it to reach each other lose contact.
+
+                 Does not affect whether the interface can be a bridge
+                 port.";
             }
 
             container security {
