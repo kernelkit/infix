@@ -24,6 +24,7 @@ type Station struct {
 	TxRetries     uint32
 	TxFailed      uint32
 	HasTxStatus   bool // the driver reports retries and failures
+	Established   bool // the peer link of a mesh peer is up
 }
 
 // Stations dumps the station table of ifindex.
@@ -106,6 +107,8 @@ func parseStationInfo(st *Station, data []byte) {
 		case unix.NL80211_STA_INFO_TX_FAILED:
 			st.TxFailed = ad.Uint32()
 			st.HasTxStatus = true
+		case unix.NL80211_STA_INFO_PLINK_STATE:
+			st.Established = ad.Uint8() == unix.NL80211_PLINK_ESTAB
 		}
 	}
 }
