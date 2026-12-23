@@ -698,6 +698,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#example-web-server-with-its-own-address" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example: Web Server with Its Own Address
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -799,6 +810,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#containers-without-an-image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Containers Without an Image
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#embedded-container-images" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -877,10 +899,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#container-bridge" class="md-nav__link">
+  <a href="#container-behind-a-bridge" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Container Bridge
+        Container Behind a Bridge
       
     </span>
   </a>
@@ -3056,6 +3078,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#example-web-server-with-its-own-address" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example: Web Server with Its Own Address
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3157,6 +3190,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#containers-without-an-image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Containers Without an Image
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#embedded-container-images" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3235,10 +3279,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#container-bridge" class="md-nav__link">
+  <a href="#container-behind-a-bridge" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Container Bridge
+        Container Behind a Bridge
       
     </span>
   </a>
@@ -3475,21 +3519,24 @@
 
 <h1 id="docker-container-support">Docker Container Support<a class="headerlink" href="#docker-container-support" title="Permanent link">¶</a></h1>
 <p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../img/docker.webp" data-desc-position="bottom"><img align="right" alt="Docker whale" src="../img/docker.webp" width="360"></a></p>
-<p>Infix comes with native support for Docker containers using <a href="https://podman.io">podman</a>.
+<p>Infix comes with native support for OCI (Docker) containers, run with
+the <a href="https://github.com/containers/crun">crun</a> runtime and supervised by the system's service manager.
 The <a href="https://github.com/kernelkit/infix/blob/main/src/confd/yang/confd/infix-containers.yang">YANG model</a> describes the current level of support, complete
 enough to run both system and application containers.</p>
 <p>Key design features of Infix, like using Linux switchdev, allow users to
 assign switch ports directly to containers, not just bridged VETH pairs.
 This is a rare and in many cases <em>unique</em> feature of Infix.</p>
 <p>All network specific settings are done using the IETF interfaces YANG
-model, with augments for containers to ensure smooth integration with
-container networking in podman.</p>
+model.  A container gets its network from the interfaces handed to it,
+and everything outside the container, like bridges, routing, port
+forwarding and masquerading, is set up the same way as for any other
+interface on the system.  Nothing is created or enabled behind your
+back.</p>
 <div class="admonition tip">
 <p class="admonition-title">Important</p>
-<p>Even though the <code>podman</code> command can be used directly from a shell
-prompt, we strongly recommend using the CLI commands instead.  They
-employ the services of a wrapper <code>container</code> script which handles the
-integration of Docker containers in the system.</p>
+<p>Containers are managed with the CLI commands, or the <code>container</code> tool
+from a shell prompt.  Calling <code>crun</code> directly bypasses the system's
+bookkeeping.</p>
 </div>
 <h2 id="caution">Caution<a class="headerlink" href="#caution" title="Permanent link">¶</a></h2>
 <p>A word of warning.  Containers can run on your system in privileged
@@ -3521,9 +3568,12 @@ that it has secure boot enabled.</p>
 <li>enter <code>configure</code> context, then <code>edit container NAME</code></li>
 </ol>
 <p>The first is useful mostly for testing, or running single commands in
-an image.  It is a wrapper for <code>podman run -it --rm ...</code>.</p>
+an image.  Nothing of it persists, and it ends when you press Ctrl-C or
+leave the session.  The command replaces the default command of the
+image, not its entrypoint: with an image that has an entrypoint, e.g.,
+an init process, the command is passed to that entrypoint as arguments.</p>
 <p>The second creates a read-only container that by default automatically
-start at every boot.   It basically wraps <code>podman create ...</code>.</p>
+starts at every boot.</p>
 <p>When non-volatile storage is needed two complementary options exist:</p>
 <ul>
 <li><strong>Volumes:</strong> data stored in a volume is persisted until explicitly
@@ -3533,9 +3583,8 @@ start at every boot.   It basically wraps <code>podman create ...</code>.</p>
   mounted into the container is kept along with the container
   configuration in the device's <code>startup-config</code></li>
 </ul>
-<p>Podman ensures (using tmpfs) all containers have writable directories
-for certain critical file system paths: <code>/dev</code>, <code>/dev/shm</code>, <code>/run</code>,
-<code>/tmp</code>, and <code>/var/tmp</code>.  Meaning, what you most often need is writable
+<p>All containers get writable <code>tmpfs</code> directories for certain critical
+file system paths: <code>/dev</code>, <code>/dev/shm</code>, <code>/run</code>, <code>/tmp</code>, and <code>/var/tmp</code>.  Meaning, what you most often need is writable
 volumes for <code>/var/lib</code> and <code>/etc</code>, or only file mounts for a few files
 in <code>/etc</code>.  The <a href="#container-requirements">actual requirements</a> depend on
 your container image and application to run.</p>
@@ -3549,70 +3598,107 @@ virtualization, containers reuse the host's CPU and kernel.</p>
 <h3 id="example-hello-world">Example: Hello World<a class="headerlink" href="#example-hello-world" title="Permanent link">¶</a></h3>
 <p>Classic Hello World:</p>
 <pre class="cli"><code>admin@example:/&gt; <b>container run docker://hello-world</b>
-Starting docker://hello-world :: use Ctrl-p Ctrl-q to detach
-Trying to pull docker.io/library/hello-world:latest...
+Pulling docker://hello-world
 Getting image source signatures
-Copying blob c1ec31eb5944 done
-Copying config d2c94e258d done
+Copying blob 17eec7bbc9d7 done
+Copying config 1b44b5a3e0 done
 Writing manifest to image destination
-Storing signatures
+Converting docker://hello-world to /var/lib/containers/cache/hello-world-6ca6644380b8.sif
 
 Hello from Docker!
 This message shows that your installation appears to be working correctly.
 </code></pre>
 
 <h3 id="example-web-server">Example: Web Server<a class="headerlink" href="#example-web-server" title="Permanent link">¶</a></h3>
-<p>A web server with <a href="https://hub.docker.com/_/nginx">nginx</a>, using standard docker bridge.  Podman will
-automatically create a VETH pair for us, connecting the container to the
-<code>docker0</code> bridge:</p>
+<p>A small web server that shares the network of the system, which is the
+simplest way to give a container a network.  It listens on port 8080,
+port 80 is taken by the web server of the system itself:</p>
 <pre class="cli"><code>admin@example:/&gt; <b>configure</b>
-admin@example:/config/&gt; <b>edit interface docker0</b>
-admin@example:/config/interface/docker0/&gt; <b>set container-network</b>
-admin@example:/config/interface/docker0/&gt; <b>end</b>
+admin@example:/config/&gt; <b>edit container web</b>
+admin@example:/config/container/web/&gt; <b>set image docker://ghcr.io/kernelkit/curios-httpd:edge</b>
+admin@example:/config/container/web/&gt; <b>set command "/usr/sbin/httpd -f -v -p 8080"</b>
+admin@example:/config/container/web/&gt; <b>set network host</b>
+admin@example:/config/container/web/&gt; <b>leave</b>
+admin@example:/&gt; <b>show container</b>
+</code></pre>
+
+<p>Exit to the shell and verify the service with curl:</p>
+<pre class="cli"><code>admin@example:~$ <b>curl http://localhost:8080</b>
+</code></pre>
+
+<p>A container with host networking sees every interface of the system,
+and anything it listens on is reachable on every address of the system.
+To give a container a network of its own instead, hand it an interface,
+as in the next example and in <a href="#networking-and-containers">Networking and
+Containers</a>, which also shows the classic
+setup with containers behind a <code>docker0</code> bridge.</p>
+<h3 id="example-web-server-with-its-own-address">Example: Web Server with Its Own Address<a class="headerlink" href="#example-web-server-with-its-own-address" title="Permanent link">¶</a></h3>
+<p>A web server with <a href="https://hub.docker.com/_/nginx">nginx</a>, connected to the host with a VETH pair.
+The <code>web</code> end of the pair is handed to the container, with its address
+and a default route back to the host:</p>
+<pre class="cli"><code>admin@example:/&gt; <b>configure</b>
+admin@example:/config/&gt; <b>edit interface veth0</b>
+admin@example:/config/interface/veth0/&gt; <b>set veth peer web</b>
+admin@example:/config/interface/veth0/&gt; <b>set ipv4 address 192.168.0.1 prefix-length 24</b>
+admin@example:/config/interface/veth0/&gt; <b>end</b>
+admin@example:/config/&gt; <b>edit interface web</b>
+admin@example:/config/interface/web/&gt; <b>set ipv4 address 192.168.0.2 prefix-length 24</b>
+admin@example:/config/interface/web/&gt; <b>set container-network route 0.0.0.0/0 gateway 192.168.0.1</b>
+admin@example:/config/interface/web/&gt; <b>end</b>
 admin@example:/config/&gt; <b>edit container web</b>
 admin@example:/config/container/web/&gt; <b>set image docker://nginx:alpine</b>
-admin@example:/config/container/web/&gt; <b>set network publish 8080:80</b>
-admin@example:/config/container/web/&gt; <b>set network interface docker0</b>
+admin@example:/config/container/web/&gt; <b>set network interface web</b>
 admin@example:/config/container/web/&gt; <b>set volume cache target /var/cache</b>
 admin@example:/config/container/web/&gt; <b>leave</b>
 admin@example:/&gt; <b>show container</b>
 </code></pre>
 
-<p>Exit to the shell and verify the service with curl, or try to attach
-to your device's IP address using your browser:</p>
-<pre class="cli"><code>admin@example:~$ <b>curl http://localhost:8080</b>
+<p>Exit to the shell and verify the service with curl:</p>
+<pre class="cli"><code>admin@example:~$ <b>curl http://192.168.0.2</b>
 </code></pre>
 
-<p>or connect to port 8080 of your running Infix system with a browser.
+<p>To reach the web server from other networks, forward a port to it in
+the firewall, see <a href="#container-behind-a-bridge">Container Behind a Bridge</a>.
 See the following sections for how to add more interfaces and manage
 your container at runtime.</p>
 <h2 id="container-images">Container Images<a class="headerlink" href="#container-images" title="Permanent link">¶</a></h2>
-<p>The underlying <code>podman</code> project supports importing and fetching images in
-a variety of ways, the most common ones are also supported by Infix.  In
-this section we present how to use them and in the next section we show
-how to upgrade to a newer base image.</p>
+<p>A container runs from a single image file in the <a href="https://github.com/apptainer/sif">Singularity Image
+Format</a> (SIF): a compressed, read-only file system with what the
+image says about itself, e.g., the command to start.  The file is never
+unpacked, the container runs straight from it.</p>
+<p>Docker images, i.e., <a href="https://github.com/opencontainers/image-spec/blob/main/image-layout.md">OCI images</a> from a registry or as an archive
+produced by <code>docker save</code> or the Docker <a href="https://docs.docker.com/build/exporters/oci-docker/">OCI exporter</a>, are converted
+to a SIF image when they are fetched.  The result is the same as for a
+SIF image you provide yourself, with one difference: an image converted
+on the device has no signature.</p>
+<p>In this section we present where images can come from and in the next
+section we show how to upgrade to a newer base image.</p>
 <p>The CLI help shows:</p>
 <pre class="cli"><code>admin@example:/config/container/system/&gt; <b>help image</b>
 <b>NAME</b>
     image &lt;string&gt;
 
 <b>DESCRIPTION</b>
-    Docker image for the container: [transport]name[:tag|@digest]
+    Image for the container: [transport]name[:tag|@digest]
 
+    A container runs from a SIF image file, read-only and as it is.
+    An image in any other format is converted to one first, which
+    leaves it without a signature.
+
+    /lib/oci/name.sif            -- SIF image in the system, or in any file
+    oci-archive:/media/usb/arch  -- OCI archive, in .tar or .tar.gz format
     quay.io/username/myimage     -- Pull myimage:latest
     docker://busybox             -- Pull busybox:latest from Docker Hub
     docker://ghcr.io/usr/img     -- Pull img:latest from GitHub packages
+    docker-archive:/tmp/archive  -- Archive from docker save
     dir:/media/usb/myimage:1.1   -- Use myimage v1.1 from USB media
-    docker-archive:/tmp/archive  -- Use archive:latest from tarball
-    oci-archive:/lib/oci/archive -- Use archive:latest from OCI archive
-                                    May be in .tar or .tar.gz format
 
-    Additionally, the following URIs are also supported for setups
-    that do not use a HUB or similar.  Recommend using 'checksum'!
+    Additionally, a SIF image or an archive can be fetched, for
+    setups that do not use a HUB or similar.  Recommend using 'checksum'!
 
-    ftp://addr/path/to/archive   -- Downloaded using wget
-    http://addr/path/to/archive  -- Downloaded using curl
-    https://addr/path/to/archive -- Downloaded using curl
+    ftp://addr/path/to/image
+    http://addr/path/to/image
+    https://addr/path/to/image
 
     Note: if a remote repository cannot be reached, the creation of the
           container will be put on a queue that retries pull every time
@@ -3624,22 +3710,28 @@ how to upgrade to a newer base image.</p>
 <p>The built-in help system in the CLI is generated from the YANG model,
 so the same information is also available for remote NETCONF users.</p>
 </div>
-<p>The two most common variants are <code>docker://</code> and <code>oci-archive:/</code>.</p>
-<p>The former requires a working Docker registry and the latter operates on
-a plain OCI archive.  Infix does not come with a built-in registry, so
-the <code>docker://</code> option is best used with external services, which in
-turn require <a href="../networking/">networking</a> to be up.  In a deployment phase the
-easiest may be to set up a single interface on your host system with
-DHCP client.</p>
-<p>The default method is <code>docker://</code>, so when setting the <code>image</code> for your
-container, you can omit the <code>docker://</code> prefix.  You can also use the
-admin-exec command <code>container pull docker://...</code>, and when configuring a
-container <code>podman</code> will check first if it has the image before trying to
-download anything.  (See also the upgrade section, below.)</p>
-<p>The <code>oci-archive:/</code> is interesting since many users may not have, or do
-not want to, publish their images in a registry.  Use the Docker <a href="https://docs.docker.com/build/exporters/oci-docker/">OCI
-exporter</a> or any other tool that supports generating <a href="https://github.com/opencontainers/image-spec/blob/main/image-layout.md">OCI Image</a>
-format.  Infix supports loading both <code>.tar</code> or <code>.tar.gz</code> formats.</p>
+<p>The three most common variants are <code>/lib/oci/NAME.sif</code>, an image embedded
+in the Infix image, <code>docker://</code> for an image pulled from a registry, and
+<code>https://</code> for a SIF image or an archive fetched at first start.</p>
+<p>The <code>docker://</code> option requires a registry reachable over the network,
+which in turn requires <a href="../networking/">networking</a> to be up.  In a deployment phase
+the easiest may be to set up a single interface on your host system
+with DHCP client.  The default method is <code>docker://</code>, so when setting
+the <code>image</code> for your container, you can omit the <code>docker://</code> prefix.  A
+name without a registry, e.g. <code>nginx:alpine</code>, is looked up on Docker Hub.
+You can also use the admin-exec command <code>container pull docker://...</code>,
+and when configuring a container Infix checks first if it already has
+the image before trying to download anything.  (See also the upgrade
+section, below.)</p>
+<p>An image you pull, or load as shown below, is kept until you remove it
+with <code>container prune</code>, also over a reboot and when no container uses
+it yet.  An image that was fetched for a container, because its
+configuration named one the system did not have, is removed when no
+container in the configuration uses it any longer.</p>
+<p>Many users may not have, or do not want to, publish their images in a
+registry.  Use the Docker <a href="https://docs.docker.com/build/exporters/oci-docker/">OCI exporter</a> or any other tool that
+supports generating <a href="https://github.com/opencontainers/image-spec/blob/main/image-layout.md">OCI Image</a> format.  Infix supports loading both
+<code>.tar</code> or <code>.tar.gz</code> formats, and <code>oci:</code> for an OCI layout directory.</p>
 <p>Here we show a simple example of fetching an OCI image to the system,
 but many others exist, tools like <code>wget</code>, <code>curl</code>, and <code>scp</code> come to
 mind.</p>
@@ -3660,17 +3752,18 @@ drwxr-xr-x   14 root     root          4096 Mar 27 11:57 ../
 drwx------    6 frr      frr           4096 Mar 27 11:57 frr/
 </code></pre>
 
-<p>Importing the image into Podman can be done either from the CLI
-admin-exec context ...</p>
+<p>Importing the image can be done either from the CLI admin-exec
+context ...</p>
 <pre class="cli"><code>admin@example:/var/tmp$ <b>cli</b>
-admin@example:/&gt; <b>container load /var/tmp/curios-oci-amd64.tar.gz name curios:edge</b>
+admin@example:/&gt; <b>container load /var/tmp/curios-oci-amd64.tar.gz name curios-edge</b>
 </code></pre>
 
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
-<p>The <code>name curios:edge</code> is the tag you give the imported (raw) archive
-which you can then reference in your container image configuration:
-<code>set image curios:edge</code>.</p>
+<p>The <code>name curios-edge</code> is the name you give the imported archive, it
+is converted to <code>/var/lib/containers/images/curios-edge.sif</code> which you
+can then reference in your container image configuration:
+<code>set image curios-edge</code>.</p>
 </div>
 <p>... or by giving the container configuration the full path to the OCI
 archive, which helps greatly with container upgrades (see below):</p>
@@ -3694,11 +3787,9 @@ sys   Up 5 seconds                  72/512  0.02
 admin@example:/&gt; <b>show log</b>
 ...
 Nov 20 07:24:56 example container[5040]: Fetching ftp://192.168.122.1/curios-oci-amd64-v24.05.0.tar.gz
-Nov 20 07:24:56 example container[5040]: curios-oci-amd64-v24.05.0.tar.gz downloaded successfully.
-Nov 20 07:24:56 example container[5040]: curios-oci-amd64-v24.05.0.tar.gz checksum verified OK.
-Nov 20 07:24:57 example container[5040]: Cleaning up extracted curios-oci-amd64-v24.05.0
-Nov 20 07:24:57 example container[5040]: podman create --name sys --conmon-pidfile=/run/container:sys.pid --read-only --replace --quiet --cgroup-parent=containers  --restart=always --systemd=false --tz=local --hostname sys --log-driver k8s-file --log-opt path=/run/containers/sys.fifo --network=none curios-oci-amd64-v24.05.0
-Nov 20 07:24:57 example container[3556]: b02e945c43c9bce2c4be88e31d6f63cfdb1a3c8bdd02179376eb059a49ae05e4
+Nov 20 07:24:56 example container[5040]: ftp://192.168.122.1/curios-oci-amd64-v24.05.0.tar.gz: sha256 checksum verified OK
+Nov 20 07:24:57 example container[5040]: Converting ftp://192.168.122.1/curios-oci-amd64-v24.05.0.tar.gz to /var/lib/containers/cache/curios-oci-amd64-v24.05.0-4f0107703652.sif
+Nov 20 07:24:57 example container[5040]: sys: created from /var/lib/containers/cache/curios-oci-amd64-v24.05.0-4f0107703652.sif
 </code></pre>
 
 <h2 id="understanding-image-tags">Understanding Image Tags<a class="headerlink" href="#understanding-image-tags" title="Permanent link">¶</a></h2>
@@ -3761,24 +3852,24 @@ whole, so make it a routine to keep your container images up-to-date!</p>
 <p>Infix intelligently manages container lifecycles to provide a smooth
 experience while minimizing unnecessary work:</p>
 <p><strong>At first setup:</strong> When you configure a container for the first time,
-Infix fetches the image (if needed) and creates the container instance.</p>
-<p><strong>At boot time:</strong> Infix checks if the container needs to be recreated by
-comparing checksums for:</p>
-<ul>
-<li>The image archive that the container was built from</li>
-<li>The container configuration script</li>
-</ul>
+Infix fetches the image (if needed), converts it to a SIF image unless
+it already is one, and creates the container instance.</p>
+<p><strong>At boot time, and at every start:</strong> the container is recreated from
+its configuration and the image file.  Nothing is copied or unpacked:
+the file system in the image is mounted read-only, an embedded image
+straight from the Infix image, so a container with a large image starts
+as fast as one with a small one.</p>
 <p><strong>When configuration changes:</strong> If you modify any container settings
 (network, volumes, environment, etc.), the container is automatically
 recreated with the new configuration.</p>
 <p><strong>When explicitly upgraded:</strong> Using the <code>container upgrade</code> command forces
-a fresh pull of the image and recreates the container.</p>
-<p>This means that in most cases, <strong>containers persist across reboots</strong> and
-are only recreated when actually necessary. Your container's state stored
-in volumes is preserved across recreations.  Since Infix containers use a
-read-only root filesystem, any changes written outside of volumes or the
-writable paths provided by Podman (<code>/dev</code>, <code>/dev/shm</code>, <code>/run</code>, <code>/tmp</code>,
-<code>/var/tmp</code>) will be lost when the container is recreated.</p>
+a fresh fetch of the image and recreates the container.</p>
+<p>Only your container's state stored in volumes persists across restarts
+and reboots.  Since Infix containers use a read-only root filesystem,
+any changes written outside of volumes or the writable <code>tmpfs</code> paths
+(<code>/dev</code>, <code>/dev/shm</code>, <code>/run</code>, <code>/tmp</code>, <code>/var/tmp</code>) are lost when the
+container stops.  A container removed from the configuration leaves
+nothing behind but its named volumes, see <a href="#volume-management">Volume Management</a>.</p>
 <h3 id="method-1-upgrading-immutable-tags">Method 1: Upgrading Immutable Tags<a class="headerlink" href="#method-1-upgrading-immutable-tags" title="Permanent link">¶</a></h3>
 <p>When using version-specific tags, you upgrade by explicitly changing the
 image reference in your configuration:</p>
@@ -3790,8 +3881,8 @@ admin@example:/config/container/web/&gt; <b>leave</b>
 
 <p><strong>What happens:</strong></p>
 <ol>
-<li>Podman pulls the new image in the background (if not already present)</li>
 <li>Your container is automatically stopped</li>
+<li>Infix fetches the new image, and converts it unless it is a SIF image</li>
 <li>The container is recreated with the new image</li>
 <li>The container is started with your existing volumes intact</li>
 </ol>
@@ -3804,10 +3895,9 @@ admin@example:/config/container/system/&gt; <b>set image ghcr.io/kernelkit/curio
 admin@example:/config/container/system/&gt; <b>leave</b>
 admin@example:/&gt; <b>show log</b>
 ...
-Dec 13 14:32:15 example container[1523]: Pulling ghcr.io/kernelkit/curios:v24.12.0...
-Dec 13 14:32:18 example container[1523]: Stopping old container instance...
-Dec 13 14:32:19 example container[1523]: Creating new container with updated image...
-Dec 13 14:32:20 example container[1523]: Container system started successfully
+Dec 13 14:32:15 example container[1523]: Pulling docker://ghcr.io/kernelkit/curios:v24.12.0
+Dec 13 14:32:18 example container[1523]: Converting docker://ghcr.io/kernelkit/curios:v24.12.0 to /var/lib/containers/cache/curios-v24.12.0-b4bb5fcfc499.sif
+Dec 13 14:32:20 example container[1523]: system: created from /var/lib/containers/cache/curios-v24.12.0-b4bb5fcfc499.sif
 </code></pre>
 
 <h3 id="method-2-upgrading-mutable-tags">Method 2: Upgrading Mutable Tags<a class="headerlink" href="#method-2-upgrading-mutable-tags" title="Permanent link">¶</a></h3>
@@ -3823,52 +3913,74 @@ Dec 13 14:32:20 example container[1523]: Container system started successfully
 <li>Recreates the container with the new image</li>
 <li>Starts the container automatically</li>
 </ol>
-<p><strong>Example using registry:</strong></p>
+<p><strong>Example using a registry:</strong></p>
 <pre class="cli"><code>admin@example:/&gt; <b>container upgrade system</b>
-system
-Trying to pull ghcr.io/kernelkit/curios:edge...
-Getting image source signatures
-Copying blob 07bfba95fe93 done
-Copying config 0cb6059c0f done
-Writing manifest to image destination
-Storing signatures
-0cb6059c0f4111650ddbc7dbc4880c64ab8180d4bdbb7269c08034defc348f17
-system: not running.
-59618cc3c84bef341c1f5251a62be1592e459cc990f0b8864bc0f5be70e60719
+&gt;&gt; Upgrading container system from image ghcr.io/kernelkit/curios:edge ...
+&gt;&gt; Stopping container ... done
+&gt;&gt; Recreating container ...
+&gt;&gt; Container system upgraded successfully.
+</code></pre>
+
+<p><strong>Example using an archive served over http:</strong></p>
+<pre class="cli"><code>admin@example:/&gt; <b>container upgrade system</b>
+&gt;&gt; Upgrading container system from image http://192.168.0.1/curios-latest.tar.gz ...
+&gt;&gt; Stopping container ... done
+&gt;&gt; Recreating container ...
+&gt;&gt; Container system upgraded successfully.
 </code></pre>
 
 <p><strong>Example using local OCI archive:</strong></p>
 <p>An OCI archive image can be upgraded in a similar manner. First, get the
 new archive onto the system (see Container Images section above), then,
 provided the <code>oci-archive:/path/to/archive</code> format is used in your
-configuration, call the upgrade command:</p>
-<pre class="cli"><code>admin@example:/&gt; <b>container upgrade system</b>
-Upgrading container system with local archive: oci-archive:/var/tmp/curios-oci-amd64.tar.gz ...
-7ab4a07ee0c6039837419b7afda4da1527a70f0c60c0f0ac21cafee05ba24b52
+configuration, call the upgrade command.  The archive is converted again
+only when the file has changed.</p>
+<h3 id="containers-without-an-image">Containers Without an Image<a class="headerlink" href="#containers-without-an-image" title="Permanent link">¶</a></h3>
+<p>A container does not need an image of its own.  Without one it runs
+the software Infix itself ships, from the root file system of the
+system image.  This is a simple way to run a second, separate instance
+of a service that already is in the system, e.g., a web server or a DNS
+and DHCP server, with a configuration of your own as a <a href="#content-mounts">content
+mount</a>:</p>
+<pre class="cli"><code>admin@example:/&gt; <b>configure</b>
+admin@example:/config/&gt; <b>edit container web</b>
+admin@example:/config/container/web/&gt; <b>set command "/usr/sbin/httpd -f -v -p 8080 -h /var/www"</b>
+admin@example:/config/container/web/&gt; <b>set network host</b>
+admin@example:/config/container/web/&gt; <b>edit mount index.html</b>
+admin@example:/config/container/…/index.html/&gt; <b>set target /var/www/index.html</b>
+admin@example:/config/container/…/index.html/&gt; <b>edit content</b>
+admin@example:/config/container/…/index.html/&gt; <b>leave</b>
 </code></pre>
 
-<p>OCI archives can also be fetched from ftp/http/https URLs. In that case,
-the upgrade works the same way as a registry image — Infix downloads the
-new archive and recreates the container.</p>
+<p>A few things are good to know about such a container:</p>
+<ul>
+<li>It has no <code>image</code>, so it must have a <code>command</code> to run</li>
+<li>The command is started by <a href="https://github.com/krallin/tini">tini</a>, which forwards signals to it and
+   cleans up after it</li>
+<li>It sees the system as shipped, not as configured: <code>/etc</code> is that of
+   the system image, without your users, keys and settings, and <code>/var</code>,
+   <code>/cfg</code> and <code>/home</code> are empty.  Use mounts and volumes for what the
+   service needs</li>
+<li>It follows the system: upgrading Infix upgrades the container</li>
+<li>It is isolated like any other container in what it can do and see
+   at runtime, but all the software of the system is there to run</li>
+</ul>
 <h3 id="embedded-container-images">Embedded Container Images<a class="headerlink" href="#embedded-container-images" title="Permanent link">¶</a></h3>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
-<p>Containers running from OCI images embedded in the operating system,
-e.g., <code>/lib/oci/mycontainer.tar.gz</code>, are automatically kept in sync
-with the Infix system image version.</p>
-<p><strong>How it works:</strong> When you build a custom Infix image with embedded OCI
-archives, those containers will be upgraded whenever you upgrade the
-Infix operating system itself. At boot, Infix checks if the embedded
-image has changed and automatically recreates the container if needed.</p>
-<p><strong>Example:</strong> default builds of Infix include a couple of OCI images
-for reference, one is <code>/lib/oci/curios-nftables-v24.11.0.tar.gz</code>, but
-there is also a symlink called <code>curios-nftables-latest.tar.gz</code> in the
-same directory, which is what the Infix regression tests use in the
-image configuration of the container. When the system is upgraded and
-the embedded image changes, the test containers are automatically
-recreated with the new version.</p>
-<p>This approach ensures your embedded containers always match your system
-version without any manual intervention.</p>
+<p>Containers running from images embedded in the operating system,
+e.g., <code>/lib/oci/mycontainer.sif</code>, are always in sync with the Infix
+system image version.</p>
+<p><strong>How it works:</strong> When you build a custom Infix image with embedded
+images, see <code>package/curios-httpd</code> for an example, the image is
+converted at build time to <code>/lib/oci/NAME.sif</code> and the container runs
+straight from that file.  Upgrading the Infix system image upgrades
+the container with it, nothing is copied or checked at boot.</p>
+<p><strong>Example:</strong> default builds of Infix include a couple of images for
+reference, one is <code>/lib/oci/curios-nftables-v25.06.0.sif</code>, but there
+is also a symlink called <code>curios-nftables-latest.sif</code> in the same
+directory, which is what the Infix regression tests use in the image
+configuration of the container.</p>
 </div>
 <h2 id="capabilities">Capabilities<a class="headerlink" href="#capabilities" title="Permanent link">¶</a></h2>
 <p>An unprivileged container works for almost all use-cases, but there are
@@ -3921,131 +4033,138 @@ admin@example:/config/container/web/resource-limit/&gt; <b>leave</b>
 ...
 </code></pre>
 
-<p>Use <code>show container usage</code> to see resource consumption across all containers,
-including memory, CPU, block I/O, network I/O, and process counts.</p>
+<p>Use <code>show container stat</code> to see the memory, CPU time and number of
+processes of every running container.</p>
 <h2 id="networking-and-containers">Networking and Containers<a class="headerlink" href="#networking-and-containers" title="Permanent link">¶</a></h2>
-<p>By default, unlike other systems, persistent<sup id="fnref:1"><a class="footnote-ref" href="#fn:1">2</a></sup> containers have no
-networking enabled.  All network access has to be set up explicitly.
-Currently two types of of container networks are supported:</p>
-<ul>
-<li><code>host</code>: an managed host interface, e.g., one end of a VETH pair,
-   or even a physical interface</li>
-<li><code>bridge</code>: an IP masquerading bridge</li>
-</ul>
-<p>In the former the interface is delegated to (moved into) the container,
-while in the latter a VETH pair is automatically created by Podman and
-one end delegated to the container, while the other end is assigned to
-the bridge (see the next section).</p>
-<div class="admonition tip">
-<p class="admonition-title">Tip</p>
-<p>For more information on VETH pairs, see the <a href="../networking/">Networking Guide</a>.</p>
-</div>
-<h3 id="container-bridge">Container Bridge<a class="headerlink" href="#container-bridge" title="Permanent link">¶</a></h3>
-<p>A container bridge is what most container setups use and users want.</p>
-<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../img/cni-bridge-firewall.svg" data-desc-position="bottom"><img alt="IP Masquerading Container Bridge" src="../img/cni-bridge-firewall.svg"></a></p>
-<p>The difference from a regular bridge is that the container runtime fully
-manages them -- connecting containers with automatically created VETH
-pairs (look at the bridge port names) and setting up firewall rules
-between the host and other containers, as well as managing port
-forwarding.  This transparent background management is what makes
-container use seem to be so simple.</p>
-<p>All interface configuration is done in configure context.</p>
-<pre class="cli"><code>admin@example:/&gt; <b>configure</b>
-admin@example:/config&gt; <b>edit interface docker0</b>
-admin@example:/config/interface/docker0/&gt; <b>set container-network</b>
-admin@example:/config/interface/docker0/&gt; <b>leave</b>
+<p>By default, unlike other systems, persistent<sup id="fnref:1"><a class="footnote-ref" href="#fn:1">1</a></sup> containers have no
+networking enabled.  All network access has to be set up explicitly, by
+handing interfaces to the container.  An interface that is declared a
+<code>container-network</code> is moved into the container that lists it, e.g.,
+one end of a VETH pair, or even a physical interface, and returns to
+the host when the container stops.</p>
+<p>Declaring the interface as a container network ensures it cannot be
+used by the system for any other purpose, e.g., it can never
+accidentally be added as a bridge or lag port.  Hence, to move an
+interface currently set as a <code>bridge-port</code> it must be removed from the
+bridge before being given to a container.</p>
+<p>The <code>container-network</code> setting is the declaration, it needs nothing
+more.  In the CLI that is <code>set container-network</code> on the interface,
+without arguments, and in a JSON configuration an empty object:</p>
+<pre class="cli"><code>admin@example:/config/&gt; <b>edit interface veth0b</b>
+admin@example:/config/interface/veth0b/&gt; <b>set container-network</b>
 </code></pre>
 
-<p>There is more to this story.  When using the CLI, and sticking to common
-interface nomenclature, Infix helps you with some of the boring stuff.
-E.g., creating a new interface with a name like <code>brN</code> or <code>dockerN</code>
-automatically <em>infers</em> the interface types, which you would otherwise
-have to set manually:</p>
-<pre class="cli"><code>admin@example:/config/interface/docker0/&gt; <b>set type bridge</b>
-admin@example:/config/interface/docker0/&gt; <b>set container-network type bridge</b>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">"infix-interfaces:container-network"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+</code></pre></div>
+<p>Setting something inside it, e.g., a route, declares it as well.  The
+<code>type</code> setting from earlier releases is deprecated and not needed.  It
+is still accepted with the value <code>host</code>, which means the same as
+leaving it out.</p>
+<p>Inside the container the interface gets:</p>
+<ul>
+<li>the IPv4/IPv6 addresses from its interface settings</li>
+<li>the MAC address from <code>custom-phys-address</code> in its interface settings</li>
+<li>the routes set in <code>container-network</code>, e.g., a default route</li>
+<li>the name <code>eth0</code>, <code>eth1</code>, in the order the interfaces are listed in
+   the container's <code>network</code>, unless set with the <code>interface_name</code>
+   option, see below</li>
+</ul>
+<p>A container resolves names like the system does.  With host networking
+it asks the resolver of the system.  With interfaces of its own it
+cannot reach that resolver, and instead gets the DNS servers the system
+has learned, e.g., from a DHCP server, or been set up with, as they
+are when the container starts.  Both the servers and the search domain
+can be set per container, with <code>network dns</code> and <code>network search</code>.</p>
+<p>Everything outside the container is regular Infix configuration: what
+the other end of a VETH pair connects to, IP forwarding, and port
+forwarding and masquerading in the <a href="../firewall/">firewall</a>.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Releases before v26.12 had a <code>bridge</code> type of container network, which
+created VETH pairs, handed out addresses and published ports on its
+own.  When upgrading, such a container bridge is removed from the
+configuration, with the published ports, and the containers that
+used it come up without that connection.  Set them up again as shown
+in <a href="#container-behind-a-bridge">Container Behind a Bridge</a>.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">Tip</p>
+<p>For more information on VETH pairs, see the <a href="../networking/">Networking Guide</a>.
+Both ends of a VETH pair may be assigned to containers, connecting two
+containers directly without involving the host namespace.</p>
+</div>
+<h3 id="container-behind-a-bridge">Container Behind a Bridge<a class="headerlink" href="#container-behind-a-bridge" title="Permanent link">¶</a></h3>
+<p>A bridge that containers connect to, with the host as their gateway to
+the rest of the world, is what most container setups use.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" href="../img/cni-bridge-firewall.svg" data-desc-position="bottom"><img alt="IP Masquerading Container Bridge" src="../img/cni-bridge-firewall.svg"></a></p>
+<p>It is built from parts you already know: a bridge with an address, a
+VETH pair per container with one end as a port in the bridge, and the
+firewall for anything that should pass between the containers and
+other networks.  Here a bridge <code>docker0</code>, on the common 172.17.0.0/16
+subnet, and a container <code>web</code> at 172.17.0.2:</p>
+<pre class="cli"><code>admin@example:/&gt; <b>configure</b>
+admin@example:/config/&gt; <b>edit interface docker0</b>
+admin@example:/config/interface/docker0/&gt; <b>set ipv4 address 172.17.0.1 prefix-length 16</b>
+admin@example:/config/interface/docker0/&gt; <b>set ipv4 forwarding</b>
+admin@example:/config/interface/docker0/&gt; <b>end</b>
+admin@example:/config/&gt; <b>edit interface veth0a</b>
+admin@example:/config/interface/veth0a/&gt; <b>set veth peer veth0b</b>
+admin@example:/config/interface/veth0a/&gt; <b>set bridge-port bridge docker0</b>
+admin@example:/config/interface/veth0a/&gt; <b>end</b>
+admin@example:/config/&gt; <b>edit interface veth0b</b>
+admin@example:/config/interface/veth0b/&gt; <b>set ipv4 address 172.17.0.2 prefix-length 16</b>
+admin@example:/config/interface/veth0b/&gt; <b>set container-network route 0.0.0.0/0 gateway 172.17.0.1</b>
+admin@example:/config/interface/veth0b/&gt; <b>end</b>
+admin@example:/config/&gt; <b>set container web network interface veth0b</b>
+</code></pre>
+
+<p>The container can now talk to the host and to other containers on the
+bridge.  For it to reach other networks, enable <code>ipv4 forwarding</code> also
+on the interface facing that network, see <a href="../ip/">IP Forwarding</a>.</p>
+<p>Forwarding a port from the outside to the container, and hiding the
+containers behind the address of the host, is done in the firewall.
+Here the upstream interface <code>e1</code> is in zone <code>wan</code>, the bridge in zone
+<code>lan</code>, port 8080 on the outside goes to port 80 in the container, and
+traffic from the containers is masqueraded on its way out:</p>
+<pre class="cli"><code>admin@example:/config/&gt; <b>edit firewall</b>
+admin@example:/config/firewall/&gt; <b>set default wan</b>
+admin@example:/config/firewall/&gt; <b>edit zone wan</b>
+admin@example:/config/firewall/…/wan/&gt; <b>set action drop</b>
+admin@example:/config/firewall/…/wan/&gt; <b>set interface e1</b>
+admin@example:/config/firewall/…/wan/&gt; <b>end</b>
+admin@example:/config/firewall/&gt; <b>edit zone wan port-forward 8080 tcp</b>
+admin@example:/config/firewall/…/tcp/&gt; <b>set to addr 172.17.0.2</b>
+admin@example:/config/firewall/…/tcp/&gt; <b>set to port 80</b>
+admin@example:/config/firewall/…/tcp/&gt; <b>end</b>
+admin@example:/config/firewall/&gt; <b>edit zone lan</b>
+admin@example:/config/firewall/…/lan/&gt; <b>set action accept</b>
+admin@example:/config/firewall/…/lan/&gt; <b>set interface docker0</b>
+admin@example:/config/firewall/…/lan/&gt; <b>end</b>
+admin@example:/config/firewall/&gt; <b>edit policy lan-to-wan</b>
+admin@example:/config/firewall/…/lan-to-wan/&gt; <b>set ingress lan</b>
+admin@example:/config/firewall/…/lan-to-wan/&gt; <b>set egress wan</b>
+admin@example:/config/firewall/…/lan-to-wan/&gt; <b>set action accept</b>
+admin@example:/config/firewall/…/lan-to-wan/&gt; <b>set masquerade</b>
+admin@example:/config/firewall/…/lan-to-wan/&gt; <b>leave</b>
 </code></pre>
 
 <div class="admonition tip">
 <p class="admonition-title">Important</p>
-<p>When configuring the system via an API such as NETCONF or RESTCONF, no
-settings are inferred.  Instead it is up to the caller to fully define
-the desired setup.  This makes the CLI very useful for first setup and
-then extracting the resulting XML from the shell using the <code>cfg -X</code>
-command.</p>
+<p>With the firewall enabled every interface is in a zone, the default
+one unless you say otherwise.  Make sure the interface you manage the
+system over is in a zone that lets you in, see <a href="../firewall/">Firewall</a>.</p>
 </div>
-<p>We have to declare the interface as a container network, ensuring the
-interface cannot be used by the system for any other purpose.  E.g., a
-container <code>host</code> interface is supposed to be used by a container, by
-declaring it as such we can guarantee that it would never accidentally
-be added as a bridge or lag port.  Hence, to move an interface currently
-set as a <code>bridge-port</code> it must be removed from the bridge before being
-given to a container.</p>
-<p>The default subnet for a container <code>bridge</code> is 172.17.0.0/16, the bridge
-takes the <code>.1</code> address and hand out the rest of the range to containers
-in a round-robin like fashion.  A container with this <code>network</code> get an
-automatically created VETH pair connection to the bridge and a lot of
-other networking parameters (DNS, default route) are set up.</p>
-<p>Some of the defaults of a container <code>bridge</code> can be changed, e.g.,
-instead of <code>set container-network type bridge</code>, above, do:</p>
-<pre class="cli"><code>admin@example:/config/interface/docker0/&gt; <b>edit container-network</b>
-admin@example:/config/…/container-network/&gt; <b>set type bridge</b>
-admin@example:/config/…/container-network/&gt; <b>edit subnet 192.168.0.0/16</b>
-admin@example:/config/…/subnet/192.168.0.0/16/&gt; <b>set gateway 192.168.255.254</b>
-admin@example:/config/…/subnet/192.168.0.0/16/&gt; <b>end</b>
-admin@example:/config/…/container-network/&gt; <b>edit route 10.0.10.0/24</b>
-admin@example:/config/…/route/10.0.10.0/24/&gt; <b>set gateway 192.168.10.254</b>
-admin@example:/config/…/route/10.0.10.0/24/&gt; <b>end</b>
-admin@example:/config/…/container-network/&gt; <b>end</b>
-admin@example:/config/interface/docker0/&gt; <b>leave</b>
-</code></pre>
-
-<p>Other network settings, like DNS and domain, use built-in defaults, but
-can be overridden from each container.  Other common settings per
-container is the IP address and name of the network interface inside the
-container.  The default, after each stop/start cycle, or reboot of the
-host, is to name the interfaces <code>eth0</code>, <code>eth1</code>, in the order they are
-given in the <code>network</code> list, and to give the container the next address
-in a <code>bridge</code>.  Below an example of a system container calls <code>set
-network interface docker0</code>, here we show how to set options for that
-network:</p>
-<pre class="cli"><code>admin@example:/config/container/ntpd/&gt; <b>edit network interface docker0</b>
-admin@example:/config/…/network/interface/docker0/&gt;
-admin@example:/config/…/network/interface/docker0/&gt; <b>set option</b>
-&lt;string&gt;  Options for masquerading container bridges.
-admin@example:/config/…/network/interface/docker0/&gt; <b>help option</b>
-NAME
-        option &lt;string&gt;
-
-DESCRIPTION
-        Options for masquerading container bridges.
-
-        Example: ip=1.2.3.4            -- request a specific IP (IPv4 or IPv6)
-                 mac=00:01:02:c0:ff:ee -- set fixed MAC address in container
-                 interface_name=foo0   -- set interface name inside container
-
-admin@example:/config/…/network/interface/docker0/&gt; <b>set option ip=172.17.0.2</b>
-admin@example:/config/…/network/interface/docker0/&gt; <b>set option interface_name=wan</b>
-admin@example:/config/…/network/interface/docker0/&gt; <b>leave</b>
+<p>The name of the interface inside the container is set with an option on
+the container's network interface:</p>
+<pre class="cli"><code>admin@example:/config/container/web/&gt; <b>edit network interface veth0b</b>
+admin@example:/config/…/network/interface/veth0b/&gt; <b>set option interface_name=wan</b>
+admin@example:/config/…/network/interface/veth0b/&gt; <b>leave</b>
 </code></pre>
 
 <h3 id="container-host-interface">Container Host Interface<a class="headerlink" href="#container-host-interface" title="Permanent link">¶</a></h3>
-<p>Another common use-case is to move network interfaces into the network
-namespace of a container<sup id="fnref:3"><a class="footnote-ref" href="#fn:3">1</a></sup>.  This of course works with plain Ethernet
-interfaces as well, but here we will use one end of a VETH pair as an
-example.</p>
-<p>The network <code>option</code> setting is available also for this case, but only
-the <code>interface_name=foo0</code> option works.  Which is still very useful.  To
-set:</p>
-<ul>
-<li>IP address, use IPv4/IPv6 settings in the interface settings</li>
-<li>MAC address, to use the <code>custom-phys-address</code> in the interface settings</li>
-</ul>
-<p>For an example of both, see the next section.</p>
-<div class="admonition tip">
-<p class="admonition-title">Tip</p>
-<p>Both ends of a VETH pair may be assigned to containers, connecting two
-containers directly without involving the host namespace.</p>
-</div>
+<p>Any interface can be moved into the network namespace of a container.
+This of course works with plain Ethernet interfaces as well, but here
+we will use one end of a VETH pair as an example.</p>
 <h4 id="routed-setup">Routed Setup<a class="headerlink" href="#routed-setup" title="Permanent link">¶</a></h4>
 <p>In this routed setup we reserve 192.168.0.0/24 for the network between
 the host and the <code>ntpd</code> container.</p>
@@ -4068,9 +4187,7 @@ admin@example:/config/interface/ntpd/&gt; <b>set container-network</b>
 <p class="admonition-title">Tip</p>
 <p>Notice how you can also set a custom MAC address at the same time.</p>
 </div>
-<p>Adding the interface to the container is the same as before, but since
-everything for host interfaces is set up in the interfaces context, we
-can take a bit of a shortcut.</p>
+<p>Adding the interface to the container is the same as before:</p>
 <pre class="cli"><code>admin@example:/config/container/ntpd/&gt; <b>set network interface ntpd</b>
 admin@example:/config/container/ntpd/&gt; <b>leave</b>
 </code></pre>
@@ -4080,9 +4197,6 @@ admin@example:/config/container/ntpd/&gt; <b>leave</b>
 <p>Use the <code>set network interface ntpd option interface_name=foo0</code> to set
 the name of the interface inside the container to <code>foo0</code>.</p>
 </div>
-<p>The point of the routed case is that port forwarding from the container
-in this case is limited to a single interface, not <em>all interfaces</em> as
-is the default in the masquerading container bridge setup.</p>
 <h4 id="bridged-setup">Bridged Setup<a class="headerlink" href="#bridged-setup" title="Permanent link">¶</a></h4>
 <p>A perhaps more common case is to bridge the other end of the VETH pair
 with other physical ports.  In this section we show how to add a new
@@ -4105,7 +4219,6 @@ have a default route installed.  This can be added from the host with a
 admin@example:/config/interface/veth1a/&gt; <b>show</b>
 type veth;
 container-network {
-  type host;
   route 0.0.0.0/0 {
     gateway 192.168.1.1;
   }
@@ -4153,10 +4266,10 @@ created read-writable entity that follows the life of your container.</p>
 </code></pre>
 
 <p>Volumes are persistent across both reboots and upgrades of the base
-image.  They are created by Podman when the container first starts up,
-unlike a regular bind mount it synchronizes with the contents of the
-underlying container image's path at first use.  I.e., "bind-mount, if
-empty: then rsync".</p>
+image.  They are created in <code>/var/lib/containers/volumes</code> when the
+container first starts up, unlike a regular bind mount a volume is
+initialized with the contents of the underlying container image's path
+at first use.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>Infix support named volumes (only), and it is not possible to share a
@@ -4178,20 +4291,16 @@ where:</p>
 <p>To clean up unused volumes and reclaim disk space, use the admin-exec
 command:</p>
 <pre class="cli"><code>admin@example:/&gt; <b>container prune</b>
-Deleted Images
-...
-Deleted Volumes
-ntpd-varlib
-system-data
-
-Total reclaimed space: 45.2MB
+Removed image /var/lib/containers/images/curios-edge.sif
+Removed volume ntpd-varlib
+Removed volume system-data
 </code></pre>
 
 <p>The <code>container prune</code> command safely removes:</p>
 <ul>
-<li>Unused container images</li>
-<li>Volumes not attached to any container (running or stopped)</li>
-<li>Other unused container resources</li>
+<li>Images that no container in the configuration uses, also those you
+   pulled or loaded</li>
+<li>Volumes that no container in the configuration uses</li>
 </ul>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
@@ -4232,14 +4341,18 @@ see the <a href="../cli/edit/">CLI edit command</a>.</p>
 <h2 id="example-containers">Example Containers<a class="headerlink" href="#example-containers" title="Permanent link">¶</a></h2>
 <h3 id="system-container">System Container<a class="headerlink" href="#system-container" title="Permanent link">¶</a></h3>
 <p>Let's try out what we've learned by setting up a system container, a
-container providing multiple services, using the <code>docker0</code> interface
-we created previously:</p>
+container providing multiple services, behind the bridge <code>docker0</code> from
+<a href="#container-behind-a-bridge">Container Behind a Bridge</a>, with a second
+VETH pair <code>veth1a</code> and <code>veth1b</code> set up the same way, at 172.17.0.3:</p>
 <pre class="cli"><code>admin@example:/&gt; <b>configure</b>
 admin@example:/config&gt; <b>edit container system</b>
 admin@example:/config/container/system/&gt; <b>set image ghcr.io/kernelkit/curios:edge</b>
-admin@example:/config/container/system/&gt; <b>set network interface docker0</b>
-admin@example:/config/container/system/&gt; <b>set publish 222:22</b>
-admin@example:/config/container/system/&gt; <b>leave</b>
+admin@example:/config/container/system/&gt; <b>set network interface veth1b</b>
+admin@example:/config/container/system/&gt; <b>end</b>
+admin@example:/config/&gt; <b>edit firewall zone wan port-forward 222 tcp</b>
+admin@example:/config/firewall/…/tcp/&gt; <b>set to addr 172.17.0.3</b>
+admin@example:/config/firewall/…/tcp/&gt; <b>set to port 22</b>
+admin@example:/config/firewall/…/tcp/&gt; <b>leave</b>
 </code></pre>
 
 <div class="admonition note">
@@ -4250,24 +4363,23 @@ be retried every time there is a change in the routing table, e.g.,
 default route is added, and every 60 seconds.</p>
 </div>
 <p>Provided the image is downloaded successfully, a new <code>system</code> container
-now runs behind the docker0 interface, forwarding container port 22 to
-port 222 on all of the host's interfaces.  (See <code>help publish</code> in the
-container configuration context for the full syntax.)</p>
+now runs behind the bridge, with port 222 on the interfaces in the
+firewall's <code>wan</code> zone forwarded to port 22 in the container.</p>
 <p>Available containers can be accessed from admin-exec:</p>
 <pre class="cli"><code>admin@example:/&gt; <b>show container</b>
 <span class="header">NAME     STATUS        NETWORK  MEMORY (KiB)  CPU%</span>
-system   Up 16 hours   docker0       136/512  0.02
+system   Up 16 hours   veth1b        136/512  0.02
 </code></pre>
 
 <p>This is a system container, so you can "attach" to it by starting a
 shell (or logging in with SSH):</p>
 <pre class="cli"><code>admin@example:/&gt; <b>container shell system</b>
-root@439af2917b44:/#
+root@system:/#
 </code></pre>
 
 <p>Notice how the hostname inside the container changes.  By default the
-container ID (hash) is used, but this can be easily changed:</p>
-<pre class="cli"><code>root@439af2917b44:/# <b>exit</b>
+name of the container is used, but this can be easily changed:</p>
+<pre class="cli"><code>root@system:/# <b>exit</b>
 admin@example:/&gt; <b>configure</b>
 admin@example:/config/&gt; <b>edit container system</b>
 admin@example:/config/container/system/&gt; <b>set hostname sys101</b>
@@ -4366,7 +4478,7 @@ admin@example:/config/container/system/mount/host/&gt; <b>leave</b>
 </code></pre>
 
 <p>Third, from inside the container, use the host's PID 1 namespaces with
-the <code>nsenter</code><sup id="fnref:2"><a class="footnote-ref" href="#fn:2">3</a></sup> command to slide through the container's walls.  Here
+the <code>nsenter</code><sup id="fnref:2"><a class="footnote-ref" href="#fn:2">2</a></sup> command to slide through the container's walls.  Here
 we show two example calls to <code>hostname</code>, first the container's own name
 and then asking what the hostname is on the host:</p>
 <pre class="cli"><code>root@sys101:/# <b>hostname</b>
@@ -4404,18 +4516,18 @@ big, so they roll their own from source.  This section is for you.</p>
 <li>BusyBox init, a classic most embedded developers know, but read on ...</li>
 <li>a system container only need the bare necessities of a system bringup</li>
 <li>E.g., BusyBox's init, <a href="https://github.com/kernelkit/curiOS/blob/2e4748f65e356b2c117f586cd9420d7ba66f79d5/board/system/rootfs/etc/inittab">but not everything</a></li>
-<li>Some of the networking is set up by Podman and CNI for you, but
-     you may want to run a DHCP client?</li>
+<li>Addresses and routes are set up by Infix for you, but you may want
+     to run a DHCP client?</li>
 <li>Do <em>not</em> rename interfaces inside the container, use the dedicated
      <code>interface_name</code> option in the configuration instead</li>
-<li>Remember, Podman provides a <code>tmpfs</code> for all critical system paths:
+<li>Remember, Infix provides a <code>tmpfs</code> for all critical system paths:
      <code>/dev</code>, <code>/dev/shm</code>, <code>/run</code>, <code>/tmp</code>, and <code>/var/tmp</code>, so you don't
      need to clean or set up any of these mount points</li>
 </ul>
 <p>Examples using <code>tini</code> and BusyBox init are available from the KernelKit
 <a href="https://github.com/kernelkit/curiOS/">curiOS project</a>.  It is a small Buildroot based container image
 builder that generates OCI compatible image tarballs without any tools
-from Docker or Podman -- ready-made images exist for testing on both
+from Docker -- ready-made images exist for testing on both
 AMD64 and ARM64 targets, as well as <code>docker pull</code> images and and OCI
 tarballs with SHA256 checksums for integrity checking.</p>
 <p>Finally, if you build your own version of Infix, and embed OCI tarballs
@@ -4424,20 +4536,16 @@ Container Image</a> (above).</p>
 <div class="footnote">
 <hr>
 <ol>
-<li id="fn:3">
-<p>Something which the container bridge network type does behind the
-scenes with one end of an automatically created VETH pair.&nbsp;<a class="footnote-backref" href="#fnref:3" title="Jump back to footnote 1 in the text">↩</a></p>
-</li>
 <li id="fn:1">
 <p>this does not apply to the admin-exec command <code>container run</code>.
 This command is intended to be used for testing and evaluating
 container images.  Such containers are given a private network
-behind an IP masquerading bridge.&nbsp;<a class="footnote-backref" href="#fnref:1" title="Jump back to footnote 2 in the text">↩</a></p>
+behind an IP masquerading bridge.&nbsp;<a class="footnote-backref" href="#fnref:1" title="Jump back to footnote 1 in the text">↩</a></p>
 </li>
 <li id="fn:2">
 <p>The <code>nsenter</code> program is available from either the util-linux
 package in Debian/Ubuntu/Mint, or in BusyBox.  Note, however,
-it may not be enabled by default in BusyBox.&nbsp;<a class="footnote-backref" href="#fnref:2" title="Jump back to footnote 3 in the text">↩</a></p>
+it may not be enabled by default in BusyBox.&nbsp;<a class="footnote-backref" href="#fnref:2" title="Jump back to footnote 2 in the text">↩</a></p>
 </li>
 </ol>
 </div>
