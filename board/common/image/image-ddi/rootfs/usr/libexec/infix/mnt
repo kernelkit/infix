@@ -163,7 +163,7 @@ internal_secondary_provision()
 	return 0
     }
 
-    lvm lvcreate --name secondary --size "${_size}B" internal || {
+    lvm lvcreate -y --name secondary --size "${_size}B" internal || {
 	logcrit "Unable to create secondary LV"
 	print_end 1
 	return 1
