@@ -144,6 +144,7 @@ IX_DESC="Infix is an immutable, friendly, and secure operating system that turns
 IX_HOME="https://github.com/kernelkit/infix/"
 IX_DOC="https://www.kernelkit.org/infix/"
 IX_SUPPORT="mailto:kernelkit@googlegroups.com"
+BR2_PACKAGE_LIVE_DISK=y
 BR2_PACKAGE_FEATURE_GPS=y
 BR2_PACKAGE_FEATURE_PPPOE=y
 BR2_PACKAGE_FEATURE_TSN=y

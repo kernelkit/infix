@@ -1,5 +1,6 @@
 if BR2_x86_64
 
+source "$BR2_EXTERNAL_INFIX_PATH/board/x86_64/live-disk/Config.in"
 source "$BR2_EXTERNAL_INFIX_PATH/board/x86_64/sailfish-saline/Config.in"
 
 endif
