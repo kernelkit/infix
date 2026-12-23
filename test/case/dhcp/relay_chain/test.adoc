@@ -29,6 +29,7 @@ image::topology.svg[DHCP Relay Chain topology, align=center, scaledwidth=75%]
 . Configure sw2 with address 192.168.1.2 and DHCP relay, port to sw1 trusted
 . Configure sw1 with DHCP client and DHCP relay, port to sw2 trusted
 . Verify sw1 gets the address for its port on sw2, 192.168.1.3
+. Verify sw1 relays from br0 with gateway address 192.168.1.3
 . Enable DHCP client on client
 . Verify client gets the address for its port on sw1, 192.168.1.42
 

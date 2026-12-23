@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: BSD-3-Clause */
+#include <net/if.h>
 #include <srx/lyx.h>
 
 #include "interfaces.h"
@@ -123,7 +124,8 @@ static void write_allowed_ips(FILE *wg_fp, struct lyd_node *peer_override, struc
 		fprintf(wg_fp, "\n");
 }
 
-static void write_peer(FILE *wg_fp, struct lyd_node *cif, struct lyd_node *bag_peer,
+/* Returns true if the peer has an IPv6 endpoint */
+static bool write_peer(FILE *wg_fp, struct lyd_node *cif, struct lyd_node *bag_peer,
 		       struct lyd_node *peer_override, const char *public_key_data)
 {
 	const char *preshared_key_ref, *preshared_key_data;
@@ -158,6 +160,8 @@ static void write_peer(FILE *wg_fp, struct lyd_node *cif, struct lyd_node *bag_p
 
 	if (keepalive)
 		fprintf(wg_fp, "PersistentKeepalive = %s\n", keepalive);
+
+	return endpoint && strchr(endpoint, ':');
 }
 
 
@@ -165,9 +169,11 @@ int wireguard_gen(struct lyd_node *dif, struct lyd_node *cif, FILE *ip, struct d
 {
 	const char *ifname, *listen_port, *private_key_ref, *private_key_data;
 	struct lyd_node *wg, *key_node, *bag_peer, *pub_key_bag;
+	char script[IFNAMSIZ + 16];
 	FILE *wg_fp = NULL;
 	FILE *wg_sh = NULL;
 	mode_t old_umask;
+	bool ipv6 = false;
 
 	ifname = lydx_get_cattr(cif, "name");
 	wg = lydx_get_child(cif, "wireguard");
@@ -213,18 +219,21 @@ int wireguard_gen(struct lyd_node *dif, struct lyd_node *cif, FILE *ip, struct d
 				/* Check if there's a peer-specific override for this key */
 				peer_override = lydx_get_xpathf(bag_peer, "peer[public-key='%s']", public_key_name);
 
-				write_peer(wg_fp, cif, bag_peer, peer_override, public_key_data);
+				ipv6 |= write_peer(wg_fp, cif, bag_peer, peer_override, public_key_data);
 			}
 		}
 	}
 
 	fclose(wg_fp);
 
-	/* Create activation script */
-	wg_sh = dagger_fopen_net_init(net, ifname, NETDAG_INIT_POST, "enable-wireguard.sh");
+	/* Activate when all interfaces have their addresses */
+	snprintf(script, sizeof(script), "wireguard-%s.sh", ifname);
+	wg_sh = dagger_fopen_next(net, "init", "@post", 50, script);
 	if (!wg_sh)
 		return SR_ERR_INTERNAL;
 
+	if (ipv6)
+		fputs("/usr/libexec/confd/wait-dad\n", wg_sh);
 	fprintf(wg_sh, "wg setconf %s ", ifname);
 	fprintf(wg_sh, WIREGUARD_CONFIG, ifname);
 	fprintf(wg_sh, "\n");

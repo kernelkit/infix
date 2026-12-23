@@ -74,6 +74,15 @@ def host(address, remote_id, circuit_id):
     }
 
 
+def gateway(dut, ifname):
+    """Gateway address the relay agent uses on ifname, None until it relays"""
+    data = dut.get_data("/infix-dhcp-relay:dhcp-relay") or {}
+    for ifc in data.get("dhcp-relay", {}).get("interface", []):
+        if ifc["name"] == ifname:
+            return ifc.get("gateway-address")
+    return None
+
+
 with infamy.Test() as test:
     SERVER  = '192.168.1.1'
     SW2     = '192.168.1.2'
@@ -136,6 +145,9 @@ with infamy.Test() as test:
 
     with test.step("Verify sw1 gets the address for its port on sw2, 192.168.1.3"):
         until(lambda: iface.address_exist(sw1, "br0", SW1))
+
+    with test.step("Verify sw1 relays from br0 with gateway address 192.168.1.3"):
+        until(lambda: gateway(sw1, "br0") == SW1)
 
     with test.step("Enable DHCP client on client"):
         client.put_config_dicts({
