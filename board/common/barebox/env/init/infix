@@ -20,7 +20,8 @@ if [ "$bootsource" = "harddisk" ]; then
     internal="/dev/disk${bootsource_instance}.internal"
 elif [ "$bootsource" = "usb" ]; then
     internal="/dev/usbdisk${bootsource_instance}.internal"
-    global linux.bootargs.bootsource="rd.bootsource=usb"
+    # A PC or laptop, use the screen as console
+    global linux.bootargs.bootsource="rd.bootsource=usb console=tty0"
 else
     echo "TODO: Unsupported bootsource: $bootsource"
 fi
