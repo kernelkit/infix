@@ -18,6 +18,9 @@ keys -l os @efi
 
 if [ "$bootsource" = "harddisk" ]; then
     internal="/dev/disk${bootsource_instance}.internal"
+elif [ "$bootsource" = "usb" ]; then
+    internal="/dev/usbdisk${bootsource_instance}.internal"
+    global linux.bootargs.bootsource="rd.bootsource=usb"
 else
     echo "TODO: Unsupported bootsource: $bootsource"
 fi
