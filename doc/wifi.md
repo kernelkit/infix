@@ -60,12 +60,28 @@ BPI-R3.  The other chipsets below have been verified by hand.
 - Built-in Wi-Fi on Raspberry Pi 4/CM4
 - Qualcomm WCN6855 PCIe cards, e.g., the QCNFA765: 2.4, 5 and 6 GHz,
   802.11ax, tested on the Banana Pi BPI-R64
+- Intel AX201, tested as a station on an x86_64 laptop
+- Intel AX210
 - Realtek:
     - RTL8188CU
     - RTL8188FU
     - RTL8821CU
 
-Other Realtek chipsets may work but are not tested.
+### Other Supported Chipsets
+
+Drivers and firmware for these chipsets are included, but they have not
+been tested:
+
+| **Vendor**       | **Chipsets**                                         | **Architectures**        |
+|------------------|------------------------------------------------------|--------------------------|
+| Intel            | AX200                                                | aarch64, x86_64          |
+| Intel            | 3160, 3165, 3168, 7260, 7265, 8260, 8265, 9260, 9560 | x86_64                   |
+| Intel            | AX101, AX203, AX211                                  | x86_64                   |
+| Qualcomm Atheros | QCA6174, QCA6390, QCA9377, QCN9074, `ath9k` cards    | aarch64, riscv64, x86_64 |
+| Realtek          | RTL8188CE, RTL8192CE, RTL8723BE, RTL8821AE           | all                      |
+
+Other Realtek chipsets may work but are not tested.  Intel Wi-Fi 7 cards,
+e.g., BE200, and Broadcom PCIe cards are not supported.
 
 > [!NOTE]
 > Some Realtek chipsets require proprietary drivers not included in the
