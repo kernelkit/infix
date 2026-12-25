@@ -209,19 +209,27 @@ appendroot()
 # the initramfs where the ESP is.
 appendloaderdev()
 {
-    local _disk _uuid
+    local _gpt="$qdir"/gpt.bin
+    local _qcow _uuid
 
     if [ "$IX_QEMU_DISK_SYS_FULL" ]; then
-	_disk=$(binpath "$IX_QEMU_BIN_DISK")
+	_qcow=$(qcowed disk-sys $(binpath "$IX_QEMU_BIN_DISK") \
+		       "$IX_QEMU_DISK_SYS_SIZE")
     elif [ "$IX_QEMU_DISK_SYS_SPLIT" ]; then
-	_disk=$(binpath "$IX_QEMU_BIN_LVM_STUB")
+	_qcow=$(qcowed disk-stub $(binpath "$IX_QEMU_BIN_LVM_STUB") \
+		       "$IX_QEMU_DISK_SYS_SIZE")
     else
 	return
     fi
 
-    _uuid=$(sfdisk -J "$_disk" \
+    # The layer keeps the partition table it first booted with
+    qemu-img dd -O raw bs=1M count=1 if="$_qcow" of="$_gpt" \
+	|| die "Unable to read the partition table of $_qcow"
+    truncate -s $(qemu-img info --output=json "$_qcow" | jq '."virtual-size"') "$_gpt"
+    _uuid=$(sfdisk -J "$_gpt" 2>/dev/null \
 		| jq -r '.partitiontable.partitions[] | select(.name == "esp") | .uuid')
-    [ "$_uuid" ] || die "Unable to find the ESP on $_disk"
+    rm -f "$_gpt"
+    [ "$_uuid" ] || die "Unable to find the ESP on $_qcow"
 
     append rd.loaderdevicepartuuid="$_uuid"
 }

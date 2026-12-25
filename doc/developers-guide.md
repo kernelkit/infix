@@ -200,6 +200,19 @@ every target takes `O=`:
 The virtual test environment only boots x86_64 images, see
 [Regression Testing](testing.md).
 
+Do not remove `output/images/` to get fresh images, a plain `make`
+already regenerates them.  The kernel and the bootloader are installed
+there only once, so without them the next build stops on a missing
+file, e.g., `barebox.efi`.  To recover, have the packages install their
+images again:
+
+    rm output/build/*/.stamp_images_installed
+    make
+
+Settings from `make run-menuconfig` and the configuration saved in a
+`make run` instance are also kept in `output/images/`, and are lost
+with it.
+
 #### Patching a Package
 
 Patches in `patches/foo/`, and kernel patches in `patches/linux/<ver>/`,
