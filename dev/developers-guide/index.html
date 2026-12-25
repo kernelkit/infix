@@ -3373,6 +3373,17 @@ make O=output_x86
 </code></pre></div>
 <p>The virtual test environment only boots x86_64 images, see
 <a href="../testing/">Regression Testing</a>.</p>
+<p>Do not remove <code>output/images/</code> to get fresh images, a plain <code>make</code>
+already regenerates them.  The kernel and the bootloader are installed
+there only once, so without them the next build stops on a missing
+file, e.g., <code>barebox.efi</code>.  To recover, have the packages install their
+images again:</p>
+<div class="highlight"><pre><span></span><code>rm output/build/*/.stamp_images_installed
+make
+</code></pre></div>
+<p>Settings from <code>make run-menuconfig</code> and the configuration saved in a
+<code>make run</code> instance are also kept in <code>output/images/</code>, and are lost
+with it.</p>
 <h4 id="patching-a-package">Patching a Package<a class="headerlink" href="#patching-a-package" title="Permanent link">¶</a></h4>
 <p>Patches in <code>patches/foo/</code>, and kernel patches in <code>patches/linux/&lt;ver&gt;/</code>,
 are applied when the package is extracted.  A new or changed patch is
