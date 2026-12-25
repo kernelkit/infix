@@ -20,6 +20,7 @@ define LINUX_PRE_BUILD_INITRAMFS
 	PATH=$(BR_PATH) DRACUT_ARCH="$(ARCH)" \
 	DRACUT_INSTALL_PATH=$(BR2_SYSTEM_DEFAULT_PATH) \
 	DRACUT_MODULE_BUSYBOX_LINKS="$$(cat $(BUSYBOX_DIR)/busybox.links)" \
+	STRIP="$(TARGET_STRIP)" \
 	$(HOST_DIR)/bin/fakeroot $(HOST_DIR)/bin/dracut \
 		-c $(IX_INITRAMFS_DIR)/dracut.conf \
 		--kver $(LINUX_VERSION) --no-kernel \
