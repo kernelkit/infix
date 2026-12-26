@@ -10,6 +10,7 @@ env:
   CONTACT_EMAIL: troglobit@gmail.com
   LIBYANG_VERSION: 6.4.13
   SYSREPO_VERSION: 5.2.27
+  LIBITE_VERSION: 2.6.2
   SYSKLOGD_VERSION: 2.7.2
   WATCHDOGD_VERSION: '4.0'
 
@@ -82,7 +83,10 @@ jobs:
           mkdir sysrepo/build
           (cd sysrepo/build && cmake .. && make all && sudo make install)
 
-          git clone https://github.com/troglobit/libite.git
+          git clone -b v${LIBITE_VERSION} --depth 1 https://github.com/troglobit/libite.git
+          for p in buildroot/package/libite/*.patch patches/libite/${LIBITE_VERSION}/*.patch; do
+            git -C libite apply < "$p"
+          done
           (cd libite && ./autogen.sh && ./configure && make && sudo make install)
 
           git clone -b v${SYSKLOGD_VERSION} --depth 1 https://github.com/troglobit/sysklogd.git
