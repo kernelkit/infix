@@ -123,6 +123,13 @@ All notable changes to the project are documented in this file.
   the firewall, see [Container Behind a Bridge][ctrbridge].  The `type`
   of a `container-network` is deprecated: `host` is still accepted,
   also in a factory-config, `bridge` is refused
+- The x86_64 image can now run from a USB stick on a regular PC or
+  laptop, where the default password is `admin`, see the [board
+  README][live-disk]
+- Support for more Wi-Fi cards: Intel AX200, Qualcomm Atheros QCA6174,
+  QCA6390, QCA9377, QCN9074 and `ath9k` cards, and Realtek RTL8192CE,
+  RTL8723BE and RTL8821AE.  On x86_64 also most Intel cards from 7260 to
+  AX211, see [Supported Wi-Fi Adapters][wifi-adapters]
 
 ### Fixes
 
@@ -253,11 +260,19 @@ All notable changes to the project are documented in this file.
   failed with `Operation not supported (-95)`, now with the reason
 - A bridge with, e.g., LLDP in `ieee-group-forward` did not forward it
   between switch ports on LAN969x
+- The first boot could hang at *Provisioning redundant image* when the
+  image was written to a disk that had been used before
+- A network adapter that does not report its link settings, e.g., some
+  USB adapters, kept the configuration from being applied
+- The default hostname of a device with Wi-Fi but no Ethernet port ended
+  in `UNKNOWN`, now in the last part of the Wi-Fi MAC address
 
 [upgrade-upload]: https://www.kernelkit.org/infix/latest/upgrade/#uploading-a-bundle
 [upgrade-check]: https://www.kernelkit.org/infix/latest/upgrade/#startup-configuration-check
 [dhcp-relay]: https://www.kernelkit.org/infix/latest/dhcp-relay/
 [mesh-paths]: https://www.kernelkit.org/infix/latest/wifi/#mesh-paths
+[wifi-adapters]: https://www.kernelkit.org/infix/latest/wifi/#supported-wi-fi-adapters
+[live-disk]: https://github.com/kernelkit/infix/blob/main/board/x86_64/live-disk/README.md
 [dhcp-port]: https://www.kernelkit.org/infix/latest/dhcp/#address-per-port
 [dhcp-client]: https://www.kernelkit.org/infix/latest/ip/#dhcp-client-status
 [bpi-r3-buttons]: https://github.com/kernelkit/infix/tree/main/board/aarch64/bananapi-bpi-r3#buttons

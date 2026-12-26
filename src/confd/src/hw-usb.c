@@ -38,8 +38,24 @@ static int is_hardwired(const char *dir)
 		!strcmp(type, "hardwired");
 }
 
+/* The disk the system runs from, or a hub it is connected through */
+static int is_boot_medium(const char *dir)
+{
+	char part[PATH_MAX], path[PATH_MAX], sys[PATH_MAX];
+	size_t len = strlen(dir);
+
+	if (!realpath("/dev/disk/by-designation/internal", part))
+		return 0;
+
+	snprintf(path, sizeof(path), "/sys/class/block/%s", basename(part));
+	if (!realpath(path, sys))
+		return 0;
+
+	return !strncmp(sys, dir, len) && sys[len] == '/';
+}
+
 /* Deauthorize devices (1-1.2), not interfaces (1-1.2:1.0), hard-wired
- * devices or the root hub (usb1) */
+ * devices, the boot medium or the root hub (usb1) */
 static int deauth_cb(const char *fpath, const struct stat *sb, int typeflag, struct FTW *ftwbuf)
 {
 	char dir[PATH_MAX];
@@ -51,7 +67,7 @@ static int deauth_cb(const char *fpath, const struct stat *sb, int typeflag, str
 	strlcpy(dir, fpath, sizeof(dir));
 	dirname(dir);
 	dev = basename(dir);
-	if (!isdigit(dev[0]) || strchr(dev, ':') || is_hardwired(dir))
+	if (!isdigit(dev[0]) || strchr(dev, ':') || is_hardwired(dir) || is_boot_medium(dir))
 		return 0;
 
 	if (writedf(0, "w", "%s", fpath))
