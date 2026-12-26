@@ -57,6 +57,16 @@ func TestDecodeWPASSID(t *testing.T) {
 	}
 }
 
+func TestEstablishedPeers(t *testing.T) {
+	peers := establishedPeers([]nl80211.Station{
+		{MAC: "02:00:00:00:00:02", Established: true},
+		{MAC: "02:00:00:00:00:03"},
+	})
+	if len(peers) != 1 || peers[0].MAC != "02:00:00:00:00:02" {
+		t.Errorf("establishedPeers = %+v, want only 02:00:00:00:00:02", peers)
+	}
+}
+
 func TestBuildMeshData(t *testing.T) {
 	m := New(slog.Default())
 	si := wpactrl.SocketInfo{Iface: "wifi0", Daemon: "wpa_supplicant"}

@@ -169,6 +169,8 @@ All notable changes to the project are documented in this file.
   firmware failed to start, e.g., with some serial adapters attached
 - A Wi-Fi mesh point stayed down after a radio channel change, until it
   was restarted by hand
+- A Wi-Fi repeater on a WDS backhaul could reconnect without getting any
+  traffic through, until it was reconnected again
 - Mesh points no longer show up in the Wi-Fi network scan
 - Wi-Fi: an access point with security mode `wpa2-personal` and band
   steering stopped all access points of the device

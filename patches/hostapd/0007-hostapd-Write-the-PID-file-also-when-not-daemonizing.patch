@@ -1,10 +1,11 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: =?UTF-8?q?Mattias=20Walstr=C3=B6m?= <mattias.walstrom@wires.se>
+From eb7fac4c96f78c830341c44473146fdc3b834f30 Mon Sep 17 00:00:00 2001
+From: Mattias Walström <mattias.walstrom@wires.se>
 Date: Mon, 19 Oct 2026 09:00:00 +0200
 Subject: [PATCH 7/7] hostapd: Write the PID file also when not daemonizing
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
+Organization: Wires
 
 -P only took effect together with -B.  A supervisor running hostapd in
 the foreground then has no way to tell when it is ready: write the file
@@ -13,10 +14,14 @@ It is removed on exit as before.
 
 Signed-off-by: Mattias Walström <mattias.walstrom@wires.se>
 ---
-diff -ruN a/hostapd/main.c b/hostapd/main.c
+ hostapd/main.c | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/hostapd/main.c b/hostapd/main.c
+index de78a046c..a2abd090d 100644
 --- a/hostapd/main.c
 +++ b/hostapd/main.c
-@@ -592,6 +592,15 @@
+@@ -592,6 +592,15 @@ static int hostapd_global_run(struct hapd_interfaces *ifaces, int daemonize,
  				   strerror(errno));
  			return -1;
  		}

@@ -1,10 +1,11 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: =?UTF-8?q?Mattias=20Walstr=C3=B6m?= <mattias.walstrom@wires.se>
-Date: Tue, 7 Oct 2026 15:00:00 +0200
-Subject: [PATCH 4/4] hostapd: Add ft_iface for the 802.11r key holder exchange
+From 13e60b4451e97e501ddb0a4a3cb097ff91bec260 Mon Sep 17 00:00:00 2001
+From: Mattias Walström <mattias.walstrom@wires.se>
+Date: Wed, 7 Oct 2026 15:00:00 +0200
+Subject: [PATCH 4/7] hostapd: Add ft_iface for the 802.11r key holder exchange
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
+Organization: Wires
 
 The R0KH/R1KH exchange is sent on the bridge the BSS is a port of, or
 on the BSS interface itself.  On a VLAN filtering bridge a frame sent
@@ -20,16 +21,17 @@ example the VLAN interface of the access points' VLAN:
 
 Signed-off-by: Mattias Walström <mattias.walstrom@wires.se>
 ---
- hostapd/config_file.c    | 2 ++
- hostapd/hostapd.conf     | 5 +++++
- src/ap/ap_config.h       | 1 +
- src/ap/wpa_auth_glue.c   | 3 ++-
+ hostapd/config_file.c  | 2 ++
+ hostapd/hostapd.conf   | 5 +++++
+ src/ap/ap_config.h     | 1 +
+ src/ap/wpa_auth_glue.c | 3 ++-
  4 files changed, 10 insertions(+), 1 deletion(-)
 
-diff -ruN a/hostapd/config_file.c b/hostapd/config_file.c
+diff --git a/hostapd/config_file.c b/hostapd/config_file.c
+index 4fb57f744..8bf4102ba 100644
 --- a/hostapd/config_file.c
 +++ b/hostapd/config_file.c
-@@ -2419,6 +2419,8 @@
+@@ -2428,6 +2428,8 @@ static int hostapd_config_fill(struct hostapd_config *conf,
  			   sizeof(conf->bss[0]->iface));
  	} else if (os_strcmp(buf, "bridge") == 0) {
  		os_strlcpy(bss->bridge, pos, sizeof(bss->bridge));
@@ -38,25 +40,27 @@ diff -ruN a/hostapd/config_file.c b/hostapd/config_file.c
  	} else if (os_strcmp(buf, "bridge_hairpin") == 0) {
  		bss->bridge_hairpin = atoi(pos);
  	} else if (os_strcmp(buf, "vlan_bridge") == 0) {
-diff -ruN a/hostapd/hostapd.conf b/hostapd/hostapd.conf
+diff --git a/hostapd/hostapd.conf b/hostapd/hostapd.conf
+index b81ce11b8..e2b8bff83 100644
 --- a/hostapd/hostapd.conf
 +++ b/hostapd/hostapd.conf
-@@ -19,6 +19,11 @@
- # has been started to change the interface mode). If needed, the bridge
+@@ -20,6 +20,11 @@ interface=wlan0
  # interface is also created.
  #bridge=br0
-+
+ 
 +# Interface to send and receive the 802.11r R0KH/R1KH exchange on. Defaults
 +# to the bridge, or to the BSS interface when no bridge is configured. Use
 +# it to name the VLAN interface of the access points on a VLAN aware bridge.
 +#ft_iface=br0.1
- 
++
  # Driver interface type (wired/none/nl80211/bsd);
  # default: nl80211). nl80211 is used with all Linux mac80211 drivers.
-diff -ruN a/src/ap/ap_config.h b/src/ap/ap_config.h
+ # Use driver=none if building hostapd as a standalone RADIUS server that does
+diff --git a/src/ap/ap_config.h b/src/ap/ap_config.h
+index 3a47b345b..37f1ed277 100644
 --- a/src/ap/ap_config.h
 +++ b/src/ap/ap_config.h
-@@ -290,6 +290,7 @@
+@@ -290,6 +290,7 @@ struct hostapd_wds_sta_ifname {
  struct hostapd_bss_config {
  	char iface[IFNAMSIZ + 1];
  	char bridge[IFNAMSIZ + 1];
@@ -64,10 +68,11 @@ diff -ruN a/src/ap/ap_config.h b/src/ap/ap_config.h
  	char vlan_bridge[IFNAMSIZ + 1];
  	char wds_bridge[IFNAMSIZ + 1];
  	int bridge_hairpin; /* hairpin_mode on bridge members */
-diff -ruN a/src/ap/wpa_auth_glue.c b/src/ap/wpa_auth_glue.c
+diff --git a/src/ap/wpa_auth_glue.c b/src/ap/wpa_auth_glue.c
+index ba645d525..f1a830978 100644
 --- a/src/ap/wpa_auth_glue.c
 +++ b/src/ap/wpa_auth_glue.c
-@@ -1918,7 +1918,8 @@
+@@ -1918,7 +1918,8 @@ int hostapd_setup_wpa(struct hostapd_data *hapd)
  	    wpa_key_mgmt_ft(hapd->conf->wpa_key_mgmt)) {
  		const char *ft_iface;
  
