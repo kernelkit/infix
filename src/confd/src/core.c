@@ -349,6 +349,10 @@ static int change_cb(sr_session_ctx_t *session, uint32_t sub_id, const char *mod
 	if ((rc = alarm_change(session, config, diff, event, confd)))
 		goto free_diff;
 
+	/* infix-system connectivity checks */
+	if ((rc = connectivity_change(session, config, diff, event, confd)))
+		goto free_diff;
+
 	/* ietf-snmp */
 	if ((rc = snmp_change(session, config, diff, event, confd)))
 		goto free_diff;

@@ -39,7 +39,8 @@ module infix-system {
   description  "Infix augments and deviations to ietf-system.";
 
   revision 2026-12-02 {
-    description "Add the request-upload RPC (see submodule).";
+    description "Add the request-upload RPC (see submodule).
+                 Add connectivity-check, regular probe with an alarm.";
     reference "internal";
   }
 
@@ -548,6 +549,130 @@ module infix-system {
    *   }
    * }
    */
+
+  typedef connectivity-check-ref {
+    description "Reference to a connectivity check.";
+    type leafref {
+      path "/sys:system/infix-sys:connectivity-check/infix-sys:name";
+    }
+  }
+
+  /* No container: the CLI hides one that holds only a list. */
+  augment "/sys:system" {
+    description "Connectivity checks.";
+
+    list connectivity-check {
+      description "Regular probe of one or more targets.
+
+                   The alarm connectivity-lost is raised for the check when
+                   none of its targets answers.  Use one check per target for
+                   an alarm per target.";
+      key "name";
+
+      leaf name {
+        description "Name of the check, shown as the resource of the alarm.";
+        type string {
+          length "1..64";
+          pattern '[a-zA-Z0-9_][a-zA-Z0-9_-]*';
+        }
+      }
+
+      leaf-list target {
+        description "Address to probe, or default-gateway.
+
+                     The default gateway is that of the preferred default route,
+                     IPv4 before IPv6, on the interface of the check if it has
+                     one.  With several targets, a reply from any one of them is
+                     enough.";
+        type union {
+          type inet:ip-address-no-zone;
+          type enumeration {
+            enum default-gateway {
+              description "The gateway of the default route.";
+            }
+          }
+        }
+        min-elements 1;
+        max-elements 8;
+        must "not(re-match(., '[fF][eE][89abAB].:.*')) or ../interface" {
+          error-message "A link-local target requires an interface.";
+        }
+      }
+
+      leaf interface {
+        description "Interface to probe from.
+
+                     Only this interface is used, and it must have a route to the
+                     target.";
+        type if:interface-ref;
+      }
+
+      leaf method {
+        description "How a target is probed.";
+        type enumeration {
+          enum icmp {
+            description "Ping, an ICMP echo request.";
+          }
+          enum tcp {
+            description "TCP connection to the port.
+
+                         The target answers when the connection is established,
+                         a refused connection is not an answer.";
+          }
+        }
+        default icmp;
+      }
+
+      leaf port {
+        description "TCP port to connect to.";
+        when "../method = 'tcp'";
+        type inet:port-number {
+          range "1..max";
+        }
+        default 443;
+      }
+
+      leaf interval {
+        description "Time between probes, in milliseconds.
+
+                     A probe is one attempt at each target.";
+        type yang:milliseconds32 {
+          range "100..3600000";
+        }
+        default 10000;
+      }
+
+      leaf timeout {
+        description "Time to wait for a reply, in milliseconds.
+
+                     A probe has failed when no target has answered within this
+                     time.";
+        type yang:milliseconds32 {
+          range "10..60000";
+        }
+        default 2000;
+        must ". <= ../interval" {
+          error-message "The timeout cannot be longer than the interval.";
+        }
+      }
+
+      leaf down-count {
+        description "Failed probes in a row to raise the alarm.";
+        type uint8 {
+          range "1..100";
+        }
+        default 3;
+      }
+
+      leaf up-count {
+        description "Successful probes in a row to clear the alarm.";
+        type uint8 {
+          range "1..100";
+        }
+        default 3;
+      }
+    }
+  }
 
   augment "/sys:system/sys:ntp" {
     leaf stratum-weight {
