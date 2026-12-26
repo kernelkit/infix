@@ -31,6 +31,7 @@ syslog.
 | `out-of-date`           | warning  | The other software partition, `primary` or `secondary`, holds an older release than the running one, or none; `upgrade` refreshes the fallback |
 | `out-of-date`           | warning  | The startup configuration, `startup-config`, is of an older version and is migrated at every boot; saving the running configuration clears the alarm, see [Configuration Migration][migration] |
 | `link-down`             | major    | An enabled port, Wi-Fi interface or veth has had no link for ten seconds; disabling it in the configuration clears the alarm, so shelve the ports that have nothing connected |
+| `connectivity-lost`     | major    | No target of a connectivity check has answered for a number of probes, see [Connectivity Checks](#connectivity-checks) |
 | `update-available`      | warning  | The scheduled update check found a newer release; cleared when it is installed or no longer offered |
 | `update-check-failed`   | minor    | The scheduled update check could not read the update source; cleared by the next check that succeeds |
 | `update-install-failed` | major    | An unattended update failed to install; cleared by the next one that succeeds |
@@ -42,6 +43,66 @@ the alarm inventory:
 ```
 curl -k -u admin:admin https://example.local/restconf/data/ietf-alarms:alarms/alarm-inventory
 ```
+
+## Connectivity Checks
+
+A connectivity check probes one or more targets at a regular interval and
+raises the `connectivity-lost` alarm when none of them answers.  There
+are no checks by default.  To watch the Internet connection:
+
+<pre class="cli"><code>admin@example:/> <b>configure</b>
+admin@example:/config/> <b>edit system connectivity-check internet</b>
+admin@example:/config/system/connectivity-check/internet/> <b>set target 192.0.2.1</b>
+admin@example:/config/system/connectivity-check/internet/> <b>set target 198.51.100.1</b>
+admin@example:/config/system/connectivity-check/internet/> <b>leave</b>
+</code></pre>
+
+A reply from any one of the targets is enough, so a single server that
+is down does not raise the alarm.  To get an alarm per target, set up a
+check for each.
+
+| Setting     | Default | Description                                                    |
+|-------------|---------|----------------------------------------------------------------|
+| `target`    |         | IPv4 or IPv6 address, or `default-gateway`, up to eight        |
+| `interface` |         | Probe from this interface only                                 |
+| `method`    | `icmp`  | `icmp` pings the target, `tcp` connects to the `port`          |
+| `port`      | 443     | TCP port, with the method `tcp`                                |
+| `interval`  | 10000   | Milliseconds between probes, a probe is one attempt at each target |
+| `timeout`   | 2000    | Milliseconds to wait for a reply, at most the `interval`       |
+| `down-count`| 3       | Failed probes in a row to raise the alarm                      |
+| `up-count`  | 3       | Successful probes in a row to clear the alarm                  |
+
+Ping is often blocked on the Internet.  The method `tcp` opens a TCP
+connection to the `port` of the target instead, and the target has
+answered when the connection is established.  A refused connection does
+not count as an answer.  To check a server on port 443:
+
+<pre class="cli"><code>admin@example:/config/> <b>edit system connectivity-check web</b>
+admin@example:/config/system/connectivity-check/web/> <b>set target 192.0.2.1</b>
+admin@example:/config/system/connectivity-check/web/> <b>set method tcp</b>
+admin@example:/config/system/connectivity-check/web/> <b>set port 443</b>
+admin@example:/config/system/connectivity-check/web/> <b>leave</b>
+</code></pre>
+
+A connection attempt that gets no answer is retried after one second.
+With a `timeout` below 1000 there is no time for the retry, and a single
+lost packet fails the probe.  Keep the `timeout` above 1000 for the
+method `tcp`, or raise the `down-count`.
+
+Use the target `default-gateway` when the gateway comes from DHCP or a
+modem, it follows the default route.  Having no route to a target counts
+as no reply, and so does an interface that is down or missing.
+
+A check with an `interface` needs a route to the target through that
+interface.  A backup link has no default route while the primary link is
+in use, so to watch it, add a static route to the target through the
+backup link.  The target `default-gateway` does not work there.
+
+A static route can follow a check, and is then withdrawn while the alarm
+of the check is raised, see [Static routes](routing.md#ipv4-static-routes).
+
+The checks start at boot.  If the connection is slow to come up, raise
+the `down-count` to avoid an alarm at every boot.
 
 ## Reading Alarms
 
