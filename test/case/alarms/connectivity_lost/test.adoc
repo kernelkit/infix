@@ -1,0 +1,64 @@
+=== Connectivity-Lost Alarm
+
+ifdef::topdoc[:imagesdir: {topdoc}../../test/case/alarms/connectivity_lost]
+
+==== Description
+
+Two connectivity checks ping addresses on the host: *gateway* only the
+default gateway, *lan* the default gateway and a server.  When the
+gateway stops answering, only *gateway* must raise a connectivity-lost
+alarm, since *lan* still gets replies from the server.  When the server
+stops answering too, *lan* must raise its alarm.  An alarm must clear
+when a target answers again, and when its check is removed.
+
+A third check, *web*, connects to a TCP port of the server.  It must
+raise its alarm when the port is closed, while the server still answers
+ping.
+
+A static route follows *lan*.  It must be withdrawn while the alarm on
+*lan* is raised, and installed again when it is cleared.  An alarm that
+is purged while raised must come back, and the route stay withdrawn.
+
+==== Topology
+
+image::topology.svg[Connectivity-Lost Alarm topology, align=center, scaledwidth=75%]
+
+==== Sequence
+
+. Set up topology and attach to target DUT
+. Set up server 192.168.2.10 and gateway 192.168.2.1 on the host
+. Configure target with default route via 192.168.2.1
+. Configure checks 'gateway' and 'lan', probing every second, down-count 3 and up-count 3
+. Configure route 198.51.100.0/24 via 192.168.2.10, following check 'lan'
+. Verify route 198.51.100.0/24 is installed
+. Remove 192.168.2.1 from the host
+. Verify connectivity-lost alarm on 'gateway', severity major
+. Verify no alarm on 'lan', 192.168.2.10 still answers
+. Remove 192.168.2.10 from the host
+. Verify connectivity-lost alarm on 'lan'
+. Verify route 198.51.100.0/24 is withdrawn
+. Purge the raised alarms
+. Verify a new connectivity-lost alarm on 'lan' is raised
+. Verify route 198.51.100.0/24 is still withdrawn
+. Restore 192.168.2.10 on the host
+. Verify alarm on 'lan' is cleared, and still raised on 'gateway'
+. Verify route 198.51.100.0/24 is installed again
+. Restore 192.168.2.1 on the host
+. Verify alarm on 'gateway' is cleared
+. Configure check 'web', TCP port 8080 of 192.168.2.10 every second
+. Verify no alarm on 'web' after 10 seconds
+. Verify connectivity-lost alarm on 'web' when port 8080 is closed
+. Verify no alarm on 'lan', 192.168.2.10 still answers ping
+. Verify alarm on 'web' is cleared when port 8080 is open again
+. Remove check 'web'
+. Remove 192.168.2.1 from the host again
+. Verify connectivity-lost alarm on 'gateway' is raised again
+. Remove check 'gateway'
+. Verify alarm on 'gateway' is cleared
+. Remove 192.168.2.10 from the host
+. Verify connectivity-lost alarm on 'lan'
+. Remove route 198.51.100.0/24 and check 'lan', the last one
+. Verify alarm on 'lan' is cleared
+. Purge cleared alarms
+
+
