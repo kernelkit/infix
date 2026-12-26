@@ -631,12 +631,12 @@ bool is_admin_user(sr_session_ctx_t *session, const char *user)
 
 		/*
 		 * Note: module-name has default="*", so we must explicitly exclude
-		 * rules with 'path' and 'rpc-name' to only match pure module-level
-		 * wildcard admin rules.
+		 * rules with 'path', 'rpc-name' and 'notification-name' to only
+		 * match pure module-level wildcard admin rules.
 		 */
 		snprintf(xpath, sizeof(xpath), NACM_BASE_"/rule-list[group='%s']/rule"
 			 "[module-name='*'][access-operations='*'][action='permit']"
-			 "[not(path)][not(rpc-name)]", group);
+			 "[not(path)][not(rpc-name)][not(notification-name)]", group);
 		rc = sr_get_items(session, xpath, 0, 0, &rules, &rule_count);
 		if (rc)
 			continue; /* not found, this is OK */
