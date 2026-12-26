@@ -1,7 +1,7 @@
-From 642c6283e2e495b235f6b44d713a7c56bdf067c0 Mon Sep 17 00:00:00 2001
-From: =?UTF-8?q?Mattias=20Walstr=C3=B6m?= <lazzer@gmail.com>
+From a162d43f1f5d88e4ddccfaaf98c41204abba0f31 Mon Sep 17 00:00:00 2001
+From: Mattias Walström <lazzer@gmail.com>
 Date: Fri, 11 Sep 2026 08:55:29 +0200
-Subject: [PATCH 2/2] hostapd: Do not limit the BSSID mask to 40 bits
+Subject: [PATCH 2/7] hostapd: Do not limit the BSSID mask to 40 bits
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -40,6 +40,3 @@ index fbcd0218b..3dec46250 100644
  	os_memset(mask, 0xff, ETH_ALEN);
  	j = bits / 8;
  	for (i = 5; i > 5 - j; i--)
--- 
-2.43.0
-

@@ -1,11 +1,12 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: =?UTF-8?q?Mattias=20Walstr=C3=B6m?= <mattias.walstrom@wires.se>
-Date: Sat, 11 Oct 2026 10:00:00 +0200
-Subject: [PATCH 6/6] hostapd: Cancel the key holder timers before RELOAD_RXKHS
+From 25475b43bc47dd1152c69f00c3240de8bec0ea24 Mon Sep 17 00:00:00 2001
+From: Mattias Walström <mattias.walstrom@wires.se>
+Date: Sun, 11 Oct 2026 10:00:00 +0200
+Subject: [PATCH 6/7] hostapd: Cancel the key holder timers before RELOAD_RXKHS
  frees them
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
+Organization: Wires
 
 A key holder learned through a wildcard R0KH or R1KH entry is freed by
 a timer, and every entry may hold sequence number state with a timer of
@@ -17,10 +18,14 @@ Tear the timers and sequence state down first, the way wpa_deinit does.
 
 Signed-off-by: Mattias Walström <mattias.walstrom@wires.se>
 ---
-diff -ruN a/hostapd/ctrl_iface.c b/hostapd/ctrl_iface.c
+ hostapd/ctrl_iface.c | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/hostapd/ctrl_iface.c b/hostapd/ctrl_iface.c
+index 8952cbe17..a0e437f7a 100644
 --- a/hostapd/ctrl_iface.c
 +++ b/hostapd/ctrl_iface.c
-@@ -1518,6 +1518,12 @@
+@@ -1518,6 +1518,12 @@ static int hostapd_ctrl_iface_reload_rxkhs(struct hostapd_data *hapd)
  	struct hostapd_bss_config *conf = hapd->conf;
  	int err;
  

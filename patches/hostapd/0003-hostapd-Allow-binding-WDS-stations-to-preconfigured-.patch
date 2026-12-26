@@ -1,11 +1,12 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: =?UTF-8?q?Mattias=20Walstr=C3=B6m?= <mattias.walstrom@wires.se>
+From dba821bbe2dbf8ca6b0b2756a5e59aacde886b03 Mon Sep 17 00:00:00 2001
+From: Mattias Walström <mattias.walstrom@wires.se>
 Date: Fri, 2 Oct 2026 10:00:00 +0200
-Subject: [PATCH 3/3] hostapd: Allow binding WDS stations to preconfigured
+Subject: [PATCH 3/7] hostapd: Allow binding WDS stations to preconfigured
  interfaces
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
+Organization: Wires
 
 A 4-address WDS station is bound to an AP_VLAN interface that hostapd
 creates on association, named <bss>.sta<aid>, and removes again on
@@ -24,6 +25,11 @@ membership is never touched, so an external network manager can
 create the port, enslave it and configure it like any other bridge
 port before the station ever shows up.
 
+A mapped station is bound as soon as it associates, not on its first
+4-address frame.  That frame is a null frame sent once, and when it is
+lost a driver with RX decapsulation offload never reports another, so
+the port stays down for as long as the station is associated.
+
 A name of IFNAMSIZ characters or a second line for the same address is
 rejected, and a port the kernel refuses to bind the station to is set
 down again.
@@ -32,10 +38,21 @@ Stations without a mapping keep the current behaviour.
 
 Signed-off-by: Mattias Walström <mattias.walstrom@wires.se>
 ---
-diff -ruN a/hostapd/config_file.c b/hostapd/config_file.c
+ hostapd/config_file.c        | 54 ++++++++++++++++++++++++++++++++++++
+ src/ap/ap_config.c           |  6 ++++
+ src/ap/ap_config.h           |  7 +++++
+ src/ap/ap_drv_ops.c          | 28 +++++++++++++++++++
+ src/ap/ap_drv_ops.h          |  2 ++
+ src/ap/ieee802_11.c          |  4 +++
+ src/drivers/driver.h         |  6 +++-
+ src/drivers/driver_nl80211.c | 46 +++++++++++++++++++++++-------
+ 8 files changed, 142 insertions(+), 11 deletions(-)
+
+diff --git a/hostapd/config_file.c b/hostapd/config_file.c
+index 59684808c..4fb57f744 100644
 --- a/hostapd/config_file.c
 +++ b/hostapd/config_file.c
-@@ -2368,6 +2368,57 @@
+@@ -2368,6 +2368,57 @@ static bool get_hexstream(const char *val, struct wpabuf **var,
  #endif /* CONFIG_TESTING_OPTIONS */
  
  
@@ -93,7 +110,7 @@ diff -ruN a/hostapd/config_file.c b/hostapd/config_file.c
  static int hostapd_config_fill(struct hostapd_config *conf,
  			       struct hostapd_bss_config *bss,
  			       const char *buf, char *pos, int line)
-@@ -2383,6 +2434,9 @@
+@@ -2383,6 +2434,9 @@ static int hostapd_config_fill(struct hostapd_config *conf,
  		os_strlcpy(bss->vlan_bridge, pos, sizeof(bss->vlan_bridge));
  	} else if (os_strcmp(buf, "wds_bridge") == 0) {
  		os_strlcpy(bss->wds_bridge, pos, sizeof(bss->wds_bridge));
@@ -103,10 +120,11 @@ diff -ruN a/hostapd/config_file.c b/hostapd/config_file.c
  	} else if (os_strcmp(buf, "driver") == 0) {
  		int j;
  		const struct wpa_driver_ops *driver = NULL;
-diff -ruN a/src/ap/ap_config.c b/src/ap/ap_config.c
+diff --git a/src/ap/ap_config.c b/src/ap/ap_config.c
+index c5a5f3a91..5962731ca 100644
 --- a/src/ap/ap_config.c
 +++ b/src/ap/ap_config.c
-@@ -890,6 +890,12 @@
+@@ -890,6 +890,12 @@ void hostapd_config_free_bss(struct hostapd_bss_config *conf)
  	os_free(conf->radius);
  	os_free(conf->radius_das_shared_secret);
  	hostapd_config_free_vlan(conf);
@@ -119,10 +137,11 @@ diff -ruN a/src/ap/ap_config.c b/src/ap/ap_config.c
  	os_free(conf->time_zone);
  	os_free(conf->supported_rates);
  	os_free(conf->basic_rates);
-diff -ruN a/src/ap/ap_config.h b/src/ap/ap_config.h
+diff --git a/src/ap/ap_config.h b/src/ap/ap_config.h
+index 726262c81..3a47b345b 100644
 --- a/src/ap/ap_config.h
 +++ b/src/ap/ap_config.h
-@@ -281,6 +281,12 @@
+@@ -281,6 +281,12 @@ struct airtime_sta_weight {
  /**
   * struct hostapd_bss_config - Per-BSS configuration
   */
@@ -135,7 +154,7 @@ diff -ruN a/src/ap/ap_config.h b/src/ap/ap_config.h
  struct hostapd_bss_config {
  	char iface[IFNAMSIZ + 1];
  	char bridge[IFNAMSIZ + 1];
-@@ -357,6 +363,7 @@
+@@ -357,6 +363,7 @@ struct hostapd_bss_config {
  	struct mac_acl_entry *deny_mac;
  	int num_deny_mac;
  	int wds_sta;
@@ -143,20 +162,38 @@ diff -ruN a/src/ap/ap_config.h b/src/ap/ap_config.h
  	int isolate;
  	int start_disabled;
  
-diff -ruN a/src/ap/ap_drv_ops.c b/src/ap/ap_drv_ops.c
+diff --git a/src/ap/ap_drv_ops.c b/src/ap/ap_drv_ops.c
+index 4e4c637d5..e820362ff 100644
 --- a/src/ap/ap_drv_ops.c
 +++ b/src/ap/ap_drv_ops.c
-@@ -391,7 +391,9 @@
+@@ -388,10 +388,26 @@ int hostapd_vlan_if_remove(struct hostapd_data *hapd, const char *ifname)
+ }
+ 
+ 
++const char * hostapd_get_wds_sta_ifname(struct hostapd_data *hapd,
++					const u8 *addr)
++{
++	struct hostapd_wds_sta_ifname *e;
++
++	for (e = hapd->conf->wds_sta_ifname; e; e = e->next) {
++		if (ether_addr_equal(e->addr, addr))
++			return e->ifname;
++	}
++
++	return NULL;
++}
++
++
  int hostapd_set_wds_sta(struct hostapd_data *hapd, char *ifname_wds,
  			const u8 *addr, int aid, int val)
  {
-+	struct hostapd_wds_sta_ifname *e;
++	const char *external;
  	const char *bridge = NULL;
 +	char name[IFNAMSIZ + 1];
  
  	if (hapd->driver == NULL || hapd->driver->set_wds_sta == NULL)
  		return -1;
-@@ -399,6 +401,20 @@
+@@ -399,6 +415,18 @@ int hostapd_set_wds_sta(struct hostapd_data *hapd, char *ifname_wds,
  		bridge = hapd->conf->wds_bridge;
  	else if (hapd->conf->bridge[0])
  		bridge = hapd->conf->bridge;
@@ -164,23 +201,50 @@ diff -ruN a/src/ap/ap_drv_ops.c b/src/ap/ap_drv_ops.c
 +	if (!ifname_wds)
 +		ifname_wds = name;
 +	ifname_wds[0] = '\0';
-+	for (e = hapd->conf->wds_sta_ifname; e; e = e->next) {
-+		if (os_memcmp(e->addr, addr, ETH_ALEN) != 0)
-+			continue;
++	external = hostapd_get_wds_sta_ifname(hapd, addr);
++	if (external) {
 +		/* Externally managed interface: hand the driver its name
 +		 * and keep it out of any bridge handling. */
-+		os_strlcpy(ifname_wds, e->ifname, IFNAMSIZ + 1);
++		os_strlcpy(ifname_wds, external, IFNAMSIZ + 1);
 +		bridge = NULL;
-+		break;
 +	}
 +
  	return hapd->driver->set_wds_sta(hapd->drv_priv, addr, aid, val,
  					 bridge, ifname_wds);
  }
-diff -ruN a/src/drivers/driver.h b/src/drivers/driver.h
+diff --git a/src/ap/ap_drv_ops.h b/src/ap/ap_drv_ops.h
+index 66913ed0f..e43b3c895 100644
+--- a/src/ap/ap_drv_ops.h
++++ b/src/ap/ap_drv_ops.h
+@@ -35,6 +35,8 @@ int hostapd_set_drv_ieee8021x(struct hostapd_data *hapd, const char *ifname,
+ 			      int enabled);
+ int hostapd_vlan_if_add(struct hostapd_data *hapd, const char *ifname);
+ int hostapd_vlan_if_remove(struct hostapd_data *hapd, const char *ifname);
++const char * hostapd_get_wds_sta_ifname(struct hostapd_data *hapd,
++					const u8 *addr);
+ int hostapd_set_wds_sta(struct hostapd_data *hapd, char *ifname_wds,
+ 			const u8 *addr, int aid, int val);
+ int hostapd_sta_add(struct hostapd_data *hapd,
+diff --git a/src/ap/ieee802_11.c b/src/ap/ieee802_11.c
+index dbba14cd5..786d38a92 100644
+--- a/src/ap/ieee802_11.c
++++ b/src/ap/ieee802_11.c
+@@ -8662,6 +8662,10 @@ skip_update:
+ 		sta->flags |= WLAN_STA_WDS;
+ 	}
+ 
++	/* A station with a configured WDS interface is always 4-address */
++	if (hapd->conf->wds_sta && hostapd_get_wds_sta_ifname(hapd, sta->addr))
++		sta->flags |= WLAN_STA_WDS;
++
+ 	/* WPS not supported on backhaul BSS. Disable 4addr mode on fronthaul */
+ 	if ((sta->flags & WLAN_STA_WDS) ||
+ 	    (sta->flags & WLAN_STA_MULTI_AP &&
+diff --git a/src/drivers/driver.h b/src/drivers/driver.h
+index ea5e28be0..dcf12c92d 100644
 --- a/src/drivers/driver.h
 +++ b/src/drivers/driver.h
-@@ -4518,7 +4518,11 @@
+@@ -4518,7 +4518,11 @@ struct wpa_driver_ops {
  	 * @bridge_ifname: Bridge interface to use for the WDS station or %NULL
  	 *	to indicate that bridge is not to be used
  	 * @ifname_wds: Buffer to return the interface name for the new WDS
@@ -193,10 +257,11 @@ diff -ruN a/src/drivers/driver.h b/src/drivers/driver.h
  	 * Returns: 0 on success, -1 on failure
  	 */
  	int (*set_wds_sta)(void *priv, const u8 *addr, int aid, int val,
-diff -ruN a/src/drivers/driver_nl80211.c b/src/drivers/driver_nl80211.c
+diff --git a/src/drivers/driver_nl80211.c b/src/drivers/driver_nl80211.c
+index f4260bec7..73dfe8fa5 100644
 --- a/src/drivers/driver_nl80211.c
 +++ b/src/drivers/driver_nl80211.c
-@@ -9317,22 +9317,35 @@
+@@ -9317,22 +9317,35 @@ static int i802_set_wds_sta(void *priv, const u8 *addr, int aid, int val,
  	char name[IFNAMSIZ + 1];
  	union wpa_event_data event;
  	bool add_br = false;
@@ -209,9 +274,6 @@ diff -ruN a/src/drivers/driver_nl80211.c b/src/drivers/driver_nl80211.c
 -			   "nl80211: WDS interface name was truncated");
 -	else if (ret < 0)
 -		return ret;
--
--	if (ifname_wds)
--		os_strlcpy(ifname_wds, name, IFNAMSIZ + 1);
 +	if (ifname_wds && ifname_wds[0]) {
 +		os_strlcpy(name, ifname_wds, sizeof(name));
 +		external = true;
@@ -223,7 +285,9 @@ diff -ruN a/src/drivers/driver_nl80211.c b/src/drivers/driver_nl80211.c
 +				   "nl80211: WDS interface name was truncated");
 +		else if (ret < 0)
 +			return ret;
-+
+ 
+-	if (ifname_wds)
+-		os_strlcpy(ifname_wds, name, IFNAMSIZ + 1);
 +		if (ifname_wds)
 +			os_strlcpy(ifname_wds, name, IFNAMSIZ + 1);
 +	}
@@ -241,7 +305,7 @@ diff -ruN a/src/drivers/driver_nl80211.c b/src/drivers/driver_nl80211.c
  			if (nl80211_create_iface(drv, name,
  						 NL80211_IFTYPE_AP_VLAN,
  						 bss->addr, 1, NULL, NULL, 0) <
-@@ -9360,9 +9373,22 @@
+@@ -9360,9 +9373,22 @@ static int i802_set_wds_sta(void *priv, const u8 *addr, int aid, int val,
  				    bridge_ifname, name) < 0)
  			return -1;
  
