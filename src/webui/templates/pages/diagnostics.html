@@ -9,7 +9,7 @@
 {{/* Tabs are client-side here (unlike Logs): switching tool only swaps
      which option fields show, there's no server data to fetch.  The Run
      button opens an EventSource to /maintenance/diagnostics/run; Stop
-     closes it, which cancels the request context and kills the tool. */}}
+     closes it, which stops the session on the device. */}}
 {{define "diag-card"}}
 <section class="info-card diag-card" data-active="{{.Active}}">
   <div class="card-header">Diagnostics</div>
@@ -17,82 +17,89 @@
   <div class="diag-tabs" role="tablist">
     <button class="diag-tab active" type="button" role="tab" data-tool="ping">Ping</button>
     <button class="diag-tab" type="button" role="tab" data-tool="traceroute">Traceroute</button>
-    <button class="diag-tab" type="button" role="tab" data-tool="mtr">MTR</button>
-    <button class="diag-tab" type="button" role="tab" data-tool="nmap">Nmap</button>
+    <button class="diag-tab" type="button" role="tab" data-tool="scan">Port scan</button>
     <button class="diag-tab" type="button" role="tab" data-tool="dns">DNS lookup</button>
+    <button class="diag-tab" type="button" role="tab" data-tool="capture">Capture</button>
   </div>
 
   <form class="diag-form" autocomplete="off" onsubmit="return false">
     {{/* One wrapping row: the target grows to fill the left; the per-tool
          option fields flow to its right, and Source interface + Address
          family always come last on the line.  Per-tool fields show/hide
-         via the [hidden] attr driven by JS keyed on data-tool. */}}
+         via the [hidden] attr driven by JS keyed on data-tools, and the
+         name of a field is its parameter in the request. */}}
     <div class="diag-row">
-      <label class="diag-field diag-field-grow">
+      <label class="diag-field diag-field-grow diag-opt" data-tools="ping traceroute scan dns">
         <span class="diag-label" data-target-label>Target host or address</span>
         <input type="text" class="cfg-input diag-target" name="target"
                placeholder="hostname or IP" list="diag-history">
       </label>
 
-      <label class="diag-field diag-opt" data-tool="ping">
+      <label class="diag-field diag-opt" data-tools="ping">
         <span class="diag-label">Count</span>
         <input type="number" class="cfg-input diag-count" name="count" value="3" min="1" max="100">
       </label>
-      <label class="diag-field diag-opt" data-tool="ping">
+      <label class="diag-field diag-opt" data-tools="ping">
         <span class="diag-label">Size</span>
         <input type="number" class="cfg-input diag-size" name="size" value="56" min="0" max="65500">
       </label>
 
-      <label class="diag-field diag-opt" data-tool="traceroute">
+      <label class="diag-field diag-opt" data-tools="traceroute">
         <span class="diag-label">Max hops</span>
         <input type="number" class="cfg-input diag-maxhops" name="maxhops" value="30" min="1" max="64">
       </label>
 
-      {{/* mtr's cycle/size only appear when continuous mode is off; the
-           toggle itself lives on its own row below so the revealed
-           fields don't intermingle with the checkbox. */}}
-      <label class="diag-field diag-opt diag-mtr-param" data-tool="mtr">
-        <span class="diag-label">Cycles</span>
-        <input type="number" class="cfg-input diag-mtr-count" value="10" min="1" max="1000">
-      </label>
-      <label class="diag-field diag-opt diag-mtr-param" data-tool="mtr">
-        <span class="diag-label">Size</span>
-        <input type="number" class="cfg-input diag-mtr-size" value="56" min="0" max="65500">
+      <label class="diag-field diag-opt" data-tools="traceroute">
+        <span class="diag-label">Rounds</span>
+        <input type="number" class="cfg-input diag-rounds" name="rounds" value="1" min="1" max="3600">
       </label>
 
-      <label class="diag-field diag-opt" data-tool="nmap">
+      <label class="diag-field diag-opt" data-tools="scan">
         <span class="diag-label">Scan type</span>
-        <select class="cfg-input diag-scan" name="scan">
-          <option value="quick">Quick (top 100 ports)</option>
-          <option value="standard">Standard (top 1000 ports)</option>
-          <option value="services">Service &amp; version (-sV)</option>
-          <option value="ping">Host discovery / ping sweep</option>
+        <select class="cfg-input" name="scan">
+          <option value="common-ports">Common ports (top 100)</option>
+          <option value="ports">Ports (top 1000)</option>
+          <option value="services">Services and versions</option>
+          <option value="hosts">Hosts that answer</option>
         </select>
       </label>
 
-      <label class="diag-field diag-only-net">
+      <label class="diag-field diag-opt" data-tools="capture">
+        <span class="diag-label">Interface</span>
+        <select class="cfg-input" name="iface">
+          {{range .Interfaces}}<option value="{{.}}">{{.}}</option>{{end}}
+        </select>
+      </label>
+      <label class="diag-field diag-field-grow diag-opt" data-tools="capture">
+        <span class="diag-label">Filter, optional</span>
+        <input type="text" class="cfg-input" name="filter" maxlength="1024"
+               placeholder="e.g. icmp, or tcp port 80">
+      </label>
+      <label class="diag-field diag-opt" data-tools="capture">
+        <span class="diag-label">Packets</span>
+        <input type="number" class="cfg-input" name="count" value="100" min="1" max="1000">
+      </label>
+      <label class="diag-field diag-opt" data-tools="capture">
+        <span class="diag-label">Seconds</span>
+        <input type="number" class="cfg-input" name="duration" value="60" min="1" max="3600">
+      </label>
+
+      <label class="diag-field diag-opt" data-tools="ping traceroute scan">
         <span class="diag-label">Source interface</span>
-        <select class="cfg-input diag-iface" name="iface">
+        <select class="cfg-input" name="iface">
           <option value="">Auto</option>
           {{range .Interfaces}}<option value="{{.}}">{{.}}</option>{{end}}
         </select>
       </label>
 
-      <label class="diag-field">
+      <label class="diag-field diag-opt" data-tools="ping traceroute scan dns">
         <span class="diag-label">Address family</span>
         <select class="cfg-input diag-family" name="family">
-          <option value="auto">Auto</option>
-          <option value="4">IPv4</option>
-          <option value="6">IPv6</option>
+          <option value="">Auto</option>
+          <option value="ipv4">IPv4</option>
+          <option value="ipv6">IPv6</option>
         </select>
       </label>
-    </div>
-
-    {{/* MTR run mode lives on its own row, below the options, so toggling
-         it off reveals Cycles/Size cleanly above without reflowing
-         around the checkbox. */}}
-    <div class="diag-row diag-opt diag-mode-row" data-tool="mtr">
-      <label class="diag-check"><input type="checkbox" class="diag-mtr-continuous" checked> Run continuously (uncheck to set cycles)</label>
     </div>
 
     <div class="diag-actions">
@@ -107,9 +114,9 @@
        localStorage and rebuilt by JS on each run. */}}
   <datalist id="diag-history"></datalist>
 
-  {{/* Two output surfaces share the card: a text pane for ping /
-       traceroute / dns, and a live table for mtr.  JS toggles which is
-       visible per tool. */}}
+  {{/* Output surfaces share the card: a text pane for ping, port scan
+       and capture, a live table for traceroute and a list for DNS lookup.  JS
+       toggles which is visible per tool. */}}
   <div class="diag-output">
     <pre class="diag-text" tabindex="0" hidden></pre>
 
@@ -119,7 +126,7 @@
           <th class="diag-mtr-hop">Hop</th>
           <th class="diag-mtr-host">Host</th>
           <th>Loss%</th>
-          <th>Snt</th>
+          <th>Sent</th>
           <th>Last</th>
           <th>Avg</th>
           <th>Best</th>

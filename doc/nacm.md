@@ -272,7 +272,7 @@ rule matches.
 ## Example: Factory Configuration
 
 The factory configuration permits by default and denies the sensitive
-items, with seven rules in total:
+items, with twelve rules in total:
 
 ```json
 {
@@ -313,6 +313,13 @@ items, with seven rules in total:
             "access-operations": "exec",
             "action": "permit",
             "comment": "Operators can reboot, shutdown, and set system time"
+          },
+          {
+            "name": "permit-diagnostics",
+            "module-name": "infix-diagnostics",
+            "access-operations": "*",
+            "action": "permit",
+            "comment": "Operators can run every diagnostics tool and see the running sessions"
           }
         ]
       },
@@ -327,6 +334,38 @@ items, with seven rules in total:
             "access-operations": "exec",
             "action": "permit",
             "comment": "Guests can ask who they are and what groups they are in"
+          },
+          {
+            "name": "permit-ping",
+            "module-name": "infix-diagnostics",
+            "rpc-name": "start-reachability",
+            "access-operations": "exec",
+            "action": "permit",
+            "comment": "Guests can ping"
+          },
+          {
+            "name": "permit-lookup",
+            "module-name": "infix-diagnostics",
+            "rpc-name": "start-lookup",
+            "access-operations": "exec",
+            "action": "permit",
+            "comment": "Guests can look up names"
+          },
+          {
+            "name": "permit-stop",
+            "module-name": "infix-diagnostics",
+            "rpc-name": "stop",
+            "access-operations": "exec",
+            "action": "permit",
+            "comment": "Guests can stop what they started"
+          },
+          {
+            "name": "permit-follow",
+            "module-name": "ietf-subscribed-notifications",
+            "rpc-name": "establish-subscription",
+            "access-operations": "exec",
+            "action": "permit",
+            "comment": "Guests can follow what they started"
           },
           {
             "name": "deny-all-write+exec",
@@ -371,17 +410,28 @@ items, with seven rules in total:
 
 The admin rule-list comes first, so its `permit-all` rule wins before
 the global denials in the `"*"` rule-list are ever reached.  Operators
-need only one rule, the permit for the ietf-system RPCs, since the
-defaults already let them configure any module.  Passwords, keystore,
-and truststore are denied for everyone else through the `"*"` group.
+need only two rules, since the defaults already let them configure any
+module.  One permits the ietf-system RPCs.  The other permits all of
+`infix-diagnostics`: traceroute, port scan, packet capture and the list
+of running sessions are admin-only by their YANG annotations.
+Passwords, keystore, and truststore are denied for everyone else through
+the `"*"` group.
 Factory reset and software upgrade are not mentioned at all, their YANG
 annotations keep them admin-only.
 
-Guests are denied all RPCs but one.  The `infix-system:whoami` RPC
+Guests are denied all RPCs but five.  The `infix-system:whoami` RPC
 returns the name of the calling user and the groups that user is in.
 Only an admin can read the NACM configuration, so this is how any other
 user, or an application acting for that user, learns its own groups.
-The permit rule must come before the deny, the first match wins.
+The permit rules must come before the deny, the first match wins.
+
+Three more are `start-reachability`, `start-lookup` and `stop` in
+`infix-diagnostics`, so a guest can ping, look up a name, and stop what
+it started.  A session is stopped only by the user who started it, or
+by an admin.  The results are notifications that every user may read,
+the guest's own and those of other users alike.  The last one,
+`establish-subscription` in `ietf-subscribed-notifications`, is how the
+web interface and a NETCONF client start to receive them.
 
 The resulting permissions per group:
 
@@ -389,7 +439,7 @@ The resulting permissions per group:
 |----------|------|-------|------|-----------------------------------------------|
 | admin    | All  | All   | All  | None                                          |
 | operator | All  | All   | All  | Cannot access passwords, keystore, truststore |
-| guest    | All  | None  | None | Read-only access, may call `whoami`           |
+| guest    | All  | None  | None | May call `whoami`, ping and look up names     |
 
 ## Common Patterns
 

@@ -234,6 +234,7 @@ int finit_deletef(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 int finit_reloadf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 
 const char *rpc_user(sr_session_ctx_t *session, const char **via);
+bool is_admin_user(sr_session_ctx_t *session, const char *user);
 bool valid_ifname(const char *name);
 int fputq(const char *str, FILE *fp);
 void fputsq(const char *str, FILE *fp);
@@ -317,6 +318,9 @@ int support_rpc_init(struct confd *confd);
 
 /* locate.c */
 int locate_rpc_init(struct confd *confd);
+
+/* diagnostics.c */
+int diagnostics_rpc_init(struct confd *confd);
 
 /* alarm.c */
 int alarm_rpc_init(struct confd *confd);

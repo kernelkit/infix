@@ -39,6 +39,31 @@ All notable changes to the project are documented in this file.
 - RESTCONF: a change that fails validation is now answered with the
   reason, not only "Validation failed"
 - A loopback interface other than `lo` is now refused when configured
+- New `infix-diagnostics` YANG model with operations that test the
+  network from the device: `start-reachability` (ping),
+  `start-path-discovery` (traceroute), `start-lookup` (DNS),
+  `start-port-scan` and `start-capture` (tcpdump).  A started test
+  reports every result in a notification.  The CLI `ping` and `tcpdump`
+  commands and the WebUI Diagnostics page now use them, so NACM decides
+  who may run a test
+- Operators can run every diagnostics tool, guests can ping and look up
+  names, see [NACM][nacm].  The rules for that are added to existing
+  configurations on upgrade
+- New CLI command `traceroute`, with `rounds` it shows loss and
+  round-trip time per hop
+- New CLI command `show diagnostics`, lists the running ping,
+  traceroute and capture sessions.  A session that nobody follows is
+  stopped after a minute
+- CLI: the `ping` option `flood` is gone
+- CLI: new `tcpdump` option `duration` stops a capture after a number
+  of seconds, see [tcpdump][cli-tcpdump]
+- A capture can report the raw packets, with `format raw`.  Use it to
+  follow the traffic on the device live in Wireshark on your own
+  computer, see [tcpdump][cli-tcpdump]
+- WebUI: MTR is now the Rounds setting of Traceroute, and Nmap is
+  called Port scan
+- WebUI: new Capture tab on the Diagnostics page, lists the packets on
+  an interface
 - Upgrade from a bundle uploaded to the device over HTTPS, with a token
   from the new `infix-system:request-upload` RPC, see [Upgrading][upgrade-upload]
 - An upgrade is now refused if the new software cannot load the startup
@@ -128,6 +153,10 @@ All notable changes to the project are documented in this file.
 
 - The routing table could be missing from the operational data until
   the next route change, if the device was heavily loaded at boot
+- CLI: a command still running when its SSH session was lost is now
+  stopped, before it ran on with nobody able to stop it
+- CLI: the last lines a command prints after Ctrl-C, like the statistics
+  of a ping, were sometimes cut off
 - WebUI: "Reboot after successful upgrade" had no effect when the
   bundle was uploaded from the browser, and the progress of the
   installation was not shown
@@ -256,6 +285,7 @@ All notable changes to the project are documented in this file.
 
 [upgrade-upload]: https://www.kernelkit.org/infix/latest/upgrade/#uploading-a-bundle
 [upgrade-check]: https://www.kernelkit.org/infix/latest/upgrade/#startup-configuration-check
+[cli-tcpdump]: https://www.kernelkit.org/infix/latest/cli/tcpdump/
 [dhcp-relay]: https://www.kernelkit.org/infix/latest/dhcp-relay/
 [mesh-paths]: https://www.kernelkit.org/infix/latest/wifi/#mesh-paths
 [dhcp-port]: https://www.kernelkit.org/infix/latest/dhcp/#address-per-port

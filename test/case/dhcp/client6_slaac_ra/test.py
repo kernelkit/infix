@@ -16,14 +16,9 @@ information, which is something the old udhcpc6 client could not do.
 
 import infamy
 import infamy.dhcp
+from infamy.diag import Diagnostics
 import infamy.iface as iface
-from infamy.util import parallel, until
-
-
-def check_dns_resolution():
-    """Check if DNS resolution works by pinging FQDN"""
-    rc = tgtssh.runsh(f"ping -6 -c1 -w5 {VERIFY}")
-    return rc.returncode == 0
+from infamy.util import until
 
 
 def check_slaac_address():
@@ -39,8 +34,8 @@ with infamy.Test() as test:
 
     with test.step("Set up topology and attach to target DUT"):
         env = infamy.Env()
-        client, tgtssh = parallel(lambda: env.attach("client", "mgmt"),
-                                  lambda: env.attach("client", "mgmt", "ssh"))
+        client = env.attach("client", "mgmt")
+        diag = Diagnostics(client)
         host = env["host"]["data"]
         port = client["data"]
 
@@ -82,6 +77,6 @@ with infamy.Test() as test:
 
             with test.step("Verify client domain name resolution"):
                 # This proves DNS came from DHCPv6 (information-only)
-                until(check_dns_resolution, attempts=30)
+                until(lambda: diag.reaches(VERIFY, **{"address-family": "ipv6"}), attempts=30)
 
     test.succeed()

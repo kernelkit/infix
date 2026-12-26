@@ -3322,9 +3322,9 @@ function renderCfgLog() {
 // Ping / traceroute / mtr / DNS lookup.  Tabs are client-side: switching
 // tool only changes which option fields and which output surface show.
 // Run opens an EventSource to /maintenance/diagnostics/run and renders
-// streamed `line` / `hop` / `done` events; Stop closes it, which cancels
-// the server request context and kills the spawned tool.  DNS lookup is a
-// one-shot fetch instead of a stream.
+// streamed `line` / `hop` / `done` events; Stop closes it, which stops
+// the session on the device.  DNS lookup is a one-shot fetch instead of a
+// stream.
 (function () {
   var diagES = null; // active stream, module-scoped so afterSwap can kill it
 
@@ -3340,12 +3340,6 @@ function renderCfgLog() {
     }
   }
 
-  // Tools that take a network target + source interface (everything but
-  // DNS, which resolves a name and has no source-interface concept here).
-  function isNetTool(tool) {
-    return tool === 'ping' || tool === 'traceroute' || tool === 'mtr' || tool === 'nmap';
-  }
-
   function setActiveTool(card, tool) {
     card.dataset.active = tool;
 
@@ -3353,18 +3347,10 @@ function renderCfgLog() {
       t.classList.toggle('active', t.getAttribute('data-tool') === tool);
     });
 
-    // Show only the option fields belonging to this tool.
+    // Show only the fields belonging to this tool.
     card.querySelectorAll('.diag-opt').forEach(function (o) {
-      o.hidden = o.getAttribute('data-tool') !== tool;
+      o.hidden = o.getAttribute('data-tools').split(' ').indexOf(tool) < 0;
     });
-
-    // Source interface only applies to the network tools.
-    card.querySelectorAll('.diag-only-net').forEach(function (el) {
-      el.hidden = !isNetTool(tool);
-    });
-
-    // mtr's cycle/size fields only make sense when not running forever.
-    if (tool === 'mtr') applyMtrContinuous(card);
 
     // Retarget the input label/placeholder per tool.
     var label = card.querySelector('[data-target-label]');
@@ -3372,7 +3358,7 @@ function renderCfgLog() {
     if (tool === 'dns') {
       if (label) label.textContent = 'Name to resolve';
       if (input) input.placeholder = 'hostname';
-    } else if (tool === 'nmap') {
+    } else if (tool === 'scan') {
       if (label) label.textContent = 'Target host, address, or CIDR';
       if (input) input.placeholder = 'host, IP, or 192.168.0.0/24';
     } else {
@@ -3416,16 +3402,6 @@ function renderCfgLog() {
     }
   }
 
-  // Hide mtr's Cycles/Size fields while "Run continuously" is checked.
-  function applyMtrContinuous(card) {
-    var cb = card.querySelector('.diag-mtr-continuous');
-    var continuous = cb ? cb.checked : true;
-    card.querySelectorAll('.diag-mtr-param').forEach(function (el) {
-      el.hidden = continuous;
-    });
-  }
-
-  // ── Target history (shared across tools, persisted in localStorage) ──
   var DIAG_HIST_KEY = 'infix.diag.history';
 
   function diagLoadHistory() {
@@ -3453,7 +3429,7 @@ function renderCfgLog() {
     diagRenderHistory();
   }
 
-  // Upsert one mtr hop row keyed by hop index.
+  // Upsert one traceroute hop row keyed by hop index.
   function diagUpsertHop(tbody, hop) {
     var row = tbody.querySelector('tr[data-idx="' + hop.idx + '"]');
     if (!row) {
@@ -3481,37 +3457,12 @@ function renderCfgLog() {
     c[7].textContent = hop.worst.toFixed(1);
   }
 
+  // The fields shown for the active tool, each under its name.
   function diagBuildURL(card) {
-    var tool = card.dataset.active;
-    var q = new URLSearchParams({ csrf: diagCSRF() });
-    q.set('tool', tool);
-    q.set('target', card.querySelector('.diag-target').value.trim());
-    q.set('family', card.querySelector('.diag-family').value);
-    if (isNetTool(tool)) {
-      q.set('iface', card.querySelector('.diag-iface').value);
-    }
-    if (tool === 'ping') {
-      var count = card.querySelector('.diag-count');
-      var size = card.querySelector('.diag-size');
-      if (count) q.set('count', count.value);
-      if (size) q.set('size', size.value);
-    } else if (tool === 'traceroute') {
-      var maxhops = card.querySelector('.diag-maxhops');
-      if (maxhops) q.set('maxhops', maxhops.value);
-    } else if (tool === 'mtr') {
-      // Omitting count tells the backend to run forever; only send the
-      // cycle/size knobs when the user has opted out of continuous mode.
-      var cont = card.querySelector('.diag-mtr-continuous');
-      if (cont && !cont.checked) {
-        var mc = card.querySelector('.diag-mtr-count');
-        var ms = card.querySelector('.diag-mtr-size');
-        if (mc) q.set('count', mc.value);
-        if (ms) q.set('size', ms.value);
-      }
-    } else if (tool === 'nmap') {
-      var scan = card.querySelector('.diag-scan');
-      if (scan) q.set('scan', scan.value);
-    }
+    var q = new URLSearchParams({ csrf: diagCSRF(), tool: card.dataset.active });
+    card.querySelectorAll('.diag-opt:not([hidden]) [name]').forEach(function (el) {
+      q.set(el.name, el.value.trim());
+    });
     return '/maintenance/diagnostics/run?' + q.toString();
   }
 
@@ -3537,7 +3488,7 @@ function renderCfgLog() {
   function diagRunStream(card) {
     var tool = card.dataset.active;
     var target = card.querySelector('.diag-target').value.trim();
-    if (!target) {
+    if (!target && tool !== 'capture') {
       diagSetStatus(card, 'enter a target', 'err');
       return;
     }
@@ -3553,12 +3504,12 @@ function renderCfgLog() {
     var textPane = card.querySelector('.diag-text');
     var mtrTable = card.querySelector('.diag-mtr');
     var mtrBody = mtrTable.querySelector('tbody');
-    if (tool === 'mtr') {
+    textPane.textContent = '';
+    if (tool === 'traceroute') {
       mtrBody.innerHTML = '';
       mtrTable.hidden = false;
       textPane.hidden = true;
     } else {
-      textPane.textContent = '';
       textPane.hidden = false;
       mtrTable.hidden = true;
     }
@@ -3568,6 +3519,7 @@ function renderCfgLog() {
 
     diagES = new EventSource(diagBuildURL(card));
     diagES.addEventListener('line', function (evt) {
+      textPane.hidden = false;
       textPane.textContent += evt.data + '\n';
       textPane.scrollTop = textPane.scrollHeight;
     });
@@ -3639,9 +3591,6 @@ function renderCfgLog() {
       card.querySelector('.diag-run').addEventListener('click', function () { diagRun(card); });
       card.querySelector('.diag-stop').addEventListener('click', function () { diagStop(card); });
       card.querySelector('.diag-clear').addEventListener('click', function () { diagClear(card); });
-
-      var cont = card.querySelector('.diag-mtr-continuous');
-      if (cont) cont.addEventListener('change', function () { applyMtrContinuous(card); });
 
       // Enter in ANY form field (target, count, family, …) runs the
       // active tool — Run is the natural default action.  Buttons are

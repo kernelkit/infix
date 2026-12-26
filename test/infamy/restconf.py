@@ -165,6 +165,7 @@ class Device(Transport):
         self._lyctx = libyang.Context(yangdir)
         self._ly_loaded = True
         self._ly_bootstrap(yangdir)
+        self._lyctx = libyang.Context(yangdir)
         self._ly_loaded = False
 
     @property

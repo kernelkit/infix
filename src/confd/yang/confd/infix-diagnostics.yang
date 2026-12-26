@@ -1,0 +1,859 @@
+module infix-diagnostics {
+  yang-version 1.1;
+  namespace "urn:infix:params:xml:ns:yang:diagnostics";
+  prefix infix-diag;
+
+  import ietf-inet-types {
+    prefix inet;
+  }
+  import ietf-interfaces {
+    prefix if;
+  }
+  import ietf-netconf-acm {
+    prefix nacm;
+  }
+  import ietf-yang-types {
+    prefix yang;
+  }
+
+  organization "KernelKit";
+  contact      "kernelkit@googlegroups.com";
+  description  "Network diagnostics run from the device.
+
+                A test is started as a session: the start operation
+                returns a session id at once, each result is then reported
+                as a notification carrying that id, and a last
+                notification says how the session ended.  Subscribe to the
+                notifications before starting a session, results from
+                before the subscription are not repeated.  A session
+                that nobody has been subscribed to for a minute is
+                stopped.
+
+                Only an administrator can start a path discovery, a
+                port scan or a capture, or receive their results,
+                unless the access control rules say otherwise.
+
+                The operations are named after what they test, as in
+                RFC 8533, not after the commands an operator may know
+                them by: reachability is ping, path discovery is
+                traceroute, lookup resolves a host name, a port scan
+                finds the open ports of a host and a capture lists the
+                packets on an interface, as tcpdump does.";
+
+  revision 2026-11-23 {
+    description "Initial revision.";
+    reference "internal";
+  }
+
+  /*
+   * Types
+   */
+
+  typedef session-id {
+    type uint32 {
+      range "1..max";
+    }
+    description "Identifies one running session.";
+  }
+
+  typedef probe-result {
+    type enumeration {
+      enum reply {
+        description "The probe was answered.";
+      }
+      enum duplicate {
+        description "One more answer to a probe that was already answered,
+                     as when several hosts answer for a multicast group.";
+      }
+      enum lost {
+        description "No answer came before the timeout.";
+      }
+      enum unreachable {
+        description "A router on the way answered that the destination
+                     cannot be reached.";
+      }
+    }
+    description "What became of one probe.";
+  }
+
+  typedef port-state {
+    type enumeration {
+      enum open {
+        description "A service accepts connections on the port.";
+      }
+      enum closed {
+        description "The host answers, no service listens on the port.";
+      }
+      enum filtered {
+        description "No answer, a firewall is likely in the way.";
+      }
+      enum unfiltered {
+        description "The port answers, open or closed is not known.";
+      }
+      enum open-or-filtered {
+        description "No answer, as from an open UDP port or a firewall.";
+      }
+      enum closed-or-filtered {
+        description "Closed or behind a firewall.";
+      }
+    }
+    description "What a port scan found out about one port.";
+  }
+
+  /*
+   * Groupings
+   */
+
+  grouping source {
+    description "Which addresses to use, and where to send from.";
+
+    leaf address-family {
+      type inet:ip-version {
+        enum ipv4;
+        enum ipv6;
+      }
+      description "Limit a name to one address family.
+
+                   Without it the first address the name resolves to is
+                   used.";
+    }
+
+    leaf source-interface {
+      type if:interface-ref;
+      description "Send the probes out of this interface.
+
+                   Without it the routing table decides.";
+    }
+  }
+
+  grouping target {
+    description "Where to send probes, and from where.";
+
+    leaf destination {
+      type inet:host;
+      mandatory true;
+      description "Address or name of the host to probe.";
+    }
+
+    uses source;
+  }
+
+  grouping reachability-options {
+    description "Options of a reachability test.";
+
+    leaf size {
+      type uint16 {
+        range "0..65507";
+      }
+      units "bytes";
+      default 56;
+      description "Payload carried by each probe.";
+    }
+
+    leaf timeout {
+      type yang:seconds32 {
+        range "1..10";
+      }
+      default 1;
+      description "How long to wait for the answer to a probe.";
+    }
+
+    leaf ttl {
+      type uint8 {
+        range "1..max";
+      }
+      description "Time to live, or hop limit, set in each probe.
+
+                   Without it the system default is used, which is 1 for
+                   a multicast group.";
+    }
+  }
+
+  grouping probe {
+    description "One probe.";
+
+    leaf sequence {
+      type uint32;
+      mandatory true;
+      description "Number of the probe, the first one is 1.";
+    }
+
+    leaf result {
+      type probe-result;
+      mandatory true;
+      description "What became of the probe.";
+    }
+
+    leaf round-trip-time {
+      when "../result = 'reply' or ../result = 'duplicate'";
+      type yang:microseconds32 {
+        range "0..max";
+      }
+      description "Time from the probe to its answer.";
+    }
+
+    leaf ttl {
+      when "../result = 'reply' or ../result = 'duplicate'";
+      type uint8;
+      description "Time to live, or hop limit, left in the answer.";
+    }
+  }
+
+  grouping summary {
+    description "The totals of a session.";
+
+    leaf sent {
+      type uint32;
+      description "Probes sent.";
+    }
+
+    leaf received {
+      type uint32;
+      description "Probes answered.";
+    }
+
+    leaf loss {
+      type uint8 {
+        range "0..100";
+      }
+      units "percent";
+      description "Share of the probes that got no answer.";
+    }
+
+    leaf min {
+      type yang:microseconds32 {
+        range "0..max";
+      }
+      description "Shortest round-trip time, absent when nothing answered.";
+    }
+
+    leaf avg {
+      type yang:microseconds32 {
+        range "0..max";
+      }
+      description "Mean round-trip time, absent when nothing answered.";
+    }
+
+    leaf max {
+      type yang:microseconds32 {
+        range "0..max";
+      }
+      description "Longest round-trip time, absent when nothing answered.";
+    }
+  }
+
+  /*
+   * Sessions
+   */
+
+  rpc start-reachability {
+    description "Test if a host can be reached, as the ping command does.
+
+                 Returns the id of the new session.  Every probe is
+                 reported in a probe notification, and session-ended
+                 follows when the count is reached or the session is
+                 stopped.";
+    reference "RFC 8533: A YANG Data Model for Retrieval Methods for the
+               Management of Operations, Administration, and Maintenance
+               (OAM) Protocols That Use Connectionless Communications";
+
+    input {
+      uses target;
+
+      leaf count {
+        type uint32 {
+          range "1..max";
+        }
+        description "Stop after this many probes.
+
+                     Without it the number of probes is not limited.";
+      }
+
+      leaf interval {
+        type yang:milliseconds32 {
+          range "200..10000";
+        }
+        default 1000;
+        description "Time between two probes.";
+      }
+
+      uses reachability-options;
+    }
+
+    output {
+      leaf id {
+        type session-id;
+        mandatory true;
+        description "The new session.";
+      }
+    }
+  }
+
+  rpc start-path-discovery {
+    nacm:default-deny-all;
+    description "Find the routers on the way to a host, as traceroute does.
+
+                 Returns the id of the new session.  A round probes every
+                 hop of the path once.  Every probe is reported in a
+                 hop-probe notification, and session-ended follows after
+                 the last round or when the session is stopped.  Several
+                 rounds tell how much each hop loses and how its
+                 round-trip time varies.";
+    reference "RFC 8533: A YANG Data Model for Retrieval Methods for the
+               Management of Operations, Administration, and Maintenance
+               (OAM) Protocols That Use Connectionless Communications";
+
+    input {
+      uses target;
+
+      leaf rounds {
+        type uint16 {
+          range "1..3600";
+        }
+        default 1;
+        description "Number of times to probe the path.";
+      }
+
+      leaf interval {
+        type yang:milliseconds32 {
+          range "200..10000";
+        }
+        default 1000;
+        description "Time between two rounds.";
+      }
+
+      leaf max-hops {
+        type uint8 {
+          range "1..64";
+        }
+        default 30;
+        description "Give up on a destination further away than this.";
+      }
+
+      leaf timeout {
+        type yang:seconds32 {
+          range "1..10";
+        }
+        default 1;
+        description "How long to wait for the answer to a probe.";
+      }
+    }
+
+    output {
+      leaf id {
+        type session-id;
+        mandatory true;
+        description "The new session.";
+      }
+    }
+  }
+
+  rpc start-lookup {
+    description "Find the addresses of a name, or the name of an address.
+
+                 The host is resolved the way the device itself does it,
+                 from its static host names and its name servers.  An
+                 address family the device has no address of its own in
+                 gives no answer.
+
+                 Returns the id of the new session.  Every answer is
+                 reported in a lookup-answer notification and
+                 session-ended follows.  A session without an answer ends
+                 as failed.";
+
+    input {
+      leaf host {
+        type inet:host;
+        mandatory true;
+        description "Name to find the addresses of, or address to find
+                     the name of.";
+      }
+
+      leaf address-family {
+        type inet:ip-version {
+          enum ipv4;
+          enum ipv6;
+        }
+        description "Limit the addresses of a name to one address family.";
+      }
+    }
+
+    output {
+      leaf id {
+        type session-id;
+        mandatory true;
+        description "The new session.";
+      }
+    }
+  }
+
+  rpc start-port-scan {
+    nacm:default-deny-all;
+    description "Find the hosts that answer and the ports they have open.
+
+                 Returns the id of the new session.  Every host that
+                 answers is reported in a scan-host notification, every
+                 port found on it in a scan-port notification, and
+                 session-ended follows.  Only scan hosts and networks
+                 you are responsible for.";
+
+    input {
+      leaf destination {
+        type union {
+          type inet:host;
+          type inet:ip-prefix;
+        }
+        mandatory true;
+        description "Address or name of the host to scan, or a subnet
+                     to scan every host of.";
+      }
+
+      uses source;
+
+      leaf scan {
+        type enumeration {
+          enum hosts {
+            description "Only find the hosts that answer, no ports.";
+          }
+          enum common-ports {
+            description "The 100 most used TCP ports.";
+          }
+          enum ports {
+            description "The 1000 most used TCP ports.";
+          }
+          enum services {
+            description "The 1000 most used TCP ports, and ask each open
+                         one which service and version it runs.";
+          }
+        }
+        default common-ports;
+        description "How much to find out.";
+      }
+    }
+
+    output {
+      leaf id {
+        type session-id;
+        mandatory true;
+        description "The new session.";
+      }
+    }
+  }
+
+  rpc start-capture {
+    nacm:default-deny-all;
+    description "List the packets on an interface, as tcpdump does.
+
+                 Returns the id of the new session.  Every packet is
+                 reported in a packet notification, and session-ended
+                 follows when the count or the duration is reached, or
+                 the session is stopped.
+
+                 A capture also sees the traffic of other users.  On the
+                 interface its own results are sent over it sees them
+                 too, use a filter to leave them out.";
+
+    input {
+      leaf interface {
+        type if:interface-ref;
+        mandatory true;
+        description "The interface to capture on.";
+      }
+
+      leaf count {
+        type uint32 {
+          range "1..max";
+        }
+        description "Stop after this many packets.
+
+                     Without it the number of packets is not limited.";
+      }
+
+      leaf duration {
+        type yang:seconds32 {
+          range "1..max";
+        }
+        description "Stop after this time, also with fewer packets.
+
+                     Without it the time is not limited.";
+      }
+
+      leaf snap-length {
+        type uint32 {
+          range "64..262144";
+        }
+        units "bytes";
+        description "Look at no more than this much of each packet.
+
+                     Without it the whole packet is decoded.";
+      }
+
+      leaf filter {
+        type string {
+          length "1..1024";
+        }
+        description "Only capture the packets that match.
+
+                     A pcap filter expression, e.g. 'tcp port 80' or
+                     'icmp and host 192.0.2.1'.";
+      }
+
+      leaf verbose {
+        type boolean;
+        default false;
+        description "Decode more of each packet.
+                     Only for the text format.";
+      }
+      leaf format {
+        type enumeration {
+          enum text {
+            description "Each packet decoded as text.";
+          }
+          enum raw {
+            description "The bytes of each packet.";
+          }
+        }
+        default text;
+        description "How each packet is reported.
+                     Raw packets can be written to a pcap file and
+                     opened in a protocol analyzer.";
+      }
+    }
+
+    output {
+      leaf id {
+        type session-id;
+        mandatory true;
+        description "The new session.";
+      }
+    }
+  }
+
+  rpc stop {
+    description "Stop a running session.
+
+                 A session is stopped by the user who started it, or by
+                 a user with full access to the system.  A session-ended notification with reason stopped
+                 follows.  Stopping a session that has already ended is
+                 not an error.";
+
+    input {
+      leaf id {
+        type session-id;
+        mandatory true;
+        description "The session to stop.";
+      }
+    }
+  }
+
+  /*
+   * Operational data
+   */
+
+  container diagnostics {
+    config false;
+    nacm:default-deny-all;
+    description "The state of the diagnostics.";
+
+    list session {
+      key "id";
+      description "A session that is running.
+
+                   A session leaves the list when it has ended.";
+
+      leaf id {
+        type session-id;
+        description "The session id, as returned when it was started.";
+      }
+
+      leaf operation {
+        type enumeration {
+          enum reachability {
+            description "Started with start-reachability.";
+          }
+          enum path-discovery {
+            description "Started with start-path-discovery.";
+          }
+          enum lookup {
+            description "Started with start-lookup.";
+          }
+          enum port-scan {
+            description "Started with start-port-scan.";
+          }
+          enum capture {
+            description "Started with start-capture.";
+          }
+        }
+        description "The kind of session.";
+      }
+
+      leaf target {
+        type string;
+        description "What the session tests.
+
+                     The host, or the interface of a capture.";
+      }
+
+      leaf user {
+        type nacm:user-name-type;
+        description "The user who started the session.";
+      }
+
+      leaf started {
+        type yang:date-and-time;
+        description "When the session was started.";
+      }
+    }
+  }
+
+  /*
+   * Notifications
+   */
+
+  notification probe {
+    description "One probe of a session was answered or lost.";
+
+    leaf id {
+      type session-id;
+      mandatory true;
+      description "The session the probe belongs to.";
+    }
+
+    leaf address {
+      type inet:ip-address;
+      description "The host that answered, or the address that was probed
+                   when nothing did.";
+    }
+
+    uses probe;
+  }
+
+  notification hop-probe {
+    nacm:default-deny-all;
+    description "One probe of a path discovery session was answered or lost.";
+
+    leaf id {
+      type session-id;
+      mandatory true;
+      description "The session the probe belongs to.";
+    }
+
+    leaf hop {
+      type uint8 {
+        range "1..max";
+      }
+      mandatory true;
+      description "Distance to the probed router, the first one is 1.";
+    }
+
+    leaf address {
+      type inet:ip-address;
+      description "The router that answered, absent when nothing did.
+
+                   The destination itself is the last hop.";
+    }
+
+    uses probe {
+      refine sequence {
+        description "The round the probe belongs to, the first one is 1.";
+      }
+    }
+  }
+
+  notification lookup-answer {
+    description "One answer of a lookup session.";
+
+    leaf id {
+      type session-id;
+      mandatory true;
+      description "The session the answer belongs to.";
+    }
+
+    leaf address {
+      type inet:ip-address;
+      description "An address of the name that was asked for.";
+    }
+
+    leaf name {
+      type inet:domain-name;
+      description "A name of the address that was asked for.";
+    }
+  }
+
+  notification scan-host {
+    nacm:default-deny-all;
+    description "A host answered in a port scan session.";
+
+    leaf id {
+      type session-id;
+      mandatory true;
+      description "The session the host belongs to.";
+    }
+
+    leaf address {
+      type inet:ip-address;
+      mandatory true;
+      description "The host that answered.";
+    }
+  }
+
+  notification scan-port {
+    nacm:default-deny-all;
+    description "A port was found on a host in a port scan session.
+
+                 Ports that are closed are not reported one by one.";
+
+    leaf id {
+      type session-id;
+      mandatory true;
+      description "The session the port belongs to.";
+    }
+
+    leaf address {
+      type inet:ip-address;
+      mandatory true;
+      description "The host the port is on.";
+    }
+
+    leaf port {
+      type inet:port-number;
+      mandatory true;
+      description "The port number.";
+    }
+
+    leaf protocol {
+      type enumeration {
+        enum tcp {
+          description "A TCP port.";
+        }
+        enum udp {
+          description "A UDP port.";
+        }
+      }
+      mandatory true;
+      description "The transport protocol of the port.";
+    }
+
+    leaf state {
+      type port-state;
+      mandatory true;
+      description "What was found out about the port.";
+    }
+
+    leaf service {
+      type string;
+      description "The service the port is known for, or was found to
+                   run, e.g. ssh.";
+    }
+
+    leaf version {
+      type string;
+      description "The software and version that answered, only known
+                   from a scan of services.";
+    }
+  }
+
+  notification packet {
+    nacm:default-deny-all;
+    description "One packet of a capture session.";
+
+    leaf id {
+      type session-id;
+      mandatory true;
+      description "The session the packet belongs to.";
+    }
+
+    leaf time {
+      type yang:date-and-time;
+      mandatory true;
+      description "When the packet was seen.";
+    }
+
+    choice format {
+      mandatory true;
+      description "The packet, in the format the session was started with.";
+      case text {
+        leaf text {
+          type string;
+          mandatory true;
+          description "The decoded packet, more than one line when verbose.";
+        }
+      }
+      case raw {
+        leaf data {
+          type binary;
+          mandatory true;
+          description "The bytes of the packet, from its link layer header.
+                       Cut off at the snap length.";
+        }
+        leaf length {
+          type uint32;
+          units "bytes";
+          mandatory true;
+          description "The length of the packet on the interface.";
+        }
+        leaf link-type {
+          type uint32;
+          mandatory true;
+          description "The link layer header the packet starts with.
+                       A pcap link type, 1 is Ethernet.";
+        }
+      }
+    }
+  }
+
+  notification session-ended {
+    description "A session is over.
+
+                 The last notification of a session, nothing with its id
+                 follows.";
+
+    leaf id {
+      type session-id;
+      mandatory true;
+      description "The session that ended.";
+    }
+
+    leaf reason {
+      type enumeration {
+        enum completed {
+          description "The session ran to its end.";
+        }
+        enum stopped {
+          description "The session was stopped before it was done.";
+        }
+        enum failed {
+          description "The session could not run, the text says why.";
+        }
+      }
+      mandatory true;
+      description "Why the session ended.";
+    }
+
+    leaf text {
+      type string;
+      description "The cause of a failed session, e.g. a name that does
+                   not resolve or a source interface that is down.";
+    }
+
+    container summary {
+      description "The totals of a reachability session.";
+      uses summary;
+    }
+
+    container capture {
+      description "The totals of a capture session.";
+
+      leaf packets {
+        type uint32;
+        description "Packets captured.";
+      }
+
+      leaf dropped {
+        type uint32;
+        description "Packets that matched but came faster than they
+                     could be captured.";
+      }
+    }
+  }
+}

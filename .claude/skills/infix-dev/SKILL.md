@@ -52,8 +52,9 @@ Each is explained in the doc named above; these are the ones that come back in r
   the upstream site and version, never a fork commit. Never hand-edit a patch file; fix
   the commit, regenerate the series, push the branch. A new or changed
   file in `patches/` needs `<pkg>-dirclean`, `-rebuild` misses it.
-- Tests are the specification: one action or check per step, concrete values, literal
-  strings. A failing test that encodes the real use case beats a green one bent to pass.
+- Tests are the specification, generated from the step names, and a person must be able
+  to follow it by hand: one action or check per step, concrete values, the names the
+  model or CLI uses, literal strings. A failing test that encodes the real use case beats a green one bent to pass.
 - Comments say what the code is, in one line or none. History, failure modes and
   measurements go in the commit message.
 - Commits: `subsystem: brief summary`, a sentence or two on why, `git commit -s -S`,
