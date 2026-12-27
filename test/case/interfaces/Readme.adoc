@@ -86,6 +86,10 @@ include::speed_duplex_copper/Readme.adoc[]
 
 <<<
 
+include::speed_duplex_forced/Readme.adoc[]
+
+<<<
+
 include::bridge_vlan_separation/Readme.adoc[]
 
 <<<

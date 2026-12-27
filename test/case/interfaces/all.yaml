@@ -26,6 +26,9 @@
 - name: Interface Speed Duplex (Copper)
   case: speed_duplex_copper/test.py
 
+- name: Interface Forced Speed Duplex (Copper)
+  case: speed_duplex_forced/test.py
+
 - name: Verify that All Interface Types Can Be Created
   case: verify_all_interface_types/test.py
 
