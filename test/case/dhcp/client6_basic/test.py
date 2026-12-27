@@ -12,17 +12,11 @@ and the route must be removed with the client.
 """
 
 import infamy
-from infamy.util import parallel
 import infamy.dhcp
+from infamy.diag import Diagnostics
 import infamy.iface as iface
 import infamy.route as route
 from   infamy.util import until
-
-
-def check_dns_resolution():
-    """Check if DNS resolution works by pinging FQDN"""
-    rc = tgtssh.runsh(f"ping -6 -c1 -w5 {VERIFY}")
-    return rc.returncode == 0
 
 
 with infamy.Test() as test:
@@ -33,8 +27,8 @@ with infamy.Test() as test:
 
     with test.step("Set up topology and attach to target DUT"):
         env = infamy.Env()
-        client, tgtssh = parallel(lambda: env.attach("client", "mgmt"),
-                                  lambda: env.attach("client", "mgmt", "ssh"))
+        client = env.attach("client", "mgmt")
+        diag = Diagnostics(client)
         host = env["host"]["data"]
         port = client["data"]
 
@@ -76,7 +70,7 @@ with infamy.Test() as test:
 
             with test.step("Verify client domain name resolution"):
                 # DNS configuration may take a moment, especially on ARM hardware
-                until(check_dns_resolution, attempts=20)
+                until(lambda: diag.reaches(VERIFY, **{"address-family": "ipv6"}), attempts=20)
 
             with test.step("Verify the lease lists DNS server 2001:db8::1 and search domain example.com"):
                 until(lambda: infamy.dhcp.client_lease_option(client, port, "dns-server", "ipv6") == [SERVER])

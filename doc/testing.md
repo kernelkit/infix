@@ -411,6 +411,11 @@ A few rules follow from this:
 
  - One action or one check per step, with the concrete values an
    operator needs, e.g., `Verify ping from host:data to 10.0.0.1`
+ - Name what a person enters and reads, by the names in the model or
+   the CLI, e.g., `Start a capture on lo, with format raw` and `Verify
+   the packet has length 98`.  A step that only says what the Python
+   code works out, e.g., `Verify a packet from 127.0.0.1 is reported`
+   for a packet reported as bytes, cannot be followed by hand
  - Step strings are literal, an f-string with a variable shows up as
    `{var}` in the specification
  - A check hidden in the Python body of a step does not exist for the

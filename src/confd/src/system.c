@@ -612,7 +612,7 @@ static void adjust_access(const char *user, const char *shell)
 }
 
 /* XXX: Currently Infix only has admin and non-admins as a group */
-static bool is_admin_user(sr_session_ctx_t *session, const char *user)
+bool is_admin_user(sr_session_ctx_t *session, const char *user)
 {
 	sr_val_t *groups = NULL, *rules = NULL;
 	size_t group_count = 0, rule_count = 0;
@@ -631,12 +631,12 @@ static bool is_admin_user(sr_session_ctx_t *session, const char *user)
 
 		/*
 		 * Note: module-name has default="*", so we must explicitly exclude
-		 * rules with 'path' and 'rpc-name' to only match pure module-level
-		 * wildcard admin rules.
+		 * rules with 'path', 'rpc-name' and 'notification-name' to only
+		 * match pure module-level wildcard admin rules.
 		 */
 		snprintf(xpath, sizeof(xpath), NACM_BASE_"/rule-list[group='%s']/rule"
 			 "[module-name='*'][access-operations='*'][action='permit']"
-			 "[not(path)][not(rpc-name)]", group);
+			 "[not(path)][not(rpc-name)][not(notification-name)]", group);
 		rc = sr_get_items(session, xpath, 0, 0, &rules, &rule_count);
 		if (rc)
 			continue; /* not found, this is OK */

@@ -36,7 +36,8 @@ confd_plugin_la_LIBADD  =			\
 	$(libcrypto_LIBS)			\
 	$(sysrepo_LIBS)				\
 	$(libsrx_LIBS)				\
-	$(libsyslog_LIBS)
+	$(libsyslog_LIBS)			\
+	$(EV_LIBS)
 
 confd_plugin_la_SOURCES =			\
 	base64.c		base64.h	\
@@ -64,6 +65,13 @@ confd_plugin_la_SOURCES =			\
 	system.c				\
 	support.c				\
 	locate.c				\
+	diagnostics.c				\
+	diagnostics.h				\
+	diag-reachability.c			\
+	diag-path.c				\
+	diag-lookup.c				\
+	diag-scan.c				\
+	diag-capture.c				\
 	schedule.c				\
 	ntp.c					\
 	ptp.c					\

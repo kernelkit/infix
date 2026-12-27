@@ -16,6 +16,7 @@ Topology:
 """
 import infamy
 import infamy.wifi as wifi
+from infamy.diag import Diagnostics
 from infamy.util import until, parallel
 
 SSID = "infix-test"
@@ -59,20 +60,15 @@ def station_config(addr):
     }
 
 
-def reaches(sh, addr):
-    return sh.runsh(f"ping -c 1 -W 2 {addr}").returncode == 0
-
-
 with infamy.Test() as test:
     with test.step("Set up topology and attach to the ap and two stations"):
         env = infamy.Env()
-        ap, station1, station2, station1sh, station2sh = parallel(
+        ap, station1, station2 = parallel(
             lambda: env.attach("ap", "mgmt"),
             lambda: env.attach("station1", "mgmt"),
             lambda: env.attach("station2", "mgmt"),
-            lambda: env.attach("station1", "mgmt", "ssh"),
-            lambda: env.attach("station2", "mgmt", "ssh"),
         )
+        diag1, diag2 = Diagnostics(station1), Diagnostics(station2)
         wifi.skip_unless_supported(test, ap, station1, station2)
 
     with test.step("Configure the ap as an Access Point without client isolation"):
@@ -90,10 +86,10 @@ with infamy.Test() as test:
                                  interval=2, ap="ap", clients=(name,))
 
     with test.step("Verify station1 reaches the ap on 192.168.20.1"):
-        until(lambda: reaches(station1sh, AP_IP), attempts=30)
+        until(lambda: diag1.reaches(AP_IP, timeout=2), attempts=30)
 
     with test.step("Verify station1 reaches station2 on 192.168.20.12"):
-        until(lambda: reaches(station1sh, STATION2_IP), attempts=30)
+        until(lambda: diag1.reaches(STATION2_IP, timeout=2), attempts=30)
 
     with test.step("Enable client isolation on the ap"):
         ap.put_config_dicts(ap_config(True))
@@ -104,13 +100,13 @@ with infamy.Test() as test:
                                  interval=2, ap="ap", clients=(name,))
 
     with test.step("Verify station1 still reaches the ap on 192.168.20.1"):
-        until(lambda: reaches(station1sh, AP_IP), attempts=30)
+        until(lambda: diag1.reaches(AP_IP, timeout=2), attempts=30)
 
     with test.step("Verify station2 still reaches the ap on 192.168.20.1"):
-        until(lambda: reaches(station2sh, AP_IP), attempts=30)
+        until(lambda: diag2.reaches(AP_IP, timeout=2), attempts=30)
 
     with test.step("Verify station1 no longer reaches station2 on 192.168.20.12"):
-        assert not reaches(station1sh, STATION2_IP), \
+        assert not diag1.reaches(STATION2_IP, timeout=2), \
             "station1 reached station2 through an isolating access point"
 
     test.succeed()

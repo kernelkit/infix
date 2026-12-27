@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <sys/stat.h>
 #include <libite/lite.h>
+#include <sysrepo.h>
 
 #define CFG_DIR        "/cfg/"
 #define STARTUP_CONFIG CFG_DIR "startup-config.cfg"
@@ -12,6 +13,8 @@
 #define ERRMSG "Error: "
 #define DBGMSG "Debug: "
 #define INFMSG "Note: "
+
+#define dbg(fmt, args...) if (debug) fprintf(stderr, DBGMSG fmt "\n", ##args)
 
 int         yorn       (const char *fmt, ...);
 

@@ -673,6 +673,16 @@ echo "Public:  $pub"
     </SWITCH>
   </COMMAND>
 
+  <COMMAND name="diagnostics" help="Show the running ping, traceroute and capture sessions">
+    <ACTION sym="script">
+      copy operational -x /infix-diagnostics:diagnostics \
+        | jq -r '.["infix-diagnostics:diagnostics"].session // [] | .[]
+                 | [.id, .operation, .target, .user // "-", .started] | @tsv' \
+        | awk -F'\t' 'BEGIN { printf "%-4s %-15s %-30s %-12s %s\n", "ID", "OPERATION", "TARGET", "USER", "STARTED" }
+                      { printf "%-4s %-15s %-30s %-12s %s\n", $1, $2, $3, $4, $5 }'
+    </ACTION>
+  </COMMAND>
+
   <COMMAND name="dns" help="Show DNS (client) status">
     <!-- Show static/configured nameservers and then all learned ones from DHCP clients -->
     <ACTION sym="script" in="tty" out="tty" interrupt="true">
@@ -1284,7 +1294,7 @@ echo "Public:  $pub"
       <COMMAND name="interface" help="Bypass routing table and use this interface">
         <PARAM name="iface" ptype="/IFACES" help="Interface"/>
       </COMMAND>
-      <COMMAND name="count" help="Number of packets to send, default: unlimited">
+      <COMMAND name="count" help="Stop after this many packets">
         <PARAM name="cnt" ptype="/UINT"/>
       </COMMAND>
       <COMMAND name="size" help="Define size of empty payload of packets">
@@ -1293,7 +1303,6 @@ echo "Public:  $pub"
       <COMMAND name="ttl" help="TTL to set in packets, default: 64 (multicast: 1)">
         <PARAM name="ttl" ptype="/UINT"/>
       </COMMAND>
-      <COMMAND name="flood" help="Flood ping mode"/>
     </SWITCH>
     <PARAM name="addr" ptype="/STRING" help="Host address or multicast group"/>
     <ACTION sym="script" in="tty" out="tty" interrupt="true">
@@ -1301,8 +1310,28 @@ echo "Public:  $pub"
       iface=${KLISH_PARAM_iface:+-I $KLISH_PARAM_iface}
       size=${KLISH_PARAM_sz:+-s $KLISH_PARAM_sz}
       ttl=${KLISH_PARAM_ttl:+-t $KLISH_PARAM_ttl}
-      flood=${KLISH_PARAM_flood:+-f}
-      ping $iface $flood $count $size $ttl $KLISH_PARAM_addr
+      diag-ping $iface $count $size $ttl "$KLISH_PARAM_addr"
+    </ACTION>
+  </COMMAND>
+
+  <COMMAND name="traceroute" help="Find the routers on the way to a network host">
+    <SWITCH name="optional" min="0" max="9">
+      <COMMAND name="interface" help="Bypass routing table and use this interface">
+        <PARAM name="iface" ptype="/IFACES" help="Interface"/>
+      </COMMAND>
+      <COMMAND name="rounds" help="Times to probe the path, more than one shows loss per hop, default: 1">
+        <PARAM name="rounds" ptype="/UINT"/>
+      </COMMAND>
+      <COMMAND name="max-hops" help="Give up on a host further away than this, default: 30">
+        <PARAM name="hops" ptype="/UINT"/>
+      </COMMAND>
+    </SWITCH>
+    <PARAM name="addr" ptype="/STRING" help="Host address"/>
+    <ACTION sym="script" in="tty" out="tty" interrupt="true">
+      iface=${KLISH_PARAM_iface:+-I $KLISH_PARAM_iface}
+      rounds=${KLISH_PARAM_rounds:+-c $KLISH_PARAM_rounds}
+      hops=${KLISH_PARAM_hops:+-m $KLISH_PARAM_hops}
+      diag-traceroute $iface $rounds $hops "$KLISH_PARAM_addr"
     </ACTION>
   </COMMAND>
 
@@ -1320,10 +1349,13 @@ echo "Public:  $pub"
   </COMMAND>
 
   <COMMAND name="tcpdump" help="Capture network traffic">
-    <PARAM name="iface" ptype="/IFACES" help="Interrface to run capture on"/>
-    <SWITCH name="optional" min="0" max="7">
-      <COMMAND name="count" help="Number of packets to capture, default: unlimited">
+    <PARAM name="iface" ptype="/IFACES" help="Interface to run capture on"/>
+    <SWITCH name="optional" min="0" max="9">
+      <COMMAND name="count" help="Stop after this many packets">
         <PARAM name="count" ptype="/UINT"/>
+      </COMMAND>
+      <COMMAND name="duration" help="Stop after this many seconds">
+        <PARAM name="dur" ptype="/UINT"/>
       </COMMAND>
       <COMMAND name="size" help="Number of bytes of each packet to capture">
         <PARAM name="sz"  ptype="/UINT"/>
@@ -1334,10 +1366,11 @@ echo "Public:  $pub"
       <COMMAND name="verbose" help="Verbose output"/>
     </SWITCH>
     <ACTION sym="script" in="tty" out="tty" interrupt="true">
-      count=${KLISH_PARAM_cnt:+-c $KLISH_PARAM_cnt}
+      count=${KLISH_PARAM_count:+-c $KLISH_PARAM_count}
       size=${KLISH_PARAM_sz:+-s $KLISH_PARAM_sz}
-      verbose=${KLISH_PARAM_verbose:+-vvv}
-      doas tcpdump -ln $count $size $verbose -i $KLISH_PARAM_iface $KLISH_PARAM_expr
+      verbose=${KLISH_PARAM_verbose:+-v}
+      dur=${KLISH_PARAM_dur:+-t $KLISH_PARAM_dur}
+      diag-capture $count $size $verbose $dur -- "$KLISH_PARAM_iface" ${KLISH_PARAM_expr:+"$KLISH_PARAM_expr"}
     </ACTION>
   </COMMAND>
 

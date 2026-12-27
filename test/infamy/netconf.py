@@ -114,7 +114,8 @@ class Subscription(Events):
 
         # The server resolves the module names in the filter as XML prefixes
         xmlns = "".join(f' xmlns:{m["name"]}="{m["namespace"]}"' for m in
-                        dev._modules_in_xpath(params.get("ietf-yang-push:datastore-xpath-filter", "")))
+                        dev._modules_in_xpath(params.get("ietf-yang-push:datastore-xpath-filter", "") +
+                                              params.get("stream-xpath-filter", "")))
         self.ncc.dispatch(xml.replace("<establish-subscription", "<establish-subscription" + xmlns, 1))
         threading.Thread(target=self._read, daemon=True).start()
 
@@ -499,7 +500,7 @@ class Device(Transport):
             raise Exception(f"YANG model '{modname}' not found on device. "
                            f"Model may not be installed or enabled. "
                            f"Available models can be checked with get_schema_list()") from None
-        lyd = mod.parse_data_dict(call, rpc=True)
+        lyd = mod.parse_data_dict(call, rpc=True, validate=False)
         return self.call(lyd.print_mem("xml", with_siblings=True, pretty=False))
 
     def rpc_output(self, module, rpc, input_data=None):
