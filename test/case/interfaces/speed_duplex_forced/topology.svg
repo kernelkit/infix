@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+
+<!-- Title: 2x2 Pages: 1 -->
+<svg width="1001pt" height="441pt"
+ viewBox="0.00 0.00 1001.00 441.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 437.29)">
+<title>2x2</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-437.29 997.47,-437.29 997.47,4 -4,4"/>
+<!-- host -->
+<g id="node1" class="node">
+<title>host</title>
+<polygon fill="none" stroke="black" points="0,-317.67 0,-418.67 106.25,-418.67 106.25,-317.67 0,-317.67"/>
+<text xml:space="preserve" text-anchor="middle" x="24.5" y="-363.5" font-family="DejaVu Sans Mono, Book" font-size="14.00">host</text>
+<polyline fill="none" stroke="black" points="49,-317.67 49,-418.67"/>
+<text xml:space="preserve" text-anchor="middle" x="77.62" y="-401.37" font-family="DejaVu Sans Mono, Book" font-size="14.00">mgmt1</text>
+<polyline fill="none" stroke="black" points="49,-393.42 106.25,-393.42"/>
+<text xml:space="preserve" text-anchor="middle" x="77.62" y="-376.12" font-family="DejaVu Sans Mono, Book" font-size="14.00">data1</text>
+<polyline fill="none" stroke="black" points="49,-368.17 106.25,-368.17"/>
+<text xml:space="preserve" text-anchor="middle" x="77.62" y="-350.87" font-family="DejaVu Sans Mono, Book" font-size="14.00">mgmt2</text>
+<polyline fill="none" stroke="black" points="49,-342.92 106.25,-342.92"/>
+<text xml:space="preserve" text-anchor="middle" x="77.62" y="-325.62" font-family="DejaVu Sans Mono, Book" font-size="14.00">data2</text>
+</g>
+<!-- dut1 -->
+<g id="node2" class="node">
+<title>dut1</title>
+<polygon fill="none" stroke="black" points="895.47,-357.04 895.47,-432.79 993.47,-432.79 993.47,-357.04 895.47,-357.04"/>
+<text xml:space="preserve" text-anchor="middle" x="919.97" y="-415.49" font-family="DejaVu Sans Mono, Book" font-size="14.00">mgmt</text>
+<polyline fill="none" stroke="black" points="895.47,-407.54 944.47,-407.54"/>
+<text xml:space="preserve" text-anchor="middle" x="919.97" y="-390.24" font-family="DejaVu Sans Mono, Book" font-size="14.00">data</text>
+<polyline fill="none" stroke="black" points="895.47,-382.29 944.47,-382.29"/>
+<text xml:space="preserve" text-anchor="middle" x="919.97" y="-364.99" font-family="DejaVu Sans Mono, Book" font-size="14.00">link</text>
+<polyline fill="none" stroke="black" points="944.47,-357.04 944.47,-432.79"/>
+<text xml:space="preserve" text-anchor="middle" x="968.97" y="-390.24" font-family="DejaVu Sans Mono, Book" font-size="14.00">dut1</text>
+</g>
+<!-- host&#45;&#45;dut1 -->
+<g id="edge1" class="edge">
+<title>host:mgmt1&#45;&#45;dut1:mgmt</title>
+<path fill="none" stroke="lightgrey" stroke-width="2" d="M106.25,-406.05C106.25,-406.05 895.47,-420.16 895.47,-420.16"/>
+</g>
+<!-- host&#45;&#45;dut1 -->
+<g id="edge3" class="edge">
+<title>host:data1&#45;&#45;dut1:data</title>
+<path fill="none" stroke="black" stroke-width="2" d="M106.25,-380.8C106.25,-380.8 895.47,-394.91 895.47,-394.91"/>
+<text xml:space="preserve" text-anchor="middle" x="135.5" y="-384.75" font-family="DejaVu Serif, Book" font-size="14.00">10.0.0.1</text>
+</g>
+<!-- dut2 -->
+<g id="node3" class="node">
+<title>dut2</title>
+<polygon fill="none" stroke="black" points="895.47,-0.5 895.47,-76.25 993.47,-76.25 993.47,-0.5 895.47,-0.5"/>
+<text xml:space="preserve" text-anchor="middle" x="919.97" y="-58.95" font-family="DejaVu Sans Mono, Book" font-size="14.00">link</text>
+<polyline fill="none" stroke="black" points="895.47,-51 944.47,-51"/>
+<text xml:space="preserve" text-anchor="middle" x="919.97" y="-33.7" font-family="DejaVu Sans Mono, Book" font-size="14.00">mgmt</text>
+<polyline fill="none" stroke="black" points="895.47,-25.75 944.47,-25.75"/>
+<text xml:space="preserve" text-anchor="middle" x="919.97" y="-8.45" font-family="DejaVu Sans Mono, Book" font-size="14.00">data</text>
+<polyline fill="none" stroke="black" points="944.47,-0.5 944.47,-76.25"/>
+<text xml:space="preserve" text-anchor="middle" x="968.97" y="-33.7" font-family="DejaVu Sans Mono, Book" font-size="14.00">dut2</text>
+</g>
+<!-- host&#45;&#45;dut2 -->
+<g id="edge2" class="edge">
+<title>host:mgmt2&#45;&#45;dut2:mgmt</title>
+<path fill="none" stroke="lightgrey" stroke-width="2" d="M106.25,-355.55C106.25,-355.55 895.47,-38.38 895.47,-38.38"/>
+</g>
+<!-- host&#45;&#45;dut2 -->
+<g id="edge4" class="edge">
+<title>host:data2&#45;&#45;dut2:data</title>
+<path fill="none" stroke="black" stroke-width="2" d="M106.25,-330.3C106.25,-330.3 895.47,-13.12 895.47,-13.12"/>
+<text xml:space="preserve" text-anchor="middle" x="135.5" y="-334.25" font-family="DejaVu Serif, Book" font-size="14.00">10.0.0.2</text>
+</g>
+<!-- dut1&#45;&#45;dut2 -->
+<g id="edge5" class="edge">
+<title>dut1:link&#45;&#45;dut2:link</title>
+<path fill="none" stroke="black" stroke-width="2" d="M919.97,-357.04C919.97,-357.04 919.97,-76.25 919.97,-76.25"/>
+</g>
+</g>
+</svg>

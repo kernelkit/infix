@@ -1,0 +1,35 @@
+=== Interface Forced Speed Duplex (Copper)
+
+ifdef::topdoc[:imagesdir: {topdoc}../../test/case/interfaces/speed_duplex_forced]
+
+==== Description
+
+Verify that a copper link between two devices comes up at a fixed
+speed and duplex with auto-negotiation disabled on both ends, the
+escape hatch for link partners that don't speak auto-negotiation.
+
+Disabling auto-negotiation also disables Auto-MDIX, so the two ends
+must use opposite MDI/MDI-X pinouts.  The pinouts are swapped between
+the two forced modes, so both values are set on both devices.
+
+Each device bridges its link port to a host port, the forced link is
+verified with a ping between the two host ports.
+
+==== Topology
+
+image::topology.svg[Interface Forced Speed Duplex (Copper) topology, align=center, scaledwidth=75%]
+
+==== Sequence
+
+. Set up topology and attach to target DUTs
+. Bridge the data and link ports on both DUTs
+. Force the link to 100/full, dut1 MDI and dut2 MDI-X
+. Verify dut1:link operates at 100 Mbps, full duplex
+. Verify dut2:link operates at 100 Mbps, full duplex
+. Verify host:data1 reaches 10.0.0.2 over the 100/full link
+. Force the link to 10/full, dut1 MDI-X and dut2 MDI
+. Verify dut1:link operates at 10 Mbps, full duplex
+. Verify dut2:link operates at 10 Mbps, full duplex
+. Verify host:data1 reaches 10.0.0.2 over the 10/full link
+
+

@@ -9,11 +9,6 @@ restricting the set of PMD types auto-negotiation may advertise:
    one PMD/duplex combination; the link comes up at that mode.
 2. Multi-mode advertise — host advertises a set, target advertises
    another set; the link comes up at the highest common.
-3. Auto-negotiation off — both peers forced to a fixed speed/duplex,
-   the escape hatch for link partners that don't speak auto-negotiation.
-   Disabling autoneg also disables Auto-MDIX, so the ends use opposite
-   MDI/MDI-X pinouts (host mdix on, DUT mdi).  The link bounces and can
-   take a few seconds to settle, so the forced steps poll for it.
 
 The legacy "auto-negotiation: off + fixed speed + fixed duplex"
 configuration was retired together with the obsoletion of eth:speed
@@ -60,33 +55,11 @@ def advertise_host_modes(interface, modes):
 
 
 def enable_host_autoneg_full(interface):
-    """Restore the host NIC to autoneg-on with Auto-MDIX.
-
-    'autoneg on' re-enables negotiation and advertises all supported modes;
-    each test step sets the host advertise explicitly, so no extra mask
-    handling is needed here.  Separately clear any forced MDI/MDI-X pinout
-    left by force_host_fixed — best-effort, since not every NIC exposes mdix.
-    """
+    """Restore the host NIC to autoneg-on, advertising all supported modes."""
     try:
         subprocess.run(["ethtool", "-s", interface, "autoneg", "on"], check=True)
     except subprocess.CalledProcessError as e:
         raise RuntimeError(f"Failed to restore host autoneg: {e}")
-    subprocess.run(["ethtool", "-s", interface, "mdix", "auto"], check=False)
-
-
-def force_host_fixed(interface, speed_mbps, duplex, mdix="on"):
-    """Pin host to a fixed speed/duplex with auto-negotiation OFF.
-
-    Auto-MDIX is disabled in forced mode, so host and DUT take opposite
-    pinouts; default mdix=on (MDI-X) to pair with the DUT's mdi.
-    """
-    try:
-        subprocess.run(["ethtool", "-s", interface, "autoneg", "off",
-                        "speed", str(speed_mbps), "duplex", duplex,
-                        "mdix", mdix],
-                       check=True)
-    except subprocess.CalledProcessError as e:
-        raise RuntimeError(f"Failed to force host fixed mode: {e}")
 
 
 def get_target_speed_duplex(target, interface):
@@ -126,42 +99,6 @@ def set_target_advertise(target, interface, mode_keys):
         "ietf-interfaces": {
             "interfaces": {
                 "interface": [{"name": interface, "ethernet": eth}]
-            }
-        }
-    })
-
-
-def force_target_fixed(target, interface, mode_key, mdi_x=False):
-    """Configure the target with auto-negotiation disabled, pinned to one PMD.
-
-    Exercises confd's enable=false escape hatch: the apply path emits
-    'ethtool --change <if> autoneg off speed N duplex D mdix ...' from the
-    single advertised-pmd-types entry, the duplex leaf, and the mdi-x leaf.
-    Default mdi_x=False (MDI) pairs with the host's forced MDI-X.
-    """
-    pmd, duplex, _ = TARGET_MODES[mode_key]
-    # enable=false requires exactly one advertised-pmd-types entry, but
-    # put_config_dicts (PATCH) merges leaf-lists, so successive forced
-    # steps would accumulate entries.  Reset the ethernet sub-config first
-    # (tolerate absence on the first call).
-    try:
-        clear_target_advertise(target, interface)
-    except Exception:
-        pass
-    target.put_config_dicts({
-        "ietf-interfaces": {
-            "interfaces": {
-                "interface": [{
-                    "name": interface,
-                    "ethernet": {
-                        "auto-negotiation": {
-                            "enable": False,
-                            "infix-ethernet-interface:advertised-pmd-types": [pmd],
-                        },
-                        "duplex": duplex,
-                        "infix-ethernet-interface:mdi-x": mdi_x,
-                    },
-                }]
             }
         }
     })
@@ -210,12 +147,6 @@ def _settle_speed_duplex(target, ns, interface, exp_mbps, exp_duplex):
 def verify_speed_duplex(target, ns, interface, exp_mbps, exp_duplex):
     _settle_speed_duplex(target, ns, interface, exp_mbps, exp_duplex)
     print(f"Verified: {interface} is operating at {exp_mbps} Mbps, {exp_duplex} duplex")
-
-
-def verify_forced_speed_duplex(target, ns, interface, exp_mbps, exp_duplex):
-    """Verify a forced (autoneg off) link reaches exp speed/duplex."""
-    _settle_speed_duplex(target, ns, interface, exp_mbps, exp_duplex)
-    print(f"Verified: {interface} forced to {exp_mbps} Mbps, {exp_duplex} duplex")
 
 
 def enable_target_interface(target, interface):
@@ -311,19 +242,5 @@ with infamy.Test() as test:
             advertise_host_modes(hdata, ["10half", "10full", "100half",
                                          "100full", "1000full"])
             verify_speed_duplex(target, ns, tdata, 1000, "full")
-
-        # Auto-negotiation off — escape hatch for non-autoneg peers.  Both
-        # ends forced to a fixed mode with autoneg disabled (host mdix on,
-        # DUT mdi).  The link bounces, so verify_forced_speed_duplex polls
-        # until it settles.
-        with test.step("Both sides forced to 100/full, autoneg off"):
-            force_host_fixed(hdata, 100, "full")
-            force_target_fixed(target, tdata, "100full")
-            verify_forced_speed_duplex(target, ns, tdata, 100, "full")
-
-        with test.step("Both sides forced to 10/full, autoneg off"):
-            force_host_fixed(hdata, 10, "full")
-            force_target_fixed(target, tdata, "10full")
-            verify_forced_speed_duplex(target, ns, tdata, 10, "full")
 
     test.succeed()

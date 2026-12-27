@@ -11,11 +11,6 @@ restricting the set of PMD types auto-negotiation may advertise:
    one PMD/duplex combination; the link comes up at that mode.
 2. Multi-mode advertise — host advertises a set, target advertises
    another set; the link comes up at the highest common.
-3. Auto-negotiation off — both peers forced to a fixed speed/duplex,
-   the escape hatch for link partners that don't speak auto-negotiation.
-   Disabling autoneg also disables Auto-MDIX, so the ends use opposite
-   MDI/MDI-X pinouts (host mdix on, DUT mdi).  The link bounces and can
-   take a few seconds to settle, so the forced steps poll for it.
 
 The legacy "auto-negotiation: off + fixed speed + fixed duplex"
 configuration was retired together with the obsoletion of eth:speed
@@ -42,7 +37,5 @@ image::topology.svg[Interface Speed Duplex (Copper) topology, align=center, scal
 . Host advertises 100/half only
 . Host advertises 10/half + 10/full + 100/half
 . Host advertises every mode up to 1G
-. Both sides forced to 100/full, autoneg off
-. Both sides forced to 10/full, autoneg off
 
 

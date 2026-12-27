@@ -481,6 +481,7 @@ switch1:eth0 -- switch2:eth0 [provides="ptp-hwts"]
 | `mgmt`            | Link is a management path (typically coloured grey in diagrams)         |
 | `ieee-mc`         | Link carries IEEE multicast traffic (required by LAG and some L2 tests) |
 | `link-ctrl copper`| Link supports copper speed/duplex control                               |
+| `mdi-x`           | Both ends of this copper link can force the MDI/MDI-X pinout            |
 | `ptp-hwts`        | Both ends of this link support PTP hardware timestamping (PHC); required for sub-microsecond accuracy |
 
 ### Test Development
