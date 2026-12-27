@@ -22,8 +22,10 @@ from   infamy.util import until, curl
 with infamy.Test() as test:
     NAME  = "web-br0-veth"
     DUTIP = "10.0.0.2"
+    NEWIP = "10.0.0.3"
     OURIP = "10.0.0.1"
     URL   = f"http://{DUTIP}:91/index.html"
+    NEWURL = f"http://{NEWIP}:91/index.html"
     MESG  = "It works"
 
     with test.step("Set up topology and attach to target DUT"):
@@ -106,6 +108,30 @@ with infamy.Test() as test:
             ns.must_reach(DUTIP)
         with test.step("Verify container 'web-br0-veth' is reachable on http://10.0.0.2:91"):
             until(lambda: MESG in ns.call(lambda: curl(URL)))
+
+        with test.step("Change address of container 'web-br0-veth' to 10.0.0.3"):
+            target.put_config_dicts({
+                "ietf-interfaces": {
+                    "interfaces": {
+                        "interface": [{
+                            "name": f"{NAME}",
+                            "ipv4": {
+                                "address": [{
+                                    "ip": f"{NEWIP}",
+                                    "prefix-length": 24
+                                }]
+                            }
+                        }]
+                    }
+                }
+            }, delete=[
+                f"/ietf-interfaces:interfaces/interface[name='{NAME}']"
+                f"/ietf-ip:ipv4/address[ip='{DUTIP}']",
+            ])
+        with test.step("Verify container 'web-br0-veth' is reachable on http://10.0.0.3:91"):
+            until(lambda: MESG in ns.call(lambda: curl(NEWURL)))
+        with test.step("Verify container 'web-br0-veth' no longer answers on 10.0.0.2"):
+            ns.must_not_reach(DUTIP)
 
     with test.step("Remove container and VETH pair, verify clean teardown"):
         # Regression test for #941/#1546: removing a veth pair with one end

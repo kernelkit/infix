@@ -28,6 +28,9 @@ image::topology.svg[Container with VETH Pair topology, align=center, scaledwidth
 . Verify container 'web-br0-veth' has started
 . Verify basic DUT connectivity, host:data can ping DUT 10.0.0.2
 . Verify container 'web-br0-veth' is reachable on http://10.0.0.2:91
+. Change address of container 'web-br0-veth' to 10.0.0.3
+. Verify container 'web-br0-veth' is reachable on http://10.0.0.3:91
+. Verify container 'web-br0-veth' no longer answers on 10.0.0.2
 . Remove container and VETH pair, verify clean teardown
 
 
