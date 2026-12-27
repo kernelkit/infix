@@ -916,8 +916,9 @@ admin@example:/config/interface/wifi-mesh/> <b>leave</b>
 
 - `mesh-id`: Network identifier, 1-32 characters.  All nodes in the mesh
   must use the same mesh ID
-- `forwarding`: L2 mesh forwarding (default: true).  When enabled, the
-  interface can be added to a bridge as a mesh portal
+- `forwarding`: Relay traffic between other mesh points (default: true).
+  Disable it only on a node that no other nodes need to reach each other
+  through.  It does not affect bridging
 - `security secret`: Keystore reference for the WPA3-SAE passphrase
 
 ### Mesh paths

@@ -634,7 +634,9 @@ static bool netdag_needs_bounce(struct lyd_node *dif, struct lyd_node *cif,
 					 "create-global-addresses", NULL)))
 		return true;
 
-	return iftype_from_iface(cif) == IFT_WIFI && lydx_get_child(dif, "wifi");
+	/* A mesh point must be up to close its peer links when it restarts */
+	return iftype_from_iface(cif) == IFT_WIFI && lydx_get_child(dif, "wifi") &&
+		wifi_get_mode(cif) != wifi_mesh;
 }
 
 static int eth_gen_del(struct lyd_node *dif, FILE *ip)

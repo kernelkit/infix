@@ -47,9 +47,24 @@ func kernelMeshState(ifname string) meshState {
 		return ms
 	}
 	if peers, err := client.Stations(iface.Index); err == nil {
+		if ms.iftype == "mesh_point" {
+			peers = establishedPeers(peers)
+		}
 		ms.peers = peers
 	}
 	return ms
+}
+
+// establishedPeers drops the mesh points the kernel knows of but has no
+// peer link with, e.g. one that refuses it.
+func establishedPeers(stas []nl80211.Station) []nl80211.Station {
+	peers := make([]nl80211.Station, 0, len(stas))
+	for _, st := range stas {
+		if st.Established {
+			peers = append(peers, st)
+		}
+	}
+	return peers
 }
 
 // kernelWDSPorts lists the wds-link ports, the AP_VLAN interfaces.
