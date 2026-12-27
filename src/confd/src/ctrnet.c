@@ -170,7 +170,7 @@ int ctrnet_netdag_gen_iface(struct dagger *net, const char *ifname,
 		if (err)
 			return err;
 
-		/* Containers using this network restart to pick up the change */
+		/* The interface returns to the host, its containers restart */
 		fp = dagger_fopen_net_init(net, ifname, NETDAG_INIT_PRE, "ctrnet.sh");
 		if (!fp)
 			return -EIO;
@@ -182,7 +182,7 @@ int ctrnet_netdag_gen_iface(struct dagger *net, const char *ifname,
 		if (!fp)
 			return -EIO;
 
-		fprintf(fp, "container netdel %s\n", ifname);
+		fprintf(fp, "container netchange %s\n", ifname);
 		fprintf(fp, "rm -f " NETCONF_FILE "\n", ifname);
 
 		/* When both ends of a veth pair are in containers, neither end

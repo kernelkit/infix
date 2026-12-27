@@ -548,15 +548,8 @@ def _service(name):
 
 
 def netchange(ifname):
-    """confd changed a container network, restart the containers using it."""
-    for name in net.users(ifname):
-        service = _service(name)
-        if service:
-            initctl("touch", service)
-
-
-def netdel(ifname):
-    """confd removes a container network: return the interface, then restart.
+    """confd changes a container network: return the interface to the
+    host, where confd sets it up, then restart the containers using it.
 
     The container may be going away in the same commit, with Finit's
     cleanup racing this; a state file must not be recreated for it.
@@ -566,7 +559,10 @@ def netdel(ifname):
         st = net.detach(st, ifname)
         if os.path.isfile(paths.state(st["name"])):
             save_state(st["name"], st)
-    netchange(ifname)
+    for name in net.users(ifname):
+        service = _service(name)
+        if service:
+            initctl("touch", service)
 
 
 def reconcile():
@@ -625,7 +621,6 @@ def _parser():
     sub.add_parser("usage", help="disk usage")
     sub.add_parser("stat", help="resource usage of running containers")
     sub.add_parser("netchange", help="container network changed").add_argument("ifname")
-    sub.add_parser("netdel", help="container network removed").add_argument("ifname")
     sub.add_parser("reconcile", help="drop state of unconfigured containers")
     sub.add_parser("poststart", help="OCI poststart hook")
     return p
@@ -691,8 +686,6 @@ def main(argv=None):
             stat()
         elif args.cmd == "netchange":
             netchange(args.ifname)
-        elif args.cmd == "netdel":
-            netdel(args.ifname)
         elif args.cmd == "reconcile":
             reconcile()
         elif args.cmd == "poststart":

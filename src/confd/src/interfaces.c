@@ -911,10 +911,13 @@ static sr_error_t netdag_gen_iface(sr_session_ctx_t *session, struct dagger *net
 	if (!pppd_owned)
 		err = err ? : netdag_gen_link_mtu(ip, dif);
 	err = err ? : netdag_gen_link_addr(ip, cif, dif);
-	err = err ? : netdag_gen_ip_addrs(net, ip, "ipv4", cif, dif);
-	err = err ? : netdag_gen_ip_addrs(net, ip, "ipv6", cif, dif);
-	err = err ? : netdag_gen_ip_neighs(net, ip, "ipv4", cif, dif);
-	err = err ? : netdag_gen_ip_neighs(net, ip, "ipv6", cif, dif);
+	/* ixcont sets the addresses of an interface it moves to a container */
+	if (!lydx_get_child(cif, "container-network")) {
+		err = err ? : netdag_gen_ip_addrs(net, ip, "ipv4", cif, dif);
+		err = err ? : netdag_gen_ip_addrs(net, ip, "ipv6", cif, dif);
+		err = err ? : netdag_gen_ip_neighs(net, ip, "ipv4", cif, dif);
+		err = err ? : netdag_gen_ip_neighs(net, ip, "ipv6", cif, dif);
+	}
 	if (err)
 		goto err_close_ip;
 
