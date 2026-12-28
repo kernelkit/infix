@@ -440,6 +440,17 @@ module infix-firewall {
             error-message "ICMP filters must specify an ICMP type.";
           }
 
+          must "family != 'ipv4' or not(re-match(icmp/type, 'mld.*|neighbour-.*|.*-route|unknown-.*"
+             + "|address-unreachable|bad-header|beyond-scope|failed-policy|packet-too-big'))" {
+            error-message "An IPv4 filter cannot match an ICMP type that only exists in IPv6";
+          }
+
+          must "family != 'ipv6' or not(re-match(icmp/type, '(host|network|tos|source|timestamp)-.*"
+             + "|fragmentation-needed|ip-header-bad|precedence-cutoff|protocol-unreachable"
+             + "|required-option-missing'))" {
+            error-message "An IPv6 filter cannot match an ICMP type that only exists in IPv4";
+          }
+
           leaf name {
             description "Unique identifier for this filter within the policy.";
             type ident;
