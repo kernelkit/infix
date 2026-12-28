@@ -76,6 +76,10 @@ devices in the DMZ can use to reach the host.
 > [*port forwarding*](#port-forwarding) from one zone to another, the
 > destination network must be declared in a zone.
 
+A network or an address set can only be assigned to one zone.  The names
+`HOST`, `ANY` and `allow-host-ipv6` are reserved and cannot be used for a
+zone.
+
 ### Default Zone
 
 You must specify a default zone.  This serves as a safety net: any interface
@@ -116,8 +120,9 @@ internal services.  See [Enterprise Gateway](#enterprise-gateway) for an
 example.
 
 Each zone can have port forwarding rules that apply to traffic arriving at
-that zone's interfaces or matching its networks.  The forwarded traffic must
-then be allowed by appropriate policies to reach the destination zone.
+that zone's interfaces or matching its networks.  A rule needs an address
+or a port to forward to, or both.  The forwarded traffic must then be
+allowed by appropriate policies to reach the destination zone.
 
 The *Zone Matrix* shows a ⚠ conditional warning flag, coloring the cell
 yellow, when exceptions like port forwarding are active.
@@ -173,6 +178,13 @@ assignment.
 - `ANY` → `HOST`: Control what can reach device services (uncommon, usually per-zone)
 - Zone → `HOST`: Allow specific zone to access device services
 
+`HOST` and `ANY` stand alone: the `ingress` or `egress` of a policy is
+either `HOST`, `ANY`, or one or more zones.  `HOST` cannot be on both sides
+of a policy, and masquerading does not apply to a policy to or from `HOST`.
+
+A policy cannot have the same name as a zone, including the built-in zones
+`block`, `drop` and `trusted`.
+
 ### Custom Filters
 
 For more advanced firewall scenarios *custom filters* can be used.  Currently
@@ -182,6 +194,9 @@ forward.
 
 You can inspect this built-in (locked) policy from admin-exec level with the
 command: <kbd>show firewall policy allow-host-ipv6</kbd>.
+
+A filter for `ipv4` or `ipv6` only can match the ICMP types that exist in
+that address family, e.g. `neighbour-solicitation` only exists in IPv6.
 
 ### Default Behavior
 
