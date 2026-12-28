@@ -42,6 +42,10 @@ define FEATURE_WIFI_LINUX_CONFIG_FIXUPS
 	)
 	$(if $(filter y,$(BR2_PACKAGE_FEATURE_WIFI_REALTEK)),
 		$(call KCONFIG_ENABLE_OPT,CONFIG_WLAN_VENDOR_REALTEK)
+		$(call KCONFIG_SET_OPT,CONFIG_RTL_CARDS,m)
+		$(call KCONFIG_SET_OPT,CONFIG_RTL8192CE,m)
+		$(call KCONFIG_SET_OPT,CONFIG_RTL8723BE,m)
+		$(call KCONFIG_SET_OPT,CONFIG_RTL8821AE,m)
 		$(call KCONFIG_ENABLE_OPT,CONFIG_RTL8XXXU)
 		$(call KCONFIG_ENABLE_OPT,CONFIG_RTL8XXXU_UNTESTED)
 		$(call KCONFIG_ENABLE_OPT,CONFIG_RTW88)
@@ -74,6 +78,10 @@ define FEATURE_WIFI_LINUX_CONFIG_FIXUPS
 		$(call KCONFIG_ENABLE_OPT,CONFIG_RTW89_DEBUGMSG)
 	)
 	$(if $(filter y,$(BR2_PACKAGE_FEATURE_WIFI_QUALCOMM)),
+		$(call KCONFIG_ENABLE_OPT,CONFIG_WLAN_VENDOR_ATH)
+		$(call KCONFIG_SET_OPT,CONFIG_ATH9K,m)
+		$(call KCONFIG_SET_OPT,CONFIG_ATH10K,m)
+		$(call KCONFIG_SET_OPT,CONFIG_ATH10K_PCI,m)
 		$(call KCONFIG_ENABLE_OPT,CONFIG_ATH11K)
 		$(call KCONFIG_ENABLE_OPT,CONFIG_ATH11K_PCI)
 	)
@@ -107,13 +115,40 @@ endef
 FEATURE_WIFI_POST_INSTALL_TARGET_HOOKS += FEATURE_WIFI_INSTALL_HWSIM
 endif
 
-# AX210 firmware for IWL_AX210_UCODE_API_MAX of the kernel, not all of
-# BR2_PACKAGE_LINUX_FIRMWARE_IWLWIFI_6E
+# ath11k cards without a BR2_PACKAGE_LINUX_FIRMWARE_ATHEROS_11K_* option
+ifeq ($(BR2_PACKAGE_FEATURE_WIFI_QUALCOMM),y)
+FEATURE_WIFI_DEPENDENCIES += linux-firmware
+define FEATURE_WIFI_INSTALL_QUALCOMM
+	$(foreach dir,QCA6390/hw2.0 QCN9074/hw1.0,
+		$(INSTALL) -d $(TARGET_DIR)/lib/firmware/ath11k/$(dir)
+		$(INSTALL) -m 0644 -t $(TARGET_DIR)/lib/firmware/ath11k/$(dir) \
+			$(LINUX_FIRMWARE_DIR)/ath11k/$(dir)/*.bin
+	)
+endef
+FEATURE_WIFI_POST_INSTALL_TARGET_HOOKS += FEATURE_WIFI_INSTALL_QUALCOMM
+endif
+
+# Only the newest firmware the kernel supports, see *_UCODE_API_MAX, the
+# BR2_PACKAGE_LINUX_FIRMWARE_IWLWIFI_* options install all versions
 ifeq ($(BR2_PACKAGE_FEATURE_WIFI_INTEL),y)
+FEATURE_WIFI_INTEL_FIRMWARE = cc-a0-77.ucode ty-a0-gf-a0-89.ucode ty-a0-gf-a0.pnvm
+
+# Laptop cards, many are integrated in the Intel chipset
+ifeq ($(BR2_x86_64),y)
+# 7260, 3160, 7265, 3165, 3168, 8260, 8265, 9260 and 9560
+FEATURE_WIFI_INTEL_FIRMWARE += 7260-17.ucode 3160-17.ucode 7265-17.ucode 7265D-29.ucode \
+	3168-29.ucode 8000C-36.ucode 8265-36.ucode \
+	9260-th-b0-jf-b0-46.ucode 9000-pu-b0-jf-b0-46.ucode \
+	Qu-b0-jf-b0-77.ucode Qu-c0-jf-b0-77.ucode QuZ-a0-jf-b0-77.ucode so-a0-jf-b0-77.ucode
+# AX201, AX101, AX203 and AX211
+FEATURE_WIFI_INTEL_FIRMWARE += Qu-b0-hr-b0-77.ucode Qu-c0-hr-b0-77.ucode QuZ-a0-hr-b0-77.ucode \
+	so-a0-hr-b0-89.ucode so-a0-gf-a0-89.ucode so-a0-gf-a0.pnvm
+endif
+
 FEATURE_WIFI_DEPENDENCIES += linux-firmware
 define FEATURE_WIFI_INSTALL_INTEL
 	$(INSTALL) -D -m 0644 -t $(TARGET_DIR)/lib/firmware \
-		$(LINUX_FIRMWARE_DIR)/intel/iwlwifi/iwlwifi-ty-a0-gf-a0{-89.ucode,.pnvm}
+		$(addprefix $(LINUX_FIRMWARE_DIR)/intel/iwlwifi/iwlwifi-,$(FEATURE_WIFI_INTEL_FIRMWARE))
 endef
 FEATURE_WIFI_POST_INSTALL_TARGET_HOOKS += FEATURE_WIFI_INSTALL_INTEL
 endif

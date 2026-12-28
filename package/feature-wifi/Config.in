@@ -49,22 +49,29 @@ config BR2_PACKAGE_FEATURE_WIFI_REALTEK
        depends on BR2_PACKAGE_FEATURE_WIFI
        select BR2_PACKAGE_LINUX_FIRMWARE
        select BR2_PACKAGE_LINUX_FIRMWARE_RTL_81XX
+       select BR2_PACKAGE_LINUX_FIRMWARE_RTL_87XX
+       select BR2_PACKAGE_LINUX_FIRMWARE_RTL_88XX
        select BR2_PACKAGE_LINUX_FIRMWARE_RTL_RTW88
        select BR2_PACKAGE_LINUX_FIRMWARE_RTL_RTW89
         help
-          Enables support for RTL81xx, RTW88, and RTW89 WiFi devices.
+          Enables support for RTL81xx, RTL8723BE, RTL8821AE, RTW88, and
+          RTW89 WiFi devices.
 
 config BR2_PACKAGE_FEATURE_WIFI_QUALCOMM
        bool "Qualcomm WiFi Devices"
        depends on BR2_PACKAGE_FEATURE_WIFI
        select BR2_PACKAGE_LINUX_FIRMWARE
+       select BR2_PACKAGE_LINUX_FIRMWARE_ATHEROS_10K_QCA9377
        select BR2_PACKAGE_LINUX_FIRMWARE_ATHEROS_11K_WCN6855
+       select BR2_PACKAGE_LINUX_FIRMWARE_QUALCOMM_6174
        help
-         Enables support for Qualcomm Atheros ath11k WiFi devices.
+         Enables support for Qualcomm Atheros ath9k, ath10k, and ath11k
+         WiFi devices.
 
 config BR2_PACKAGE_FEATURE_WIFI_INTEL
        bool "Intel WiFi Devices"
        depends on BR2_PACKAGE_FEATURE_WIFI
        select BR2_PACKAGE_LINUX_FIRMWARE
        help
-         Enables support for Intel AX210 Wi-Fi 6E devices.
+         Enables support for Intel AX200 and AX210 devices, and on x86_64
+         also the cards found in laptops, from 7260 to AX211.

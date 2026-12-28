@@ -1,0 +1,17 @@
+config BR2_PACKAGE_LIVE_DISK
+	bool "Live disk"
+	depends on BR2_x86_64
+	select BR2_PACKAGE_FEATURE_WIFI
+	select BR2_PACKAGE_FEATURE_WIFI_INTEL
+	select BR2_PACKAGE_FEATURE_WIFI_QUALCOMM
+	select BR2_PACKAGE_FEATURE_WIFI_REALTEK
+	select BR2_PACKAGE_LINUX_FIRMWARE
+	select BR2_PACKAGE_LINUX_FIRMWARE_BROADCOM_TIGON3
+	select BR2_PACKAGE_LINUX_FIRMWARE_RTL_815X
+	select BR2_PACKAGE_LINUX_FIRMWARE_RTL_8169
+	help
+	  Run the x86_64 image from a USB stick on a regular PC or laptop.
+
+	  Builds in the drivers needed to boot from USB, use the display
+	  as console, common PC and USB network adapters, and most
+	  Wi-Fi cards.  Sets a default password on computers without one.

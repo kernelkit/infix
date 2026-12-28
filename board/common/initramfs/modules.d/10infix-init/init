@@ -175,6 +175,78 @@ partuuids_probe()
 	done
 }
 
+# Give storage devices and hubs, and nothing else, a driver
+usb_authorize()
+{
+    local _bus _dev _intf _keep
+
+    for _dev in /sys/bus/usb/devices/*-*; do
+	case "$_dev" in *:*) continue ;; esac
+	[ "$(cat "$_dev"/authorized 2>/dev/null)" = 0 ] || continue
+	case " $usb_seen " in *" $_dev "*) continue ;; esac
+	usb_seen="$usb_seen $_dev"
+
+	_bus=$(basename "$_dev")
+	_bus=/sys/bus/usb/devices/usb${_bus%%-*}
+
+	# Without this all interfaces get a driver at once
+	echo 0 >"$_bus"/interface_authorized_default || continue
+	echo 1 >"$_dev"/authorized || true
+	echo 1 >"$_bus"/interface_authorized_default || true
+
+	_keep=
+	for _intf in "$_dev"/*:*; do
+	    case "$(cat "$_intf"/bInterfaceClass 2>/dev/null)" in
+		08|09)
+		    _keep=yes
+		    echo 1 >"$_intf"/authorized || true
+		    basename "$_intf" >/sys/bus/usb/drivers_probe || true
+		    ;;
+	    esac
+	done
+	[ "$_keep" ] || echo 0 >"$_dev"/authorized || true
+    done
+}
+
+# External USB devices are not authorized at boot, find the one we were
+# booted from and leave all others locked.
+usb_probe()
+{
+    local _dev _i _path
+
+    [ "$(getkparam rd.bootsource)" = usb ] || return 0
+
+    begin "Looking for the boot medium on USB"
+
+    usb_seen=
+    for _i in $(seq 50); do
+	usb_authorize
+	partuuids_probe
+	[ -b /dev/disk/by-partuuid/"$1" ] && break
+	sleep .2
+    done
+
+    _path=
+    if [ -b /dev/disk/by-partuuid/"$1" ]; then
+	_path=$(realpath /dev/disk/by-partuuid/"$1")
+	_path=$(realpath /sys/class/block/"$(basename "$_path")")
+    fi
+
+    for _dev in $usb_seen; do
+	[ -e "$_dev" ] || continue
+	case "$_path" in
+	    "$(realpath "$_dev")"/*) ;;
+	    *) echo 0 >"$_dev"/authorized || true ;;
+	esac
+    done
+
+    # Drop links to partitions on devices that were locked again
+    rm -rf /dev/disk/by-partuuid
+
+    [ "$_path" ] || die "Unable to find the boot medium on USB ($1)"
+    ok
+}
+
 bootdisk_probe()
 {
     local _i _disk _name _p _part _uuid _var
@@ -193,6 +265,8 @@ bootdisk_probe()
     fi
 
     _uuid=$(echo "$_uuid" | tr 'A-F' 'a-f')
+
+    usb_probe "$_uuid"
 
     for _i in $(seq 50); do
 	partuuids_probe

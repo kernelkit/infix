@@ -9,6 +9,39 @@ ident=$(basename "$0")
 HW_WAIT_TIMEOUT=10
 [ -r /etc/default/hw-wait ] && . /etc/default/hw-wait
 
+# Seconds to wait for Wi-Fi cards
+WIFI_WAIT_TIMEOUT=10
+
+# Wi-Fi cards that have a driver but no radio yet, these drivers load the
+# firmware after probe.  For ath10k only the cards we have firmware for.
+wifi_pending()
+{
+    for dev in /sys/bus/pci/drivers/iwlwifi/0000:* \
+	       /sys/bus/pci/drivers/ath10k_pci/0000:* \
+	       /sys/bus/pci/drivers/ath11k_pci/0000:*; do
+	[ -e "$dev" ] || continue
+	[ -d "$dev/ieee80211" ] && continue
+
+	case "$dev" in
+	    */ath10k_pci/*)
+		# QCA6174, QCA6164 and QCA9377
+		case "$(cat "$dev/device")" in
+		    0x003e|0x0041|0x0042) ;;
+		    *) continue ;;
+		esac
+		;;
+	esac
+	basename "$dev"
+    done
+}
+
+fail()
+{
+    logger -k -p user.error -t "$ident" "Timeout waiting for devices to come online"
+    report error
+    exit 1
+}
+
 report()
 {
     if [ -r "/tmp/$ident" ]; then
@@ -19,7 +52,7 @@ report()
     rm -f "/tmp/$ident"
 }
 
-for _ in $(seq $((HW_WAIT_TIMEOUT * 5))); do
+for i in $(seq $((HW_WAIT_TIMEOUT * 5))); do
     again=
 
     for dl in /sys/class/devlink/*; do
@@ -33,7 +66,14 @@ for _ in $(seq $((HW_WAIT_TIMEOUT * 5))); do
 
     done
 
+    wifi=$(wifi_pending)
+    if [ "$wifi" ] && [ "$i" -le $((WIFI_WAIT_TIMEOUT * 5)) ]; then
+	echo "$wifi" >>"/tmp/$ident"
+	again=yes
+    fi
+
     if [ -z "$again" ]; then
+	[ -z "$wifi" ] || fail
 	report notice
 	exit 0
     fi
@@ -41,6 +81,4 @@ for _ in $(seq $((HW_WAIT_TIMEOUT * 5))); do
     sleep .2
 done
 
-logger -k -p user.error -t "$ident" "Timeout waiting for devices to come online"
-report error
-exit 1
+fail
