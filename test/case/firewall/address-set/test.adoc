@@ -34,6 +34,8 @@ image::topology.svg[Firewall Address-Sets with Dynamic Entries topology, align=c
 . Verify static entry cannot be removed with action
 . Remove dynamic entry, verify host is blocked
 . Flush dynamic entries, static remain
+. Add static network 192.168.1.0/24, which holds the static entry
+. Verify host is allowed through the network entry
 . Verify entries in timeout set expire on their own
 
 

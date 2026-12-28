@@ -178,6 +178,21 @@ with infamy.Test() as test:
             until(only_static_left)
             ns.must_not_reach(TARGET_IP, timeout=5)
 
+        with test.step("Add static network 192.168.1.0/24, which holds the static entry"):
+            target.put_config_dicts({
+                "infix-firewall": {
+                    "firewall": {
+                        "address-set": [{
+                            "name": "allowed",
+                            "entry": ["192.168.1.0/24"]
+                        }]
+                    }
+                }
+            })
+
+        with test.step("Verify host is allowed through the network entry"):
+            ns.must_reach(TARGET_IP)
+
     with test.step("Verify entries in timeout set expire on their own"):
         target.call_action(f"{GREYLIST}/add", {"entry": "10.0.0.1"})
 
