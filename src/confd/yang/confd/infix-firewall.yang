@@ -197,6 +197,10 @@ module infix-firewall {
         error-message "A zone cannot have both interfaces and networks - use interfaces for local traffic or networks for forwarding";
       }
 
+      must "name != 'HOST' and name != 'ANY' and name != 'allow-host-ipv6'" {
+        error-message "HOST, ANY and allow-host-ipv6 are reserved and cannot be used as the name of a zone";
+      }
+
       leaf name {
         description "Name of the zone.";
         type ident;
@@ -321,6 +325,10 @@ module infix-firewall {
 
       must "not(../zone[name = current()/name])" {
         error-message "A policy cannot have the same name as a zone";
+      }
+
+      must "name != 'block' and name != 'drop' and name != 'trusted'" {
+        error-message "block, drop and trusted are built-in zones and cannot be used as the name of a policy";
       }
 
       leaf name {
