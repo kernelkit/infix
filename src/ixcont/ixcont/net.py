@@ -140,7 +140,7 @@ def teardown(name):
 
 
 def detach(st, ifname):
-    """Give an interface back to the host now, before confd deletes it."""
+    """Give an interface back to the host now, before confd changes it."""
     ns = st["name"]
     links = _links(ns)
     keep = []
