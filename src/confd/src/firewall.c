@@ -905,6 +905,7 @@ int firewall_change(sr_session_ctx_t *session, struct lyd_node *config, struct l
 
 		if (generate_policy(cnode, name, &priority)) {
 			ERROR("Failed to generate policy %s", name);
+			err = SR_ERR_SYS;
 			goto done;
 		}
 	}
