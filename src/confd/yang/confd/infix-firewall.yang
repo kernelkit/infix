@@ -287,6 +287,10 @@ module infix-firewall {
                      the zone's interfaces or networks.";
         key "lower proto";
 
+        must "to/addr or to/port" {
+          error-message "A port forward needs an address or a port to forward to";
+        }
+
         leaf lower {
           description "Local port to forward from.";
           type inet:port-number;
