@@ -331,6 +331,18 @@ module infix-firewall {
         error-message "block, drop and trusted are built-in zones and cannot be used as the name of a policy";
       }
 
+      must "count(ingress) = 1 or not(ingress = 'HOST' or ingress = 'ANY')" {
+        error-message "HOST and ANY cannot be combined with other ingress zones";
+      }
+
+      must "count(egress) = 1 or not(egress = 'HOST' or egress = 'ANY')" {
+        error-message "HOST and ANY cannot be combined with other egress zones";
+      }
+
+      must "not(ingress = 'HOST' and egress = 'HOST')" {
+        error-message "HOST cannot be both the ingress and the egress zone of a policy";
+      }
+
       leaf name {
         description "Unique identifier (filename) for this policy, e.g., LAN-to-WAN.";
         type ident;
@@ -372,8 +384,14 @@ module infix-firewall {
         description "Enable masquerading (SNAT) for traffic matching this policy.
 
                      Matching traffic will have their source IP address changed on egress,
-                     using the IP address of the interface the traffic egresses.";
+                     using the IP address of the interface the traffic egresses.  Only for
+                     traffic forwarded between zones, not in a policy to or from HOST.";
         type boolean;
+
+        // Traffic to HOST is not sent on, traffic from HOST already has the address
+        must ". = 'false' or not(../ingress = 'HOST' or ../egress = 'HOST')" {
+          error-message "Masquerading only applies to forwarded traffic, not to or from HOST";
+        }
       }
 
       leaf-list service {
