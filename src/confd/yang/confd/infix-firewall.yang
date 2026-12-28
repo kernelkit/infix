@@ -242,6 +242,10 @@ module infix-firewall {
       leaf-list network {
         description "IP networks assigned to this zone.";
         type inet:ip-prefix;
+
+        must "count(../../zone[network = current()]) = 1" {
+          error-message "A network can only be assigned to one firewall zone";
+        }
       }
 
       leaf-list address-set {
@@ -256,6 +260,10 @@ module infix-firewall {
                      another zone.";
         type leafref {
           path "../../address-set/name";
+        }
+
+        must "count(../../zone[address-set = current()]) = 1" {
+          error-message "An address set can only be assigned to one firewall zone";
         }
       }
 
