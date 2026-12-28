@@ -1,7 +1,7 @@
 From a8b506d38acc3887a84029ebb9585e57a00d79f1 Mon Sep 17 00:00:00 2001
 From: Mattias Walström <mattias.walstrom@wires.se>
 Date: Fri, 9 Oct 2026 18:30:00 +0200
-Subject: [PATCH 5/7] hostapd: Push PMK-R1 to the R1KHs added by RELOAD_RXKHS
+Subject: [PATCH 5/8] hostapd: Push PMK-R1 to the R1KHs added by RELOAD_RXKHS
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit

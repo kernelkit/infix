@@ -1,7 +1,7 @@
 From 25475b43bc47dd1152c69f00c3240de8bec0ea24 Mon Sep 17 00:00:00 2001
 From: Mattias Walström <mattias.walstrom@wires.se>
 Date: Sun, 11 Oct 2026 10:00:00 +0200
-Subject: [PATCH 6/7] hostapd: Cancel the key holder timers before RELOAD_RXKHS
+Subject: [PATCH 6/8] hostapd: Cancel the key holder timers before RELOAD_RXKHS
  frees them
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

@@ -1,7 +1,7 @@
 From 309fbdb00c42d8222e40816d36ce03235180888a Mon Sep 17 00:00:00 2001
 From: Mattias Walström <lazzer@gmail.com>
 Date: Fri, 11 Sep 2026 08:50:03 +0200
-Subject: [PATCH 1/7] hostapd: Do not require the base BSSID to be aligned with
+Subject: [PATCH 1/8] hostapd: Do not require the base BSSID to be aligned with
  the BSSID mask
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

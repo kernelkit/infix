@@ -174,6 +174,8 @@ All notable changes to the project are documented in this file.
 - Mesh points no longer show up in the Wi-Fi network scan
 - Wi-Fi: an access point with security mode `wpa2-personal` and band
   steering stopped all access points of the device
+- Wi-Fi: a client that had roamed away with 802.11r could be refused by
+  the access point it left for several minutes when it came back
 - WireGuard: a tunnel to a peer with an IPv6 endpoint could stay down
   after the configuration was applied, until the interface was
   reconfigured or the device rebooted

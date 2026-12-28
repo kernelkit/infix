@@ -1,7 +1,7 @@
 From 13e60b4451e97e501ddb0a4a3cb097ff91bec260 Mon Sep 17 00:00:00 2001
 From: Mattias Walström <mattias.walstrom@wires.se>
 Date: Wed, 7 Oct 2026 15:00:00 +0200
-Subject: [PATCH 4/7] hostapd: Add ft_iface for the 802.11r key holder exchange
+Subject: [PATCH 4/8] hostapd: Add ft_iface for the 802.11r key holder exchange
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
