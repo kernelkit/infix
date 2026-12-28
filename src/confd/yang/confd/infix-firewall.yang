@@ -27,6 +27,11 @@ module infix-firewall {
   contact      "kernelkit@googlegroups.com";
   description  "Zone-based firewall inspired by firewalld concepts.";
 
+  revision 2026-12-28 {
+    description "Refuse configurations that the firewall cannot load.";
+    reference "internal";
+  }
+
   revision 2026-07-02 {
     description "Add address-set support: named sets of IP addresses and
                  networks, usable as zone sources.  Includes add/remove/flush
@@ -312,6 +317,10 @@ module infix-firewall {
 
       must "count(ingress) > 0 and count(egress) > 0" {
         error-message "A policy must have at least one ingress and one egress zone defined";
+      }
+
+      must "not(../zone[name = current()/name])" {
+        error-message "A policy cannot have the same name as a zone";
       }
 
       leaf name {
