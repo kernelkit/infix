@@ -25,7 +25,7 @@ MODULES=(
 	"ieee802-dot1q-types@2023-10-26.yang"
 	"infix-ip@2026-04-28.yang"
 	"infix-if-type@2026-10-11.yang"
-	"infix-routing@2026-10-07.yang"
+	"infix-routing@2026-12-28.yang"
 	"ieee802-dot1ab-lldp@2022-03-15.yang"
 	"infix-lldp@2026-11-18.yang"
 	"infix-dhcp-common@2025-12-21.yang"
