@@ -1,7 +1,7 @@
 From eb7fac4c96f78c830341c44473146fdc3b834f30 Mon Sep 17 00:00:00 2001
 From: Mattias Walström <mattias.walstrom@wires.se>
 Date: Mon, 19 Oct 2026 09:00:00 +0200
-Subject: [PATCH 7/7] hostapd: Write the PID file also when not daemonizing
+Subject: [PATCH 7/8] hostapd: Write the PID file also when not daemonizing
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit

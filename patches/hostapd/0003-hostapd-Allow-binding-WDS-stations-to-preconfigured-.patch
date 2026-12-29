@@ -1,7 +1,7 @@
 From dba821bbe2dbf8ca6b0b2756a5e59aacde886b03 Mon Sep 17 00:00:00 2001
 From: Mattias Walström <mattias.walstrom@wires.se>
 Date: Fri, 2 Oct 2026 10:00:00 +0200
-Subject: [PATCH 3/7] hostapd: Allow binding WDS stations to preconfigured
+Subject: [PATCH 3/8] hostapd: Allow binding WDS stations to preconfigured
  interfaces
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
