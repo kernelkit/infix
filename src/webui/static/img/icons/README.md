@@ -16,6 +16,7 @@ untouched.
 | alarms.svg        | bell                  |
 | backup.svg        | archive-restore       |
 | console.svg       | square-terminal       |
+| connectivity.svg  | activity              |
 | containers.svg    | container             |
 | dashboard.svg     | circle-gauge          |
 | dhcp.svg          | network               |

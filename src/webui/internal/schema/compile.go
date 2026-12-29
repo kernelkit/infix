@@ -228,7 +228,18 @@ func enumDescriptions(e *yang.Entry) map[string]string {
 	case *yang.LeafList:
 		t = n.Type
 	}
-	for t != nil && len(t.Enum) == 0 {
+	desc := map[string]string{}
+	addEnumDescriptions(t, desc)
+	if len(desc) == 0 {
+		return nil
+	}
+	return desc
+}
+
+// addEnumDescriptions collects the enums of t, of the typedef it comes
+// from, and of the members of a union.
+func addEnumDescriptions(t *yang.Type, desc map[string]string) {
+	for t != nil && len(t.Enum) == 0 && len(t.Type) == 0 {
 		next := (*yang.Type)(nil)
 		if t.YangType != nil && t.YangType.Base != t {
 			next = t.YangType.Base
@@ -236,18 +247,16 @@ func enumDescriptions(e *yang.Entry) map[string]string {
 		t = next
 	}
 	if t == nil {
-		return nil
+		return
 	}
-	var desc map[string]string
 	for _, en := range t.Enum {
 		if en.Description != nil {
-			if desc == nil {
-				desc = map[string]string{}
-			}
 			desc[en.Name] = en.Description.Name
 		}
 	}
-	return desc
+	for _, sub := range t.Type {
+		addEnumDescriptions(sub, desc)
+	}
 }
 
 // canonicalizeLeafrefPath rewrites a YANG leafref path into the RESTCONF

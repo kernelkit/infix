@@ -1,0 +1,122 @@
+{{define "configure-connectivity.html"}}
+{{template "base" .}}
+{{end}}
+
+{{define "content"}}
+<div class="configure-page">
+{{if .Loading}}
+{{template "schema-loading" .}}
+</div>
+{{else}}
+{{if .Error}}
+<div class="alert alert-error">{{.Error}}</div>
+{{end}}
+
+<section class="info-card" id="connectivity-checks">
+  <div class="card-header">Connectivity Checks{{template "field-info" (index .Desc "check")}}</div>
+  <div class="data-table-wrap">
+    <table class="data-table cfg-table">
+      <thead><tr><th>Name</th><th>Targets</th><th>Method</th><th>Routes</th><th></th></tr></thead>
+      <tbody>
+        {{range .Checks}}
+        <tr>
+          <td>
+            <button class="key-row-toggle" type="button" aria-expanded="false" data-target="check-{{.Name}}">
+              <span class="key-row-arrow" aria-hidden="true">▶</span>{{.Name}}
+            </button>
+          </td>
+          <td>{{.Targets}}</td>
+          <td>{{range .Methods}}{{if .Selected}}{{.Label}}{{end}}{{end}}</td>
+          <td>{{with .Routes}}{{range $i, $p := .}}{{if $i}}, {{end}}{{$p}}{{end}}{{else}}<span class="text-muted">&mdash;</span>{{end}}</td>
+          <td style="text-align:right">
+            <button type="button" class="btn-icon btn-icon-danger" title="Delete check {{.Name}}"
+                    hx-delete="/configure/connectivity/{{.Name | urlquery}}"
+                    hx-confirm="Delete connectivity check {{.Name}}?" hx-swap="none">{{template "icon-trash"}}</button>
+          </td>
+        </tr>
+        <tr class="key-detail-row" id="key-detail-check-{{.Name}}">
+          <td colspan="5" class="key-detail-cell">
+            <div class="key-detail-body">
+              <form hx-put="/configure/connectivity/{{.Name | urlquery}}" hx-swap="none" hx-trigger="change delay:50ms, submit" hx-sync="#content:queue all" data-autosave>
+                <table class="info-table">
+                  {{template "check-fields" .}}
+                </table>
+                <div class="cfg-card-footer" style="padding-left:0">
+                  <span class="cfg-save-status"></span>
+                </div>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {{else}}
+        <tr><td colspan="5" class="yt-table-empty">No connectivity checks</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  <div class="cfg-card-footer">
+    <button class="btn btn-secondary" data-show-modal="check-add-dialog">+ Add Check</button>
+  </div>
+</section>
+
+{{template "check-add-dialog" .NewCheck}}
+</div>
+{{end}}
+{{end}}
+
+{{/* A number setting of a check */}}
+{{define "check-num"}}
+  <th>{{.Label}}{{template "field-info" .Desc}}</th>
+  <td><input class="cfg-input cfg-input-sm" type="number" name="{{.Leaf}}" value="{{.Value}}"
+             {{with .Lo}}min="{{.}}"{{end}} {{with .Hi}}max="{{.}}"{{end}}>{{if .Default}} <span class="text-muted yt-default-hint">(default)</span>{{end}}</td>
+{{end}}
+
+{{/* The settings of a check, in its fold-out and in the add dialog */}}
+{{define "check-fields"}}
+{{$d := .Desc}}{{$id := printf "check-method-%s" .Name}}
+<tr>
+  <th>Targets{{template "field-info" (index $d "target")}}</th>
+  <td><input class="cfg-input" type="text" name="addresses" value="{{.Addresses}}" placeholder="e.g. 192.0.2.1, 2001:db8::1">
+    {{range .Words}}<div class="fw-check-grid"><label><input type="checkbox" name="word" value="{{.Value}}" {{if .Checked}}checked{{end}}> {{.Label}}{{template "field-info" .Description}}</label></div>{{end}}</td>
+</tr>
+<tr>
+  <th>Interface{{template "field-info" (index $d "interface")}}</th>
+  <td>{{$cur := .Interface}}<select class="cfg-input" name="interface">
+    <option value="">&mdash;</option>
+    {{range .Ifaces}}<option value="{{.}}" {{if eq . $cur}}selected{{end}}>{{.}}</option>{{end}}
+  </select></td>
+</tr>
+<tr>
+  <th>Method{{template "field-info" (index $d "method")}}</th>
+  <td><select class="cfg-input" name="method" id="{{$id}}">
+    {{range .Methods}}<option value="{{.Value}}" title="{{.Description}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>{{end}}
+  </select>{{if .MethodDefault}} <span class="text-muted yt-default-hint">(default)</span>{{end}}</td>
+</tr>
+<tr data-shown-by="{{$id}}" data-shown-values="{{.PortMethods}}" {{if not .ShowPort}}hidden{{end}}>{{template "check-num" .Port}}</tr>
+{{range .Nums}}<tr>{{template "check-num" .}}</tr>
+{{end}}
+{{end}}
+
+{{define "check-add-dialog"}}
+<dialog id="check-add-dialog" class="iface-modal rt-add-modal">
+  <form hx-post="/configure/connectivity" hx-swap="none" class="iface-modal-form">
+    <header class="iface-modal-header">
+      <h3>Add Connectivity Check</h3>
+      <button type="button" class="btn-close" aria-label="Close" data-close-modal="check-add-dialog">×</button>
+    </header>
+    <div class="iface-modal-body">
+      <table class="info-table">
+        <tr>
+          <th>Name{{template "field-info" (index .Desc "name")}}</th>
+          <td><input class="cfg-input" type="text" name="name" required placeholder="e.g. internet"></td>
+        </tr>
+        {{template "check-fields" .}}
+      </table>
+    </div>
+    <footer class="iface-modal-footer">
+      <button class="btn btn-primary" type="submit">Add</button>
+      <span class="cfg-save-status"></span>
+    </footer>
+  </form>
+</dialog>
+{{end}}

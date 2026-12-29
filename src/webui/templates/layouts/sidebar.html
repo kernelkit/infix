@@ -345,6 +345,16 @@
           </a>
         </li>
         <li>
+          <a href="/configure/connectivity"
+             hx-get="/configure/connectivity"
+             hx-target="#content"
+             hx-push-url="true"
+             class="nav-link {{if eq .ActivePage "configure-connectivity"}}active{{end}}">
+            <span class="nav-icon" style="--icon: url('/assets/img/icons/connectivity.svg')"></span>
+            Connectivity Checks
+          </a>
+        </li>
+        <li>
           <a href="/configure/dns"
              hx-get="/configure/dns"
              hx-target="#content"
