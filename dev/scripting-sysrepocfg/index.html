@@ -3211,8 +3211,7 @@ and writes the result to the startup configuration.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>~$ ssh admin@example.local 'sysrepocfg -X -fjson -d running &gt; /cfg/startup-config.cfg'
 <a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>~$
 </code></pre></div>
-<p>An alternative is to write it to a temporary file, and use <code>sysrepocfg
--I</code> to import it to startup.</p>
+<p>An alternative is to write it to a temporary file, and use <code>sysrepocfg -I</code> to import it to startup.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>~$ ssh admin@example.local 'sysrepocfg -X -fjson -d running &gt; /tmp/running.json'
 <a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>~$ ssh admin@example.local 'sysrepocfg -I /tmp/running.json -fjson -d startup'
 <a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>~$

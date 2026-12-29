@@ -2811,11 +2811,9 @@ network.  Set <code>service-name</code> or <code>ac-name</code> to only connect 
 service, or a given access concentrator.</p>
 <h2 id="default-route-and-dns">Default Route and DNS<a class="headerlink" href="#default-route-and-dns" title="Permanent link">¶</a></h2>
 <p>By default the session installs a default route, with route preference
-5, the same as a route learned from a DHCP server.  Change it with <code>ppp
-route-preference</code>, or turn the route off with <code>ppp default-route false</code>,
+5, the same as a route learned from a DHCP server.  Change it with <code>ppp route-preference</code>, or turn the route off with <code>ppp default-route false</code>,
 e.g., when the PPPoE session is a backup for another uplink.</p>
-<p>The DNS servers from the provider are used by default.  Set <code>ppp
-peer-dns false</code> to use only the DNS servers configured on the device.</p>
+<p>The DNS servers from the provider are used by default.  Set <code>ppp peer-dns false</code> to use only the DNS servers configured on the device.</p>
 <h2 id="tcp-mss-clamping">TCP MSS Clamping<a class="headerlink" href="#tcp-mss-clamping" title="Permanent link">¶</a></h2>
 <p>PPPoE takes 8 bytes of every Ethernet frame, so the session MTU is 1492
 bytes, lower than the 1500 bytes of the hosts on the local network.

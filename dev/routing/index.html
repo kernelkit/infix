@@ -3549,15 +3549,13 @@ admin@example:/config/routing/…/ospf/&gt; set
 <ul>
 <li>Explicit router ID: By default the router will pick an IP address
   from one of its OSPF interfaces as OSPF router ID. An explicit ID is
-  used to get a deterministic behavior, e.g., <code>set explicit-router-id
-  1.1.1.1</code>.</li>
+  used to get a deterministic behavior, e.g., <code>set explicit-router-id 1.1.1.1</code>.</li>
 <li>Redistribution: <code>set redistribute static</code> and <code>set redistribute connected</code>
   can be used to include static or connected routes into the OSPF routing
   domain. These routes are redistributed as <em>external type-2</em> (E2)
   routes.</li>
 <li>Advertising default route: An OSPF router can be made to distribute
-  a default route into the OSPF domain by command <code>set
-  default-route-advertise enabled</code>. This route is distributed as long
+  a default route into the OSPF domain by command <code>set default-route-advertise enabled</code>. This route is distributed as long
   as the router itself has an <em>active</em> default route in its routing
   table. By adding command <code>set default-route-advertise always</code> the
   router will distribute a default route even when it lacks a default
@@ -3571,8 +3569,7 @@ admin@example:/config/routing/…/ospf/&gt; set
   <code>set auto-cost reference-bandwidth 10000</code> (Mbps) to change it. 
   Auto-cost can not be disabled, but a cost set manually per interface takes precedence.</li>
 </ul>
-<p><code>show ip ospf</code> shows the reference bandwidth in use, and <code>show ipv6
-ospf</code> does the same for OSPFv3.</p>
+<p><code>show ip ospf</code> shows the reference bandwidth in use, and <code>show ipv6 ospf</code> does the same for OSPFv3.</p>
 <pre class="cli"><code>admin@example:/&gt; <b>show ip ospf</b>
  OSPF Routing Process, Router ID: 192.168.10.1
  Reference bandwidth: 100000 Mbps
@@ -3584,8 +3581,7 @@ ospf</code> does the same for OSPFv3.</p>
 <p>Using NETCONF and the YANG model <em>ietf-routing</em> it is possible to read
 the OSPF neighbors, interfaces and more, that may be useful for
 debugging the OSPFv2 setup. The CLI has various OSPF status commands
-such as <code>show ip ospf neighbor</code>, <code>show ip ospf interface</code> and <code>show ip
-ospf route</code>.</p>
+such as <code>show ip ospf neighbor</code>, <code>show ip ospf interface</code> and <code>show ip ospf route</code>.</p>
 <p>The OSPF routing table is not operational data: it is read from the
 routing daemon when asked, with the <code>get-routes</code> action on the OSPF
 instance.  <code>show ip ospf route</code> runs the action for you.  The routes
@@ -3686,8 +3682,7 @@ admin@example:/&gt; <b>show ipv6 ospf route</b>
 </code></pre>
 
 <p>As for OSPFv2, the routing table is read from the routing daemon when
-asked, with the <code>get-routes</code> action on the OSPFv3 instance, which <code>show
-ipv6 ospf route</code> runs for you.</p>
+asked, with the <code>get-routes</code> action on the OSPFv3 instance, which <code>show ipv6 ospf route</code> runs for you.</p>
 <p>Debug logging is configured under the <code>ospfv3</code> protocol <code>debug</code> container,
 analogous to OSPFv2.  Available categories are <code>packet</code>, <code>ism</code>, <code>nsm</code> and
 <code>nssa</code>.</p>
@@ -3833,8 +3828,7 @@ an enabled link can inject or poison routes.</p>
 </ul>
 <h3 id="ripng-status">RIPng status<a class="headerlink" href="#ripng-status" title="Permanent link">¶</a></h3>
 <p>The RIPng routing table is read from the routing daemon when asked,
-with the <code>get-routes</code> action on the RIPng instance, which <code>show ipv6
-rip route</code> runs for you:</p>
+with the <code>get-routes</code> action on the RIPng instance, which <code>show ipv6 rip route</code> runs for you:</p>
 <pre class="cli"><code>admin@example:/&gt; <b>show ipv6 rip route</b>
 </code></pre>
 

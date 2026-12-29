@@ -3458,8 +3458,7 @@ protocols. This makes it possible to use all the underlying UNIX
 tooling, which can be very useful for debugging, but please use with
 care -- the system is designed to be managed through the CLI and
 NETCONF, not directly via shell commands.</p>
-<p><strong>Operator users</strong> use the permit-by-default NACM model (<code>write-default:
-"permit"</code>), which means they can configure most system settings without
+<p><strong>Operator users</strong> use the permit-by-default NACM model (<code>write-default: "permit"</code>), which means they can configure most system settings without
 explicit permit rules. This design is "future proof" - when new features
 are added, operators can immediately use them.</p>
 <p>The following are explicitly denied to operators through global NACM rules:</p>

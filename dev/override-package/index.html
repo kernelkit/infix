@@ -2728,14 +2728,14 @@ see <a href="https://buildroot.org/downloads/manual/manual.html#_using_buildroot
 <p>Since the <code>output/</code> directory is often wiped for rebuilds, make sure you
 keep the file <code>local.mk</code> in the top directory and only symlink it to your
 build directory:</p>
-<div class="highlight"><pre><span></span><code>~$ cd infix/
-~/infix(main)$ touch local.mk
-~/infix/output(main)$ ln -s ../local.mk .
-~/infix/output(main)$ cd ..
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>~$ cd infix/
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>~/infix(main)$ touch local.mk
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>~/infix/output(main)$ ln -s ../local.mk .
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>~/infix/output(main)$ cd ..
 </code></pre></div>
 <h2 id="override">Override<a class="headerlink" href="#override" title="Permanent link">¶</a></h2>
 <p>Now edit the file:</p>
-<div class="highlight"><pre><span></span><code>~/infix(main)$ editor local.mk
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>~/infix(main)$ editor local.mk
 </code></pre></div>
 <p>Add an override for <code>tcpdump</code>.  The file is a Makefile snippet so you
 can add a lot of things.  Comment out lines with the UNIX comment <code>#</code>
@@ -2752,7 +2752,7 @@ rebuilding of the entire project.</p>
 <p>Buildroot follows a process of downloading and processing tarballs:
 extraction, configuration, compilation, and installation.  The source
 for each package is extracted to a temporary build directory:</p>
-<div class="highlight"><pre><span></span><code>output/build/&lt;package&gt;-&lt;version&gt;    # e.g., tcpdump-4.99.4
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>output/build/&lt;package&gt;-&lt;version&gt;    # e.g., tcpdump-4.99.4
 </code></pre></div>
 <p>Let's have a look at what we got:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>~/infix$(main)$ ll /output/build/ | grep tcpdump

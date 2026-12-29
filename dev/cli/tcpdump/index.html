@@ -2704,11 +2704,11 @@ you want to scroll down to.</p>
 underlying hardware works.  For a standard PC, or common single-board
 computers (SBC), the network cards (NICs) are usually connected directly
 to the CPU.</p>
-<div class="highlight"><pre><span></span><code>                      .---------.
-                      |         +-- eth0
-                      |   CPU   |
-                      |         +-- eth1
-                      '---------'
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>                      .---------.
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>                      |         +-- eth0
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>                      |   CPU   |
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>                      |         +-- eth1
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>                      '---------'
 </code></pre></div>
 <p>In this setup it is evident that traffic coming in on either eth0 or
 eth1 reach the CPU, i.e., running <code>tcpdump eth0</code> captures all traffic.</p>
@@ -2717,22 +2717,22 @@ core setups depicted below, the flow of network traffic will likely
 <em>not</em> pass through the CPU.  This depends of course on how the switch is
 set up, for instance if routing between all ports is enabled, each flow
 will reach the CPU, but in a plain switching setup it will not.</p>
-<div class="highlight"><pre><span></span><code>                      .---------.
-                      |         |
-                      |   CPU   |
-                      |         |
-                      '----+----'
-                           |
-                           |
-                .----------+---------.
-                |                    |
-             ---+                    +---
-            E1  |         SC         |  E3
-             ---+                    +---
-            E2  |                    |  E4
-                '--+--+--+--+--+--+--'
-                   |  |  |  |  |  |
-                  E5 E6 E7 E8 E9 E10
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>                      .---------.
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>                      |         |
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>                      |   CPU   |
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>                      |         |
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>                      '----+----'
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>                           |
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>                           |
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>                .----------+---------.
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>                |                    |
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>             ---+                    +---
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>            E1  |         SC         |  E3
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>             ---+                    +---
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>            E2  |                    |  E4
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>                '--+--+--+--+--+--+--'
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>                   |  |  |  |  |  |
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>                  E5 E6 E7 E8 E9 E10
 </code></pre></div>
 <p>So, running <code>tcpdump e1</code> in a switching setup, inside the CPU, the only
 traffic that will be captured is traffic ingressing port E1 destined for
@@ -2754,19 +2754,19 @@ called <em>RMON counters</em>, can be very useful too.  Seeing counters of a
 particular type increment means traffic is ingressing or egressing.</p>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">¶</a></h2>
 <p>Listen to all traffic on an interface:</p>
-<div class="highlight"><pre><span></span><code>admin@example:/&gt; tcpdump e1
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>admin@example:/&gt; tcpdump e1
 </code></pre></div>
 <p>Listen to only ping traffic:</p>
-<div class="highlight"><pre><span></span><code>admin@example:/&gt; tcpdump e1 expression icmp
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>admin@example:/&gt; tcpdump e1 expression icmp
 </code></pre></div>
 <p>Listen to traffic on a given port:</p>
-<div class="highlight"><pre><span></span><code>admin@example:/&gt; tcpdump e1 expression "port 80"
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>admin@example:/&gt; tcpdump e1 expression "port 80"
 </code></pre></div>
 <p>Wait for one ping only:</p>
-<div class="highlight"><pre><span></span><code>admin@example:/&gt; tcpdump e1 count 1 expression icmp
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>admin@example:/&gt; tcpdump e1 count 1 expression icmp
 </code></pre></div>
 <p>Very verbose output:</p>
-<div class="highlight"><pre><span></span><code>admin@example:/&gt; tcpdump e1 verbose
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>admin@example:/&gt; tcpdump e1 verbose
 </code></pre></div>
 
 

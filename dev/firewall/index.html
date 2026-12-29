@@ -3456,8 +3456,7 @@ reveal network information for malicious purposes. Therefore, the firewall
 blocks ICMP requests by default. This applies unless the zone's default
 action is <code>accept</code>.</p>
 <p>To enable <code>echo-request</code> (IPv4) for any interface, or per zone when action is
-set to drop or reject, set up a dedicated policy with <code>ingress ANY</code> and <code>egress
-HOST</code> that use a custom filter to accept that ICMP type.  Make this policy the
+set to drop or reject, set up a dedicated policy with <code>ingress ANY</code> and <code>egress HOST</code> that use a custom filter to accept that ICMP type.  Make this policy the
 first rule in your list of policies, and remember to use <code>continue</code> for
 non-matching traffic.</p>
 <p>Another built-in behavior is automatically allowing "established,related"

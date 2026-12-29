@@ -2990,7 +2990,7 @@ are typically used in concert to run a full test suite.</p>
 <p>A test case is an executable, receiving the physical topology as a
 positional argument, which produces <a href="https://testanything.org/">TAP</a> compliant output on its
 <code>stdout</code>. I.e., it is executed in the following manner:</p>
-<div class="highlight"><pre><span></span><code>test-case [OPTS] &lt;physical-topology&gt;
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>test-case [OPTS] &lt;physical-topology&gt;
 </code></pre></div>
 <p>Test cases are typically written in Python, using the
 <a href="#infamy">Infamy</a> library.  Ultimately though, it can be implemented
@@ -3206,8 +3206,7 @@ test controller, and the test environment saves them.</p>
 its logs in RFC 5424 format to the multicast group <code>ff02::161</code> on that
 interface.  This is set up at boot, outside the configuration, so it
 keeps working when a test configures syslog, and after a reboot.  With
-<code>physical-name</code> set, each message also carries <code>[device@32473
-name="dut1"]</code>, because tests change the hostname.</p>
+<code>physical-name</code> set, each message also carries <code>[device@32473 name="dut1"]</code>, because tests change the hostname.</p>
 <p><code>test/env</code> always starts a syslog sink, <code>test/syslog-sink</code>.  It listens
 for the group on each of the controller's management ports and saves
 the logs of all DUTs in one file, <code>test/.log/syslog-&lt;time&gt;.log</code>.

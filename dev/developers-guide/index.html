@@ -3233,7 +3233,7 @@ for Qemu devices this is emulated using <code>qemu_fw_cfg</code>.</p>
 <p>For developers this can be quite frustrating to be blocked from logging
 in to debug the system.  The quickest way to enable root login is to
 apply the <code>dev</code> configuration snippet:</p>
-<div class="highlight"><pre><span></span><code>make apply-dev
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>make apply-dev
 </code></pre></div>
 <p>See <a href="#configuration-snippets">Configuration Snippets</a> for more details.</p>
 <div class="admonition tip">
@@ -3284,14 +3284,14 @@ The instructions here are for Debian/Ubuntu based systems (YMMV):</p>
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">                   </span>mtools<span class="w"> </span>sbsigntool<span class="w"> </span>cryptsetup-bin
 </code></pre></div>
 <p>To build an Infix image; select the target and then make:</p>
-<div class="highlight"><pre><span></span><code>make x86_64_defconfig
-make
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>make x86_64_defconfig
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>make
 </code></pre></div>
 <p>Online help is available:</p>
-<div class="highlight"><pre><span></span><code>make help
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>make help
 </code></pre></div>
 <p>To see available defconfigs for supported targets, use:</p>
-<div class="highlight"><pre><span></span><code>make list-defconfigs
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>make list-defconfigs
 </code></pre></div>
 <h3 id="test">Test<a class="headerlink" href="#test" title="Permanent link">¶</a></h3>
 <p>Working with the regression test framework, <em>Infamy</em>, a few more tools
@@ -3351,25 +3351,25 @@ the mDNS section of <code>doc/discovery.md</code>.</p>
 When working with a package, be it locally kept sources, or when using
 <a href="../override-package/"><code>local.mk</code></a>, you only want to rebuild the parts
 you have modified:</p>
-<div class="highlight"><pre><span></span><code>make foo-rebuild
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>make foo-rebuild
 </code></pre></div>
 <p>or</p>
-<div class="highlight"><pre><span></span><code>make foo-reconfigure
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>make foo-reconfigure
 </code></pre></div>
 <p>or, as a last resort when nothing seems to bite:</p>
-<div class="highlight"><pre><span></span><code>make foo-dirclean foo-rebuild
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>make foo-dirclean foo-rebuild
 </code></pre></div>
 <p>As shown here, you can combine multiple build targets and steps in one
 go, like this:</p>
-<div class="highlight"><pre><span></span><code>make foo-rebuild bar-rebuild all run
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>make foo-rebuild bar-rebuild all run
 </code></pre></div>
 <p>This rebuilds (and installs) <code>foo</code> and <code>bar</code>, the <code>all</code> target calls
 on Buildroot to finalize the target filesystem and generate the images.
 The final <code>run</code> argument is explained below.</p>
 <p>To keep a build for a second board, give it its own output directory,
 every target takes <code>O=</code>:</p>
-<div class="highlight"><pre><span></span><code>make O=output_x86 x86_64_defconfig
-make O=output_x86
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>make O=output_x86 x86_64_defconfig
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>make O=output_x86
 </code></pre></div>
 <p>The virtual test environment only boots x86_64 images, see
 <a href="../testing/">Regression Testing</a>.</p>
@@ -3378,8 +3378,8 @@ already regenerates them.  The kernel and the bootloader are installed
 there only once, so without them the next build stops on a missing
 file, e.g., <code>barebox.efi</code>.  To recover, have the packages install their
 images again:</p>
-<div class="highlight"><pre><span></span><code>rm output/build/*/.stamp_images_installed
-make
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>rm output/build/*/.stamp_images_installed
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>make
 </code></pre></div>
 <p>Settings from <code>make run-menuconfig</code> and the configuration saved in a
 <code>make run</code> instance are also kept in <code>output/images/</code>, and are lost
@@ -3407,7 +3407,7 @@ pins a fork commit stops building the day that branch is rebased.</p>
 <li>
 <p>Check out the <code>-kkit</code> branch, or create it from the pinned version
    tag when the package has no patches yet</p>
-<div class="highlight"><pre><span></span><code>git checkout -b v4.4-kkit v4.4
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>git checkout -b v4.4-kkit v4.4
 </code></pre></div>
 </li>
 <li>
@@ -3417,15 +3417,15 @@ pins a fork commit stops building the day that branch is rebased.</p>
 </li>
 <li>
 <p>Regenerate the whole series, then push the branch</p>
-<div class="highlight"><pre><span></span><code>rm patches/linuxptp/*.patch
-git -C ../linuxptp format-patch --no-signoff --no-encode-email-headers \
-    --no-cover-letter --no-signature -o patches/linuxptp v4.4..v4.4-kkit
-git -C ../linuxptp push kkit v4.4-kkit
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>rm patches/linuxptp/*.patch
+<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>git -C ../linuxptp format-patch --no-signoff --no-encode-email-headers \
+<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>    --no-cover-letter --no-signature -o patches/linuxptp v4.4..v4.4-kkit
+<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>git -C ../linuxptp push kkit v4.4-kkit
 </code></pre></div>
 </li>
 <li>
 <p>Rebuild from scratch and commit the new series in Infix</p>
-<div class="highlight"><pre><span></span><code>make linuxptp-dirclean linuxptp
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>make linuxptp-dirclean linuxptp
 </code></pre></div>
 </li>
 </ol>
@@ -3438,29 +3438,29 @@ the branch, so a reviewer can read the series as commits on GitHub.</p>
 be merged into your active <code>.config</code> on demand.  This avoids polluting
 defconfigs with settings that are only useful during development.</p>
 <p>To see what snippets are available:</p>
-<div class="highlight"><pre><span></span><code>make list-snippets
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>make list-snippets
 </code></pre></div>
 <p>To apply a single snippet to the current output directory:</p>
-<div class="highlight"><pre><span></span><code>make apply-dev          # enable root login
-make apply-ext4         # build an ext4 rootfs (needed for boards
-                        # whose bootloader lacks squashfs support,
-                        # e.g. Marvell ESPRESSObin)
-make apply-mirror       # prefer an internal download mirror
-                        # (BR2_PRIMARY_SITE) over upstream sites,
-                        # see utils/mirror-sync.sh for populating it
-make apply-aarch64-ddi  # build DDI images booted by Barebox as an
-                        # EFI payload, instead of FIT images
-                        # (aarch64 only)
-make apply-ddi-4k       # generate DDI images for storage with
-                        # 4096 byte sectors, e.g. some UFS and
-                        # NVMe disks
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>make apply-dev          # enable root login
+<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>make apply-ext4         # build an ext4 rootfs (needed for boards
+<a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a>                        # whose bootloader lacks squashfs support,
+<a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a>                        # e.g. Marvell ESPRESSObin)
+<a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a>make apply-mirror       # prefer an internal download mirror
+<a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a>                        # (BR2_PRIMARY_SITE) over upstream sites,
+<a id="__codelineno-25-7" name="__codelineno-25-7" href="#__codelineno-25-7"></a>                        # see utils/mirror-sync.sh for populating it
+<a id="__codelineno-25-8" name="__codelineno-25-8" href="#__codelineno-25-8"></a>make apply-aarch64-ddi  # build DDI images booted by Barebox as an
+<a id="__codelineno-25-9" name="__codelineno-25-9" href="#__codelineno-25-9"></a>                        # EFI payload, instead of FIT images
+<a id="__codelineno-25-10" name="__codelineno-25-10" href="#__codelineno-25-10"></a>                        # (aarch64 only)
+<a id="__codelineno-25-11" name="__codelineno-25-11" href="#__codelineno-25-11"></a>make apply-ddi-4k       # generate DDI images for storage with
+<a id="__codelineno-25-12" name="__codelineno-25-12" href="#__codelineno-25-12"></a>                        # 4096 byte sectors, e.g. some UFS and
+<a id="__codelineno-25-13" name="__codelineno-25-13" href="#__codelineno-25-13"></a>                        # NVMe disks
 </code></pre></div>
 <p>The <code>apply-*</code> targets require an existing <code>.config</code> (i.e. you must have
 already run a <code>make &lt;board&gt;_defconfig</code>).  The snippet is merged using
 Buildroot's <code>merge_config.sh</code>, so it behaves like <code>make menuconfig</code>:
 unrelated settings are preserved, conflicting ones are overridden.</p>
 <p>To apply <strong>all</strong> snippets at once and then build:</p>
-<div class="highlight"><pre><span></span><code>make dev
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>make dev
 </code></pre></div>
 <p>This is the recommended one-shot command for setting up a development
 build from a freshly selected defconfig.</p>
@@ -3537,7 +3537,7 @@ a number (e.g. <code>40-my-change.sh</code>).</p>
 <code>factory-config.cfg</code>, must follow suit.  Do not edit their version by
 hand, that skips the syntax changes.  Instead, run them through the
 same migration scripts and review the result with <code>git diff</code>:</p>
-<div class="highlight"><pre><span></span><code>make migrate-configs
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>make migrate-configs
 </code></pre></div>
 <p>This covers all <code>*-config.cfg</code> files in every br2-external tree listed
 in <code>BR2_EXTERNAL</code>.  A spin of Infix can therefore forward the target to
@@ -3563,15 +3563,15 @@ this is how you do it:</p>
 <ol>
 <li>Open the file <code>package/confd/confd.conf</code></li>
 <li>Uncomment the first line <code>set DEBUG=1</code></li>
-<li>Change the following line to add <code>-v3</code> at the end<div class="highlight"><pre><span></span><code>[S12345] sysrepo-plugind -f -p /run/confd.pid -n -- Configuration daemon
+<li>Change the following line to add <code>-v3</code> at the end<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>[S12345] sysrepo-plugind -f -p /run/confd.pid -n -- Configuration daemon
 </code></pre></div>
 </li>
 </ol>
 <p>to:</p>
-<div class="highlight"><pre><span></span><code>[S12345] sysrepo-plugind -f -p /run/confd.pid -n -v3 -- Configuration daemon
+<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a>[S12345] sysrepo-plugind -f -p /run/confd.pid -n -v3 -- Configuration daemon
 </code></pre></div>
 <p>Now you can rebuild <code>confd</code>, just as described above, and restart Infix:</p>
-<div class="highlight"><pre><span></span><code>make confd-rebuild all run
+<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a>make confd-rebuild all run
 </code></pre></div>
 <p><code>confd</code> owns all configuration: it is the only daemon that creates
 interfaces and writes files in <code>/etc</code>.  A missing or wrong interface is
@@ -3600,15 +3600,15 @@ merged with it, so a leaf that exists only in the configuration is absent
 from operational data.  Only add a leaf to a collector when the live
 system can report it.</p>
 <p>To apply changes, rebuild the image:</p>
-<div class="highlight"><pre><span></span><code>make yangerd-rebuild statd-rebuild all
+<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a>make yangerd-rebuild statd-rebuild all
 </code></pre></div>
 <p>The Go unit tests run on the host, from <code>src/yangerd</code>:</p>
-<div class="highlight"><pre><span></span><code>go test ./...
+<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>go test ./...
 </code></pre></div>
 <p>On a DUT, <code>yangerctl</code> shows what yangerd has, without sysrepo in
 between:</p>
-<div class="highlight"><pre><span></span><code>admin@example:~$ sudo yangerctl get /ietf-interfaces:interfaces
-admin@example:~$ sudo yangerctl health
+<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a>admin@example:~$ sudo yangerctl get /ietf-interfaces:interfaces
+<a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a>admin@example:~$ sudo yangerctl health
 </code></pre></div>
 <p>When a GET comes back empty or incomplete, look in <code>/var/log/syslog</code>.
 statd logs every value libyang rejects as <code>yangerd: dropping ...</code>, and
@@ -3645,8 +3645,8 @@ alone pulls them in as a side effect of moving the submodule pointer,
 where neither the reviewer nor the release notes see them.</p>
 </div>
 <p>I.e., two separate commits in Infix, in this order:</p>
-<div class="highlight"><pre><span></span><code>Bump FRR to 10.5.5
-Bump buildroot to 2025.02.18
+<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a>Bump FRR to 10.5.5
+<a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a>Bump buildroot to 2025.02.18
 </code></pre></div>
 <blockquote>
 <p><strong>Depending on your setup, follow the appropriate steps below.</strong></p>
@@ -3655,17 +3655,17 @@ Bump buildroot to 2025.02.18
 <ol>
 <li>
 <p>Navigate to the Buildroot directory</p>
-<div class="highlight"><pre><span></span><code>cd buildroot/
+<div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a>cd buildroot/
 </code></pre></div>
 </li>
 <li>
 <p>Pull the latest changes from KernelKit</p>
-<div class="highlight"><pre><span></span><code>git pull
+<div class="highlight"><pre><span></span><code><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a>git pull
 </code></pre></div>
 </li>
 <li>
 <p>Fetch the latest tags from upstream</p>
-<div class="highlight"><pre><span></span><code>git fetch upstream --tags
+<div class="highlight"><pre><span></span><code><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a>git fetch upstream --tags
 </code></pre></div>
 </li>
 </ol>
@@ -3673,17 +3673,17 @@ Bump buildroot to 2025.02.18
 <ol>
 <li>
 <p>Clone the Kernelkit Buildroot repository</p>
-<div class="highlight"><pre><span></span><code>git clone git@github.com:kernelkit/buildroot.git
+<div class="highlight"><pre><span></span><code><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a>git clone git@github.com:kernelkit/buildroot.git
 </code></pre></div>
 </li>
 <li>
 <p>Add the upstream remote</p>
-<div class="highlight"><pre><span></span><code>git remote add upstream https://gitlab.com/buildroot.org/buildroot.git
+<div class="highlight"><pre><span></span><code><a id="__codelineno-39-1" name="__codelineno-39-1" href="#__codelineno-39-1"></a>git remote add upstream https://gitlab.com/buildroot.org/buildroot.git
 </code></pre></div>
 </li>
 <li>
 <p>Checkout old KernelKit branch</p>
-<div class="highlight"><pre><span></span><code>git checkout 2025.02.1-kkit
+<div class="highlight"><pre><span></span><code><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a>git checkout 2025.02.1-kkit
 </code></pre></div>
 </li>
 </ol>
@@ -3702,24 +3702,24 @@ Bump buildroot to 2025.02.18
 <p>Create a new branch based on the <strong>previous</strong> KernelKit Buildroot
    release (e.g.  <code>2025.02.1-kkit</code>) and name it according to the naming
    scheme (e.g. <code>2025.02.2-kkit</code>)</p>
-<div class="highlight"><pre><span></span><code>git checkout -b 2025.02.2-kkit
+<div class="highlight"><pre><span></span><code><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a>git checkout -b 2025.02.2-kkit
 </code></pre></div>
 </li>
 <li>
 <p>Rebase the new branch onto the corresponding upstream release</p>
-<div class="highlight"><pre><span></span><code>git rebase 2025.02.2
+<div class="highlight"><pre><span></span><code><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a>git rebase 2025.02.2
 </code></pre></div>
 </li>
 <li>
 <p>Push the new branch and tags</p>
-<div class="highlight"><pre><span></span><code>git push origin 2025.02.2-kkit --tags
+<div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a>git push origin 2025.02.2-kkit --tags
 </code></pre></div>
 </li>
 <li>
 <p>In Infix, checkout new branch of Buildroot</p>
-<div class="highlight"><pre><span></span><code>cd buildroot
-git fetch
-git checkout 2025.02.2-kkit
+<div class="highlight"><pre><span></span><code><a id="__codelineno-44-1" name="__codelineno-44-1" href="#__codelineno-44-1"></a>cd buildroot
+<a id="__codelineno-44-2" name="__codelineno-44-2" href="#__codelineno-44-2"></a>git fetch
+<a id="__codelineno-44-3" name="__codelineno-44-3" href="#__codelineno-44-3"></a>git checkout 2025.02.2-kkit
 </code></pre></div>
 </li>
 <li>
@@ -3785,10 +3785,10 @@ you can launch both <code>make run</code> instances, and run regression tests wi
 particular situation, you can use <code>gh</code> to switch to that branch, from
 which <code>gh-dl-artifact.sh</code> can then download and prepare the
 corresponding image for execution with our normal tooling:</p>
-<div class="highlight"><pre><span></span><code>gh pr checkout 666
-./utils/gh-dl-artifact.sh
-cd x-artifact-a1b2c3d4-x86_64
-make run
+<div class="highlight"><pre><span></span><code><a id="__codelineno-45-1" name="__codelineno-45-1" href="#__codelineno-45-1"></a>gh pr checkout 666
+<a id="__codelineno-45-2" name="__codelineno-45-2" href="#__codelineno-45-2"></a>./utils/gh-dl-artifact.sh
+<a id="__codelineno-45-3" name="__codelineno-45-3" href="#__codelineno-45-3"></a>cd x-artifact-a1b2c3d4-x86_64
+<a id="__codelineno-45-4" name="__codelineno-45-4" href="#__codelineno-45-4"></a>make run
 </code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
