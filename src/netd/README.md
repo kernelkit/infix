@@ -107,6 +107,9 @@ route {
 - `source` (optional) - IPv6 source prefix, the route then only applies
   to traffic from that prefix (dst-src routing)
 - `distance` (optional, default: 1) - Administrative distance (1-255)
+- `check` (optional) - Name of a connectivity check.  The route is left
+  out while the alarm `/run/alarm/active/connectivity-lost/NAME` is
+  raised, and netd reloads when an alarm is raised or removed there
 - `tag` (optional, default: 0) - Route tag (0-4294967295), used for route filtering/redistribution
 
 **Examples:**

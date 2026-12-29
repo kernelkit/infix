@@ -239,7 +239,7 @@ static void inotify_cb(struct ev_loop *loop, ev_io *w, int revents)
 	(void)revents;
 	while (read(w->fd, buf, sizeof(buf)) > 0)
 		;
-	DEBUG("conf.d changed, triggering reload");
+	DEBUG("conf.d or a connectivity check changed, triggering reload");
 	reload(loop);
 }
 
@@ -336,6 +336,10 @@ int main(int argc, char *argv[])
 		close(ifd);
 		ifd = -1;
 	} else {
+		if ((mkpath(CHECK_DIR, 0755) && errno != EEXIST) ||
+		    inotify_add_watch(ifd, CHECK_DIR, IN_MOVED_TO | IN_DELETE) < 0)
+			ERROR("inotify_add_watch %s: %s", CHECK_DIR, strerror(errno));
+
 		ev_io_init(&inotify_w, inotify_cb, ifd, EV_READ);
 		ev_io_start(loop, &inotify_w);
 	}
