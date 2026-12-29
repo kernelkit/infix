@@ -27,6 +27,11 @@ module infix-firewall {
   contact      "kernelkit@googlegroups.com";
   description  "Zone-based firewall inspired by firewalld concepts.";
 
+  revision 2026-12-28 {
+    description "Refuse configurations that the firewall cannot load.";
+    reference "internal";
+  }
+
   revision 2026-07-02 {
     description "Add address-set support: named sets of IP addresses and
                  networks, usable as zone sources.  Includes add/remove/flush
@@ -192,6 +197,10 @@ module infix-firewall {
         error-message "A zone cannot have both interfaces and networks - use interfaces for local traffic or networks for forwarding";
       }
 
+      must "name != 'HOST' and name != 'ANY' and name != 'allow-host-ipv6'" {
+        error-message "HOST, ANY and allow-host-ipv6 are reserved and cannot be used as the name of a zone";
+      }
+
       leaf name {
         description "Name of the zone.";
         type ident;
@@ -233,6 +242,10 @@ module infix-firewall {
       leaf-list network {
         description "IP networks assigned to this zone.";
         type inet:ip-prefix;
+
+        must "count(../../zone[network = current()]) = 1" {
+          error-message "A network can only be assigned to one firewall zone";
+        }
       }
 
       leaf-list address-set {
@@ -247,6 +260,10 @@ module infix-firewall {
                      another zone.";
         type leafref {
           path "../../address-set/name";
+        }
+
+        must "count(../../zone[address-set = current()]) = 1" {
+          error-message "An address set can only be assigned to one firewall zone";
         }
       }
 
@@ -269,6 +286,10 @@ module infix-firewall {
                      Port forwarding rules within a zone apply to traffic matching
                      the zone's interfaces or networks.";
         key "lower proto";
+
+        must "to/addr or to/port" {
+          error-message "A port forward needs an address or a port to forward to";
+        }
 
         leaf lower {
           description "Local port to forward from.";
@@ -314,6 +335,26 @@ module infix-firewall {
         error-message "A policy must have at least one ingress and one egress zone defined";
       }
 
+      must "not(../zone[name = current()/name])" {
+        error-message "A policy cannot have the same name as a zone";
+      }
+
+      must "name != 'block' and name != 'drop' and name != 'trusted'" {
+        error-message "block, drop and trusted are built-in zones and cannot be used as the name of a policy";
+      }
+
+      must "count(ingress) = 1 or not(ingress = 'HOST' or ingress = 'ANY')" {
+        error-message "HOST and ANY cannot be combined with other ingress zones";
+      }
+
+      must "count(egress) = 1 or not(egress = 'HOST' or egress = 'ANY')" {
+        error-message "HOST and ANY cannot be combined with other egress zones";
+      }
+
+      must "not(ingress = 'HOST' and egress = 'HOST')" {
+        error-message "HOST cannot be both the ingress and the egress zone of a policy";
+      }
+
       leaf name {
         description "Unique identifier (filename) for this policy, e.g., LAN-to-WAN.";
         type ident;
@@ -355,8 +396,14 @@ module infix-firewall {
         description "Enable masquerading (SNAT) for traffic matching this policy.
 
                      Matching traffic will have their source IP address changed on egress,
-                     using the IP address of the interface the traffic egresses.";
+                     using the IP address of the interface the traffic egresses.  Only for
+                     traffic forwarded between zones, not in a policy to or from HOST.";
         type boolean;
+
+        // Traffic to HOST is not sent on, traffic from HOST already has the address
+        must ". = 'false' or not(../ingress = 'HOST' or ../egress = 'HOST')" {
+          error-message "Masquerading only applies to forwarded traffic, not to or from HOST";
+        }
       }
 
       leaf-list service {
@@ -391,6 +438,17 @@ module infix-firewall {
 
           must "not(icmp) or icmp/type" {
             error-message "ICMP filters must specify an ICMP type.";
+          }
+
+          must "family != 'ipv4' or not(re-match(icmp/type, 'mld.*|neighbour-.*|.*-route|unknown-.*"
+             + "|address-unreachable|bad-header|beyond-scope|failed-policy|packet-too-big'))" {
+            error-message "An IPv4 filter cannot match an ICMP type that only exists in IPv6";
+          }
+
+          must "family != 'ipv6' or not(re-match(icmp/type, '(host|network|tos|source|timestamp)-.*"
+             + "|fragmentation-needed|ip-header-bad|precedence-cutoff|protocol-unreachable"
+             + "|required-option-missing'))" {
+            error-message "An IPv6 filter cannot match an ICMP type that only exists in IPv4";
           }
 
           leaf name {

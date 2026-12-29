@@ -424,6 +424,35 @@ static void merge_dynamic(FILE *fp, struct lyd_node *cfg, const char *name)
 	fclose(sf);
 }
 
+/* True if another static entry of the set already holds this one */
+static bool entry_covered(struct lyd_node *cfg, struct lyd_node *entry)
+{
+	const char *val = lyd_get_value(entry);
+	struct lyd_node *other;
+	struct prefix pe, po;
+	bool before = true;
+
+	if (prefix_parse(val, &pe))
+		return false;
+
+	LYX_LIST_FOR_EACH(lyd_child(cfg), other, "entry") {
+		const char *oval = lyd_get_value(other);
+
+		if (other == entry) {
+			before = false;
+			continue;
+		}
+
+		if (!prefix_overlap(val, oval) || prefix_parse(oval, &po))
+			continue;
+
+		if (po.len < pe.len || (po.len == pe.len && before))
+			return true;
+	}
+
+	return false;
+}
+
 static int generate_ipset(struct lyd_node *cfg, const char *name)
 {
 	const char *family, *timeout, *desc;
@@ -450,8 +479,12 @@ static int generate_ipset(struct lyd_node *cfg, const char *name)
 	if (timeout)
 		fprintf(fp, "  <option name=\"timeout\" value=\"%s\"/>\n", timeout);
 
-	LYX_LIST_FOR_EACH(lyd_child(cfg), node, "entry")
+	LYX_LIST_FOR_EACH(lyd_child(cfg), node, "entry") {
+		if (entry_covered(cfg, node))
+			continue;
+
 		fprintf(fp, "  <entry>%s</entry>\n", lyd_get_value(node));
+	}
 
 	if (!timeout)
 		merge_dynamic(fp, cfg, name);
@@ -872,6 +905,7 @@ int firewall_change(sr_session_ctx_t *session, struct lyd_node *config, struct l
 
 		if (generate_policy(cnode, name, &priority)) {
 			ERROR("Failed to generate policy %s", name);
+			err = SR_ERR_SYS;
 			goto done;
 		}
 	}

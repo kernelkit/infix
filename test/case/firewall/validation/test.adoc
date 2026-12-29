@@ -1,0 +1,46 @@
+=== Firewall Configuration Validation
+
+ifdef::topdoc[:imagesdir: {topdoc}../../test/case/firewall/validation]
+
+==== Description
+
+Verify that firewall configurations the device cannot load are rejected
+at commit time:
+
+ - a policy with the name of a zone, or of a built-in zone, and a
+   zone with the name of a policy
+ - a zone with a reserved name
+ - a policy that mixes HOST or ANY with other zones, has HOST on both
+   sides, or masquerades traffic to HOST
+ - a network or an address set assigned to two zones
+ - a port forward without a destination
+ - a custom filter for an ICMP type of the other address family
+
+A valid policy must still be accepted afterwards.
+
+==== Topology
+
+image::topology.svg[Firewall Configuration Validation topology, align=center, scaledwidth=75%]
+
+==== Sequence
+
+. Set up topology and attach to target DUT
+. Configure firewall with zones lan and wan
+. Reject policy named lan, as the zone
+. Reject policy named trusted, as a built-in zone
+. Reject zone named HOST
+. Reject zone named allow-host-ipv6, as the built-in policy
+. Reject policy with ingress lan and ANY
+. Reject policy with egress wan and HOST
+. Reject policy from HOST to HOST
+. Reject masquerade in policy from lan to HOST
+. Reject network 198.51.100.0/24 in zones dmz and guest
+. Reject address set allowed in zones dmz and guest
+. Reject port forward of tcp port 80 without destination
+. Reject IPv4 filter for ICMP type neighbour-solicitation
+. Reject IPv6 filter for ICMP type timestamp-request
+. Accept policy lan-to-wan with masquerade
+. Verify policy lan-to-wan in operational
+. Reject zone named lan-to-wan, as the policy
+
+

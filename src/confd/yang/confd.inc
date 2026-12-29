@@ -33,7 +33,7 @@ MODULES=(
 	"infix-dhcpv6-client@2026-12-10.yang"
 	"infix-dhcp-server@2026-11-23.yang"
 	"infix-dhcp-relay@2026-11-19.yang"
-	"infix-firewall@2026-07-02.yang"
+	"infix-firewall@2026-12-28.yang"
 	"infix-firewall-services@2025-04-26.yang"
 	"infix-firewall-icmp-types@2025-04-26.yang"
 	"infix-meta@2025-12-10.yang"

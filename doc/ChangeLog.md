@@ -126,6 +126,24 @@ All notable changes to the project are documented in this file.
 
 ### Fixes
 
+- Firewall: configurations that the firewall cannot load are now refused
+  when they are entered.  They were accepted before, and the firewall then
+  started without any of the configured zones and policies.  This covers:
+    - a policy cannot have the same name as a zone, or as one of the
+      built-in zones `block`, `drop` and `trusted`
+    - a zone cannot have one of the reserved names: `HOST`, `ANY` and
+      `allow-host-ipv6`
+    - `HOST` and `ANY` cannot be mixed with other zones in a policy
+    - `HOST` cannot be on both sides of a policy
+    - a policy to or from `HOST` cannot masquerade
+    - a network or address set can only be in one zone
+    - a port forward must have a destination
+    - ICMP filters must be in the correct address family: IPv4 or IPv6
+
+  See the updated [Firewall][firewall] configuration guide for details.
+  Saved configurations are converted on upgrade
+- Firewall: an address set with an entry inside another, e.g. `10.0.0.5`
+  and `10.0.0.0/24`, came up empty
 - The routing table could be missing from the operational data until
   the next route change, if the device was heavily loaded at boot
 - WebUI: "Reboot after successful upgrade" had no effect when the
@@ -259,6 +277,7 @@ All notable changes to the project are documented in this file.
 - A bridge with, e.g., LLDP in `ieee-group-forward` did not forward it
   between switch ports on LAN969x
 
+[firewall]: https://www.kernelkit.org/infix/latest/firewall/
 [upgrade-upload]: https://www.kernelkit.org/infix/latest/upgrade/#uploading-a-bundle
 [upgrade-check]: https://www.kernelkit.org/infix/latest/upgrade/#startup-configuration-check
 [dhcp-relay]: https://www.kernelkit.org/infix/latest/dhcp-relay/

@@ -92,6 +92,9 @@ The ChangeLog deserves a separate mention:
 - Add your Fix line in the Fixes section, in numeric order
 - Changes and fixes without an issue number are listed after all
   numbered ones
+- An entry that covers several cases lists them as sub-items, one case
+  per line, each phrased as what now holds, e.g., "a port forward must
+  have a destination", so the reader can pick out the one that applies
 - YANG model changes are documented in their respective model, for
   standard models, e.g., for `ietf-interfaces.yang`, the corresponding
   `infix-interfaces.yang` detail augments/deviations as revisions.
