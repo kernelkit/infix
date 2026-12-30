@@ -32,6 +32,12 @@ var inventory = map[string]alarmType{
 		Description: "An enabled interface has no link.",
 		Resource:    "/ietf-interfaces:interfaces/interface[name='%s']",
 	},
+	"connectivity-lost": {
+		Levels:      []alarm.Severity{alarm.Major},
+		WillClear:   true,
+		Description: "No target of a connectivity check answers.",
+		Resource:    "/ietf-system:system/infix-system:connectivity-check[name='%s']",
+	},
 	"startup-config-failed": {
 		Levels:      []alarm.Severity{alarm.Critical},
 		WillClear:   false,

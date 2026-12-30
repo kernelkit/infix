@@ -40,6 +40,19 @@ type staticIPJSON struct {
 type staticRouteJSON struct {
 	Prefix  string            `json:"destination-prefix"`
 	NextHop staticNextHopJSON `json:"next-hop"`
+	Check   string            `json:"infix-routing:connectivity-check,omitempty"`
+}
+
+// routes lists the static routes of the family, "ipv4" or "ipv6".
+func (s staticRoutesJSON) routes(family string) []staticRouteJSON {
+	ip := s.IPv4
+	if family == "ipv6" {
+		ip = s.IPv6
+	}
+	if ip == nil {
+		return nil
+	}
+	return ip.Routes
 }
 
 type staticNextHopJSON struct {
@@ -54,12 +67,14 @@ type cfgRouteEntry struct {
 	Prefix    string
 	NextHop   string
 	Interface string
+	Check     string // connectivity check the route follows
 }
 
 type cfgRoutesPageData struct {
 	PageData
 	Routes []cfgRouteEntry // IPv4, then IPv6
 	Ifaces []string        // outgoing interfaces to choose from
+	CheckNames []string        // connectivity checks a route can follow
 	// Routing protocols, in images with FRR
 	Protocols    []rtRow
 	Addable      []rtProto // not yet set up, offered by the add dialog
@@ -94,11 +109,15 @@ func (h *ConfigureRoutesHandler) Overview(w http.ResponseWriter, r *http.Request
 	// The protocols and the interfaces
 	ctx := r.Context()
 	var (
-		cpps   []rtProtoJSON
-		ifaces []ifaceJSON
-		err    error
-		wg     sync.WaitGroup
+		cpps     []rtProtoJSON
+		ifaces   []ifaceJSON
+		checks   []checkJSON
+		err      error
+		checkErr error
+		wg       sync.WaitGroup
 	)
+	wg.Add(1)
+	go func() { defer wg.Done(); checks, checkErr = fetchChecks(ctx, h.RC) }()
 	wg.Add(1)
 	go func() { defer wg.Done(); cpps, err = h.fetchProtocols(ctx) }()
 	wg.Add(1)
@@ -107,6 +126,10 @@ func (h *ConfigureRoutesHandler) Overview(w http.ResponseWriter, r *http.Request
 	if err != nil {
 		log.Printf("configure routes: %v", err)
 		data.Error = "Could not read the routing configuration"
+	}
+	if checkErr != nil {
+		log.Printf("configure routes: connectivity checks: %v", checkErr)
+		data.Error = "Could not read the connectivity checks"
 	}
 
 	if mgr != nil {
@@ -122,23 +145,14 @@ func (h *ConfigureRoutesHandler) Overview(w http.ResponseWriter, r *http.Request
 	}
 
 	if entry := findInstance(cpps, "infix-routing:static"); entry != nil {
-		if entry.StaticRoutes.IPv4 != nil {
-			for _, rt := range entry.StaticRoutes.IPv4.Routes {
+		for _, family := range []string{"ipv4", "ipv6"} {
+			for _, rt := range entry.StaticRoutes.routes(family) {
 				data.Routes = append(data.Routes, cfgRouteEntry{
-					Family:    "ipv4",
+					Family:    family,
 					Prefix:    rt.Prefix,
 					NextHop:   rt.NextHop.Address,
 					Interface: rt.NextHop.Interface,
-				})
-			}
-		}
-		if entry.StaticRoutes.IPv6 != nil {
-			for _, rt := range entry.StaticRoutes.IPv6.Routes {
-				data.Routes = append(data.Routes, cfgRouteEntry{
-					Family:    "ipv6",
-					Prefix:    rt.Prefix,
-					NextHop:   rt.NextHop.Address,
-					Interface: rt.NextHop.Interface,
+					Check:     rt.Check,
 				})
 			}
 		}
@@ -151,6 +165,13 @@ func (h *ConfigureRoutesHandler) Overview(w http.ResponseWriter, r *http.Request
 		}
 	}
 	data.Ifaces = ifaceChoices(ifaces, used)
+	if mgr != nil && leafAt(mgr, checkPath) != nil {
+		data.Desc["route-check"] = schema.DescriptionOf(mgr,
+			"/ietf-routing:routing/control-plane-protocols/control-plane-protocol/static-routes/ietf-ipv4-unicast-routing:ipv4/route/infix-routing:connectivity-check")
+		for _, c := range checks {
+			data.CheckNames = append(data.CheckNames, c.Name)
+		}
+	}
 
 	tmplName := "configure-routes.html"
 	if r.Header.Get("HX-Request") == "true" {
@@ -173,6 +194,7 @@ func (h *ConfigureRoutesHandler) AddRoute(w http.ResponseWriter, r *http.Request
 	prefix := strings.TrimSpace(r.FormValue("prefix"))
 	nexthop := strings.TrimSpace(r.FormValue("nexthop"))
 	iface := strings.TrimSpace(r.FormValue("interface"))
+	check := r.FormValue("check")
 
 	// The family follows from the destination, e.g. 10.0.0.0/8 or 2001:db8::/32
 	family := "ipv4"
@@ -204,6 +226,10 @@ func (h *ConfigureRoutesHandler) AddRoute(w http.ResponseWriter, r *http.Request
 	if iface != "" {
 		nhMap["outgoing-interface"] = iface
 	}
+	route := map[string]any{"destination-prefix": prefix, "next-hop": nhMap}
+	if check != "" {
+		route["infix-routing:connectivity-check"] = check
+	}
 
 	// PATCH at the routing root so the CPP is created if absent (merge semantics).
 	// ipv4/ipv6 containers live under the static-routes intermediate container.
@@ -215,10 +241,7 @@ func (h *ConfigureRoutesHandler) AddRoute(w http.ResponseWriter, r *http.Request
 					"name": "static",
 					"static-routes": map[string]any{
 						ipKey: map[string]any{
-							"route": []map[string]any{{
-								"destination-prefix": prefix,
-								"next-hop":           nhMap,
-							}},
+							"route": []map[string]any{route},
 						},
 					},
 				}},
@@ -243,6 +266,7 @@ func (h *ConfigureRoutesHandler) UpdateRoute(w http.ResponseWriter, r *http.Requ
 	prefix := strings.TrimSpace(r.FormValue("prefix"))
 	nexthop := strings.TrimSpace(r.FormValue("nexthop"))
 	iface := strings.TrimSpace(r.FormValue("interface"))
+	check := r.FormValue("check")
 
 	_, suffix, ok := familyKeys(r.FormValue("family"))
 	if !ok || prefix == "" {
@@ -271,12 +295,11 @@ func (h *ConfigureRoutesHandler) UpdateRoute(w http.ResponseWriter, r *http.Requ
 	}
 
 	path := candidatePath + suffix + "/route=" + restconf.EscapeKey(prefix)
-	body := map[string]any{
-		routeKey: []map[string]any{{
-			"destination-prefix": prefix,
-			"next-hop":           nhMap,
-		}},
+	route := map[string]any{"destination-prefix": prefix, "next-hop": nhMap}
+	if check != "" {
+		route["infix-routing:connectivity-check"] = check
 	}
+	body := map[string]any{routeKey: []map[string]any{route}}
 	if err := h.RC.Put(r.Context(), path, body); err != nil {
 		log.Printf("configure routes update %q: %v", prefix, err)
 		renderSaveError(w, err)

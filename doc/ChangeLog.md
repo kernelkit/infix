@@ -46,6 +46,11 @@ All notable changes to the project are documented in this file.
   at fault, see [Upgrading][upgrade-check]
 - CLI: the `force` option of `upgrade` is removed
 - The `update-install-failed` alarm now says why the install failed
+- New alarm `connectivity-lost`, raised when none of the targets of a
+  connectivity check answers ping or a TCP connection, see
+  [Connectivity Checks][conn-check]
+- A static route can follow a connectivity check, the route is withdrawn
+  while the `connectivity-lost` alarm of the check is raised
 - New `get-statistics` action on the `qos` container of a port, reads the
   frames each traffic class has sent.  `show interface NAME` lists them
 - New `get-mesh-paths` action on the `mesh-point` container of a Wi-Fi
@@ -261,6 +266,7 @@ All notable changes to the project are documented in this file.
 
 [upgrade-upload]: https://www.kernelkit.org/infix/latest/upgrade/#uploading-a-bundle
 [upgrade-check]: https://www.kernelkit.org/infix/latest/upgrade/#startup-configuration-check
+[conn-check]: https://www.kernelkit.org/infix/latest/alarms/#connectivity-checks
 [dhcp-relay]: https://www.kernelkit.org/infix/latest/dhcp-relay/
 [mesh-paths]: https://www.kernelkit.org/infix/latest/wifi/#mesh-paths
 [dhcp-port]: https://www.kernelkit.org/infix/latest/dhcp/#address-per-port

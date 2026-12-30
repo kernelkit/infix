@@ -1,0 +1,12 @@
+config BR2_PACKAGE_REACHD
+	bool "reachd"
+	select BR2_PACKAGE_JANSSON
+	select BR2_PACKAGE_LIBCONFUSE
+	select BR2_PACKAGE_LIBEV
+	select BR2_PACKAGE_LIBITE
+	help
+	  Connectivity monitor.  Pings the targets of each configured
+	  check and raises an alarm when none of them answers.  confd
+	  starts it when there is a check to run.
+
+	  https://github.com/kernelkit/infix

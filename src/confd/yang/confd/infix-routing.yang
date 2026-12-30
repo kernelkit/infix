@@ -21,10 +21,19 @@ module infix-routing {
   import ietf-rip {
     prefix rip;
   }
+  import infix-system {
+    prefix infix-sys;
+  }
 
   organization "KernelKit";
   contact      "kernelkit@googlegroups.com";
   description  "Deviations and augments for ietf-routing.";
+
+  revision 2026-12-28 {
+    description "Add connectivity-check to static routes, a route is withdrawn
+                 while its check has lost connectivity.";
+    reference "internal";
+  }
 
   revision 2026-10-07 {
     description "Move the ietf-ospf and ietf-rip deviations and augments
@@ -257,6 +266,20 @@ module infix-routing {
      }
   }
 
+  grouping route-check {
+    leaf connectivity-check {
+      description "Install the route only while this check has connectivity.
+
+                   The route is withdrawn while the connectivity-lost alarm
+                   of the check is raised, that is after down-count failed
+                   probes in a row, and installed again when the alarm is
+                   cleared, after up-count successful ones.  The
+                   check must reach its targets without this route, or it can
+                   never recover.";
+      type infix-sys:connectivity-check-ref;
+    }
+  }
+
   deviation "/rt:routing/rt:control-plane-protocols/rt:control-plane-protocol/rt:static-routes/v4ur:ipv4/v4ur:route/v4ur:next-hop/v4ur:next-hop-options/v4ur:next-hop-list" {
     deviate not-supported;
   }
@@ -269,6 +292,7 @@ module infix-routing {
         default "1";
       }
     }
+    uses route-check;
   }
   augment "/rt:routing/rt:control-plane-protocols/rt:control-plane-protocol/rt:static-routes/v6ur:ipv6/v6ur:route" {
     uses route-pref {
@@ -276,6 +300,7 @@ module infix-routing {
         default "1";
       }
     }
+    uses route-check;
   }
 
   /* show routes */

@@ -165,6 +165,10 @@ func New(
 	if err != nil {
 		return nil, err
 	}
+	cfgConnTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "pages/configure-connectivity.html")
+	if err != nil {
+		return nil, err
+	}
 	cfgDNSTmpl, err := template.ParseFS(templateFS, "layouts/*.html", "pages/configure-dns.html")
 	if err != nil {
 		return nil, err
@@ -286,6 +290,7 @@ func New(
 	}
 	cfgUsers := &handlers.ConfigureUsersHandler{Template: cfgUsersTmpl, RC: rc, Schema: schemaCache}
 	cfgRoutes := &handlers.ConfigureRoutesHandler{Template: cfgRoutesTmpl, RC: rc, Schema: schemaCache}
+	cfgConn := &handlers.ConfigureConnectivityHandler{Template: cfgConnTmpl, RC: rc, Schema: schemaCache}
 	cfgRelay := &handlers.ConfigureDHCPRelayHandler{RC: rc}
 	cfgDHCPSrv := &handlers.ConfigureDHCPServerHandler{RC: rc, Schema: schemaCache}
 	cfgDHCP := &handlers.ConfigureDHCPHandler{Template: cfgDHCPTmpl, RC: rc, Schema: schemaCache}
@@ -517,6 +522,10 @@ func New(
 	mux.HandleFunc("POST /configure/dhcp/relay/interfaces",          cfgRelay.AddInterface)
 	mux.HandleFunc("PUT /configure/dhcp/relay/interfaces/{name}",    cfgRelay.SaveInterface)
 	mux.HandleFunc("DELETE /configure/dhcp/relay/interfaces/{name}", cfgRelay.DeleteInterface)
+	mux.HandleFunc("GET /configure/connectivity",           cfgConn.Overview)
+	mux.HandleFunc("POST /configure/connectivity",          cfgConn.AddCheck)
+	mux.HandleFunc("PUT /configure/connectivity/{name}",    cfgConn.SaveCheck)
+	mux.HandleFunc("DELETE /configure/connectivity/{name}", cfgConn.DeleteCheck)
 	mux.HandleFunc("GET /configure/routes",               cfgRoutes.Overview)
 	mux.HandleFunc("POST /configure/routes",              cfgRoutes.AddRoute)
 	mux.HandleFunc("PUT /configure/routes",               cfgRoutes.UpdateRoute)

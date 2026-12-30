@@ -22,6 +22,7 @@ extern int debug;
 #define DEBUG(fmt, args...)      do { if (debug) LOG(LOG_DEBUG, fmt, ##args); } while (0)
 
 #define CONF_DIR    "/etc/net.d"
+#define CHECK_DIR   "/run/alarm/active/connectivity-lost"	/* one alarm per check that is down */
 
 /* Nexthop types */
 enum nh_type {

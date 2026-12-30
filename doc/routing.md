@@ -56,6 +56,34 @@ admin@example:/config/routing/…/ipv4/> <b>leave</b>
 admin@example:/>
 </code></pre>
 
+A static route can follow a [connectivity check](alarms.md#connectivity-checks).
+The route is withdrawn when the check has lost connectivity, after
+`down-count` failed probes in a row, and installed again after `up-count`
+successful ones.  Here the route to 10.0.0.0/16 is only used while the
+router 192.168.1.1 answers:
+
+<pre class="cli"><code>admin@example:/> <b>configure</b>
+admin@example:/config/> <b>edit system connectivity-check router</b>
+admin@example:/config/system/connectivity-check/router/> <b>set target 192.168.1.1</b>
+admin@example:/config/system/connectivity-check/router/> <b>end</b>
+admin@example:/config/> <b>edit routing control-plane-protocol static name default ipv4</b>
+admin@example:/config/routing/…/ipv4/> <b>set route 10.0.0.0/16 next-hop next-hop-address 192.168.1.1</b>
+admin@example:/config/routing/…/ipv4/> <b>set route 10.0.0.0/16 connectivity-check router</b>
+admin@example:/config/routing/…/ipv4/> <b>leave</b>
+admin@example:/>
+</code></pre>
+
+The route follows the `connectivity-lost` alarm of the check: it is
+withdrawn while the alarm is raised, so `show alarm` tells why a route
+is missing.  Shelving the alarm does not bring the route back.  An alarm
+that is purged while the check is still down is raised again at the next
+probe.
+
+The check must reach its targets without the route that follows it.
+Otherwise the targets stay out of reach once the route is withdrawn, and
+the route never comes back.  The next hop of the route is a safe target.
+The same setting exists for IPv6 routes.
+
 > [!TIP]
 > Remember to enable [IPv4 forwarding](ip.md#ipv4-forwarding) for the
 > interfaces you want to route between.

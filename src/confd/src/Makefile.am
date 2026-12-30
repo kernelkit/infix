@@ -69,6 +69,7 @@ confd_plugin_la_SOURCES =			\
 	ptp.c					\
 	syslog.c				\
 	alarm.c					\
+	connectivity.c				\
 	factory-default.c			\
 	routing.c				\
 	dhcp-common.c				\

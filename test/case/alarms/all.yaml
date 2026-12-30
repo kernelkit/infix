@@ -4,3 +4,6 @@
 
 - name: Link-Down Alarm
   case: link_down/test.py
+
+- name: Connectivity-Lost Alarm
+  case: connectivity_lost/test.py

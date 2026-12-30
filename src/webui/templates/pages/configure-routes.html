@@ -71,6 +71,15 @@
                         {{range $.Ifaces}}<option value="{{.}}" {{if eq . $cur}}selected{{end}}>{{.}}</option>{{end}}
                       </select></td>
                     </tr>
+                    {{if or $.CheckNames .Check}}
+                    <tr>
+                      <th>Connectivity check{{template "field-info" (index $d "route-check")}}</th>
+                      <td>{{$chk := .Check}}<select class="cfg-input" name="check">
+                        <option value="">&mdash;</option>
+                        {{range $.CheckNames}}<option value="{{.}}" {{if eq . $chk}}selected{{end}}>{{.}}</option>{{end}}
+                      </select></td>
+                    </tr>
+                    {{end}}
                   </table>
                   <div class="cfg-card-footer" style="padding-left:0">
                     <span class="cfg-save-status"></span>
@@ -363,6 +372,9 @@
 </form>
 {{end}}
 
+{{/* One row per connectivity check, its settings in a fold-out */}}
+
+
 {{define "route-add-dialog"}}
 {{$d := .Desc}}
 <dialog id="route-add-dialog" class="iface-modal rt-add-modal">
@@ -389,6 +401,15 @@
             </select>
             <div class="cfg-hint">A next hop, an interface, or both.</div></td>
         </tr>
+        {{if .CheckNames}}
+        <tr>
+          <th>Connectivity check{{template "field-info" (index $d "route-check")}}</th>
+          <td><select class="cfg-input" name="check">
+              <option value="">&mdash;</option>
+              {{range .CheckNames}}<option value="{{.}}">{{.}}</option>{{end}}
+            </select></td>
+        </tr>
+        {{end}}
       </table>
     </div>
     <footer class="iface-modal-footer">

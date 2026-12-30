@@ -21,6 +21,11 @@ module infix-alarms {
                 device does not keep: the per-alarm status history.";
   reference    "RFC 8632: A YANG Data Model for Alarm Management";
 
+  revision 2026-12-26 {
+    description "Add alarm type connectivity-lost.";
+    reference "internal";
+  }
+
   revision 2026-11-03 {
     description "Initial revision.";
     reference "internal";
@@ -37,6 +42,15 @@ module infix-alarms {
                  Raised for a port with its cable pulled, a wireless station
                  that lost its access point, or a tunnel whose peer stopped
                  answering.  Shelve the ports that have nothing connected.";
+  }
+
+  identity connectivity-lost {
+    base al:alarm-type-id;
+    description "No target of a connectivity check answers.
+
+                 Raised when a number of probes in a row got no reply from any
+                 of the targets, also when there is no route to them.  Cleared
+                 when a number of probes in a row got a reply.";
   }
 
   identity startup-config-failed {

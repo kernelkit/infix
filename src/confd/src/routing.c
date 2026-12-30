@@ -515,11 +515,12 @@ int parse_ospf6(sr_session_ctx_t *session, struct lyd_node *ospf)
 static int parse_route(struct lyd_node *parent, FILE *fp, const char *ip)
 {
 	const char *outgoing_interface, *next_hop_address, *special_next_hop,
-		*destination_prefix, *route_preference;
+		*destination_prefix, *route_preference, *check;
 	struct lyd_node *next_hop;
 
 	destination_prefix = lydx_get_cattr(parent, "destination-prefix");
 	route_preference = lydx_get_cattr(parent, "route-preference");
+	check = lydx_get_cattr(parent, "connectivity-check");
 	next_hop = lydx_get_child(parent, "next-hop");
 	outgoing_interface = lydx_get_cattr(next_hop, "outgoing-interface");
 	next_hop_address = lydx_get_cattr(next_hop, "next-hop-address");
@@ -543,6 +544,8 @@ static int parse_route(struct lyd_node *parent, FILE *fp, const char *ip)
 
 	if (route_preference)
 		fprintf(fp, "\tdistance = %s\n", route_preference);
+	if (check)
+		fprintf(fp, "\tcheck = \"%s\"\n", check);
 
 	fputs("}\n", fp);
 

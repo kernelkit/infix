@@ -5,9 +5,14 @@ Tests for the alarm list and the alarms the system raises on its own:
 
  - Raise, acknowledge, clear, shelve and purge an alarm
  - Link-down alarm on an interface that loses carrier
+ - Connectivity-lost alarm when the targets of a check stop answering
 
 include::basic/Readme.adoc[]
 
 <<<
 
 include::link_down/Readme.adoc[]
+
+<<<
+
+include::connectivity_lost/Readme.adoc[]

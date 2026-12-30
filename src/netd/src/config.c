@@ -3,6 +3,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <confuse.h>
+#include <libite/lite.h>
 
 #include "config.h"
 
@@ -11,7 +12,7 @@
  */
 static int parse_route_section(cfg_t *cfg_route, struct route_head *head)
 {
-	const char *prefix_str, *nexthop_str, *ifname, *source;
+	const char *prefix_str, *nexthop_str, *ifname, *source, *check;
 	char prefix_copy[128];
 	struct in6_addr a6;
 	struct in_addr a4;
@@ -24,10 +25,22 @@ static int parse_route_section(cfg_t *cfg_route, struct route_head *head)
 	ifname = cfg_getstr(cfg_route, "interface");
 	source = cfg_getstr(cfg_route, "source");
 	distance = cfg_getint(cfg_route, "distance");
+	check = cfg_getstr(cfg_route, "check");
 
 	if (!prefix_str || !nexthop_str) {
 		ERROR("Route missing prefix or nexthop");
 		return -1;
+	}
+
+	if (check) {
+		if (strchr(check, '/')) {
+			ERROR("Invalid route check: %s", check);
+			return -1;
+		}
+		if (fexistf(CHECK_DIR "/%s", check)) {
+			DEBUG("Route %s skipped, alarm on check %s", prefix_str, check);
+			return 0;
+		}
 	}
 
 	r = calloc(1, sizeof(*r));
@@ -317,6 +330,7 @@ static int config_parse_file(const char *path, struct route_head *routes,
 		CFG_STR("nexthop", NULL, CFGF_NONE),
 		CFG_STR("interface", NULL, CFGF_NONE),
 		CFG_STR("source", NULL, CFGF_NONE),
+		CFG_STR("check", NULL, CFGF_NONE),
 		CFG_INT("distance", 1, CFGF_NONE),
 		CFG_INT("tag", 0, CFGF_NONE),
 		CFG_END()
