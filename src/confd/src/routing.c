@@ -417,10 +417,10 @@ static int parse_ospf6_areas(struct lyd_node *areas, FILE *fp)
 		summary = lydx_get_bool(area, "summary");
 
 		if (area_type) {
-			/* ospf6d supports 'stub [no-summary]' and 'nssa'; it has
-			 * no 'default-cost' and no totally-NSSA (nssa no-summary). */
+			/* ospf6d has no 'default-cost'.  An ABR originates a default
+			 * route into an NSSA only when it is set to 'no-summary'. */
 			if (!strcmp(area_type, "ietf-ospf:nssa-area"))
-				fprintf(fp, "  area %s nssa\n", area_id);
+				fprintf(fp, "  area %s nssa %s\n", area_id, !summary ? "no-summary" : "");
 			else if (!strcmp(area_type, "ietf-ospf:stub-area"))
 				fprintf(fp, "  area %s stub %s\n", area_id, !summary ? "no-summary" : "");
 		}

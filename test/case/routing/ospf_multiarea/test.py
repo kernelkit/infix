@@ -10,8 +10,12 @@ This test also verifies broadcast and point-to-point interface types on the
 transit links, and explicit router-id.
 
 OSPFv2 runs the NSSA area as totally-NSSA (summary false), so R3 must see a
-default route and none of the area 0 networks.  OSPFv3 has no totally-NSSA, so
-there R3 is expected to learn the same networks as inter-area summaries.
+default route and none of the area 0 networks.  OSPFv3 starts with a regular
+NSSA (summary true), where R3 learns the same networks as inter-area routes.
+
+The last step sets summary false on the NSSA.  For OSPFv3 this turns it into
+a totally-NSSA, and R3 must then get a default route instead of the inter-area
+routes.
 ....
                      Area 0
               +--------+   +--------+
@@ -130,9 +134,8 @@ def area(p, area_id, interfaces, nssa=False):
     conf = {"area-id": area_id, "interfaces": {"interface": interfaces}}
     if nssa:
         conf["area-type"] = "nssa-area"
-        # OSPFv3 has no totally-NSSA, the summary flag is only set for OSPFv2
-        if "summary" in p:
-            conf["summary"] = p["summary"]
+        # OSPFv2 runs a totally-NSSA, OSPFv3 a regular NSSA (summary true)
+        conf["summary"] = p.get("summary", True)
 
     return conf
 
@@ -274,6 +277,12 @@ def config_target4(target, ring1, cross, link, p):
         "ietf-routing": routing(p, "10.0.0.4", [
             area(p, "0.0.0.2", interfaces),
         ], redistribute)
+    })
+
+
+def set_nssa_summary(target, p, router_id, summary):
+    target.put_config_dicts({
+        "ietf-routing": routing(p, router_id, [{"area-id": "0.0.0.1", "summary": summary}])
     })
 
 
@@ -421,5 +430,16 @@ with infamy.Test() as test:
             ns0.must_reach(param["R3"]["lo"])
             hops = [row[1] for row in ns0.traceroute(param["R3"]["lo"])]
             assert param["R2"]["cross"] in hops, f"Path to R3 ({repr(hops)}) did not fail over via R2"
+
+    with test.step("Set summary false on the NSSA and verify R3 gets a default route instead of the inter-area routes"):
+        # Already the case for OSPFv2, for OSPFv3 this makes the ABRs, R1
+        # and R2, set up the area as 'nssa no-summary'.
+        parallel(lambda: set_nssa_summary(R1, param, "10.0.0.1", False),
+                 lambda: set_nssa_summary(R2, param, "1.1.1.1", False),
+                 lambda: set_nssa_summary(R3, param, "10.0.0.3", False))
+        parallel(lambda: until(lambda: route.route_exist(R3, param["default"], af=af, proto=proto), attempts=200),
+                 lambda: until(lambda: route.route_exist(R3, param["area0net"], af=af) is False, attempts=200),
+                 *[(lambda net=net: until(lambda: route.route_exist(R3, net, af=af) is False, attempts=200))
+                   for net in param["R2"]["stubnets"]])
 
     test.succeed()

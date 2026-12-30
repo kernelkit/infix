@@ -13,8 +13,12 @@ This test also verifies broadcast and point-to-point interface types on the
 transit links, and explicit router-id.
 
 OSPFv2 runs the NSSA area as totally-NSSA (summary false), so R3 must see a
-default route and none of the area 0 networks.  OSPFv3 has no totally-NSSA, so
-there R3 is expected to learn the same networks as inter-area summaries.
+default route and none of the area 0 networks.  OSPFv3 starts with a regular
+NSSA (summary true), where R3 learns the same networks as inter-area routes.
+
+The last step sets summary false on the NSSA.  For OSPFv3 this turns it into
+a totally-NSSA, and R3 must then get a default route instead of the inter-area
+routes.
 ....
                      Area 0
               +--------+   +--------+
@@ -76,5 +80,6 @@ image::topology.svg[OSPFv2 with Multiple Areas topology, align=center, scaledwid
 . Verify that the route to R3 from PC:data4 goes through R1
 . Break link R1:ring2 --- R4:ring1
 . Verify that the route to R3 from PC:data4 fails over through R2
+. Set summary false on the NSSA and verify R3 gets a default route instead of the inter-area routes
 
 
