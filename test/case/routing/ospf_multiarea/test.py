@@ -130,9 +130,8 @@ def area(p, area_id, interfaces, nssa=False):
     conf = {"area-id": area_id, "interfaces": {"interface": interfaces}}
     if nssa:
         conf["area-type"] = "nssa-area"
-        # OSPFv3 has no totally-NSSA, the summary flag is only set for OSPFv2
-        if "summary" in p:
-            conf["summary"] = p["summary"]
+        # OSPFv2 runs a totally-NSSA, OSPFv3 a regular NSSA (summary true)
+        conf["summary"] = p.get("summary", True)
 
     return conf
 
