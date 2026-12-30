@@ -4,6 +4,7 @@ needs (radio components, keystore secrets, wifi interfaces) and readers for
 the operational state under /ietf-interfaces.  See doc/wifi.md.
 """
 import base64
+import uuid
 
 import infamy.iface as _iface
 from infamy.env import ArgumentParser as _ArgumentParser
@@ -275,6 +276,20 @@ def mesh_paths(target, ifname="wifi0"):
                 path[key] = int(path[key])
         path["active"] = str(path.get("active")).lower() == "true"
     return {path["destination"].lower(): path for path in paths}
+
+
+def syslog_mark(target, ssh):
+    """Log a marker on the target and return it, for syslog_since()"""
+    marker = f"mark {uuid.uuid4()}"
+    target.log(marker)
+    until(lambda: marker in syslog_since(ssh, marker), attempts=10)
+    return marker
+
+
+def syslog_since(ssh, marker):
+    """The syslog from the marker on, also when it has been rotated since"""
+    return ssh.runsh("cat /var/log/syslog.0 /var/log/syslog 2>/dev/null | "
+                     f"sed -n '/{marker}/,$p'").stdout
 
 
 def _stations_json(ifnames):

@@ -168,7 +168,7 @@ with infamy.Test() as test:
         until(lambda: client_mac in wifi.ap_stations(ap, "wifi0"),
               attempts=90, interval=2)
 
-    mark = int(clientsh.runsh("wc -l < /var/log/syslog").stdout)
+    mark = wifi.syslog_mark(client, clientsh)
 
     with test.step("Start the 5GHz BSS in hostapd again"):
         apsh.runsh("sudo hostapd_cli -i wifi1 enable")
@@ -178,7 +178,7 @@ with infamy.Test() as test:
 
     with test.step("Verify a scanning client is steered to the 5GHz BSS by a fast transition"):
         def client_log():
-            return clientsh.runsh(f"tail -n +{mark + 1} /var/log/syslog").stdout
+            return wifi.syslog_since(clientsh, mark)
         try:
             until(lambda: steered(ap, client, client_mac), attempts=25, interval=10)
         except Exception as err:
