@@ -215,7 +215,7 @@ with infamy.Test() as test:
         # of waiting for the beacons to stop.
         second_bssid = wifi.station_bssid(client)
         second_ap, _ = aps[second_bssid]
-        mark = int(clientsh.runsh("wc -l < /var/log/syslog").stdout)
+        mark = wifi.syslog_mark(client, clientsh)
 
         with test.step("Stop the WiFi service on the client's current node"):
             shells[second_ap].runsh("initctl stop hostapd")
@@ -228,7 +228,7 @@ with infamy.Test() as test:
 
         with test.step("Verify the client was asked to move, given candidates, and roamed without disconnecting"):
             def log():
-                return clientsh.runsh(f"tail -n +{mark + 1} /var/log/syslog").stdout
+                return wifi.syslog_since(clientsh, mark)
             until(lambda: "Disassociation Imminent" in log(), interval=1)
             assert "Preferred List Available" in log(), log()
             assert "CTRL-EVENT-DISCONNECTED" not in log(), log()
