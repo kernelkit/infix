@@ -367,8 +367,6 @@ The following OSPFv3 settings differ from OSPFv2:
 - Interface types are `broadcast`, `point-to-point` and multicast
   Point-to-Multipoint (`hybrid`).  Non-broadcast interfaces and static
   neighbors are not supported.
-- NSSA areas are regular NSSA, the `summary` flag applies to stub areas
-  only, where `summary false` gives a totally-stubby area.
 - Per-area `default-cost` is not available.
 
 

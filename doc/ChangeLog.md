@@ -256,6 +256,9 @@ All notable changes to the project are documented in this file.
   failed with `Operation not supported (-95)`, now with the reason
 - A bridge with, e.g., LLDP in `ieee-group-forward` did not forward it
   between switch ports on LAN969x
+- OSPFv3: an NSSA with `summary false` was set up as a plain NSSA, so
+  the routers in the area got all inter-area routes and no default
+  route.  It is now a totally-NSSA, `nssa no-summary`, as for OSPFv2
 
 [upgrade-upload]: https://www.kernelkit.org/infix/latest/upgrade/#uploading-a-bundle
 [upgrade-check]: https://www.kernelkit.org/infix/latest/upgrade/#startup-configuration-check
